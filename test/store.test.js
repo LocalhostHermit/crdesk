@@ -136,3 +136,11 @@ test('two CRs created at the same moment get different ids', async () => {
   const [a, b] = await Promise.all([newCr(store), newCr(store, { title: 'Other' })]);
   assert.deepEqual([a.id, b.id].sort(), ['001', '002']);
 });
+
+test('ids keep counting past 999', async () => {
+  const store = openStore(repo);
+  fs.mkdirSync(path.join(store.root, '999'), { recursive: true });
+  fs.mkdirSync(path.join(store.root, '1000'));
+  const cr = await newCr(store);
+  assert.equal(cr.id, '1001');
+});
