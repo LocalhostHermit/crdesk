@@ -11,10 +11,18 @@ a Guide view and a Diff view, comments, and Approve / Request changes. No GitHub
 - **Never open GitHub pull requests, not even drafts.**
 - Before any push: `git log <range> --format='%ae %ce' | grep -v users.noreply.github.com` must print nothing.
 
+## diffx fork (`diffx/`)
+- `diffx/` is our fork of wong2/diffx (MIT), imported with `git subtree --squash`. Keep its
+  `LICENSE` and copyright notice.
+- Keep fork changes small and general (the kind upstream could accept). Don't reformat or
+  restructure upstream code. Each fork change is its own CR, separate from our own code.
+- Take upstream updates as their own CR: `git subtree pull --prefix=diffx diffx-upstream main --squash`.
+  `diffx-upstream` is fetch-only; never push to it, never open PRs there.
+- Build it with `npm run build:diffx` (pnpm through npx, `--frozen-lockfile`). Its dependencies
+  are pinned by `diffx/pnpm-lock.yaml`; don't add or bump any without asking.
+- Our code outside `diffx/`: Node built-ins only, plus the fork.
+
 ## Rules for the code
-- diffx (`diffx-cli`) is a pinned dependency and runs **unchanged**. Extend it from outside
-  (proxy, wrapper), never by patching its files.
-- No other runtime dependencies. Node built-ins only.
 - Servers bind to `127.0.0.1` only. Remote access is `tailscale serve --http` (tailnet only),
   never `tailscale funnel`, never `0.0.0.0`.
 - Must work for any git repo and for a single CR, not only for stacks.

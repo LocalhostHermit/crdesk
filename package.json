@@ -8,7 +8,7 @@
   "engines": {
     "node": ">=20"
   },
-  "dependencies": {
-    "diffx-cli": "0.16.0"
+  "scripts": {
+    "build:diffx": "npx -y pnpm@10.32.1 --dir diffx install --frozen-lockfile && npx -y pnpm@10.32.1 --dir diffx run build"
   }
 }
