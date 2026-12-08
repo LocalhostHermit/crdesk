@@ -14,7 +14,7 @@ Only approved CRs go to `main`. GitHub only ever sees finished commits.
 Early development. Nothing runs yet.
 
 ## Requirements
-Node 20+, git.
+Node 22+, git.
 
 ## Credits
 Built on a fork of [diffx](https://github.com/wong2/diffx) by wong2 (MIT), kept in `diffx/` with its license.

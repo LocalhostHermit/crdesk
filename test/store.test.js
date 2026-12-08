@@ -1,0 +1,138 @@
+import { test, beforeEach, afterEach } from 'node:test';
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { openStore } from '../lib/store.js';
+import { createApi } from '../lib/api.js';
+import { REF_PREFIX } from '../lib/name.js';
+
+let repo;
+const git = (...args) => execFileSync('git', ['-C', repo, ...args], { encoding: 'utf8' }).trim();
+const commit = (file, content, msg) => {
+  fs.writeFileSync(path.join(repo, file), content);
+  git('add', file);
+  git('-c', 'user.name=t', '-c', 'user.email=t@example.invalid', 'commit', '-q', '-m', msg);
+  return git('rev-parse', 'HEAD');
+};
+
+// A fresh repo per test: main with one file, then a branch "feature" with two commits.
+beforeEach(() => {
+  repo = fs.mkdtempSync(path.join(os.tmpdir(), 'store-test-'));
+  git('init', '-q', '-b', 'main');
+  commit('a.txt', 'one\n', 'base');
+  git('switch', '-q', '-c', 'feature');
+  commit('a.txt', 'one\ntwo\n', 'add two');
+  commit('b.txt', 'new\n', 'add b');
+  git('switch', '-q', 'main');
+});
+
+afterEach(() => fs.rmSync(repo, { recursive: true, force: true }));
+
+const newCr = (store, extra = {}) =>
+  store.create({ title: 'Add two', description: '# Summary\nAdds a line.', base: 'main', head: 'feature', ...extra });
+
+test('create saves the CR, its description, the patch, and hidden refs', async () => {
+  const store = openStore(repo);
+  const cr = await newCr(store);
+
+  assert.equal(cr.id, '001');
+  assert.equal(cr.status, 'open');
+  const [rev] = cr.revisions;
+  assert.equal(rev.n, 1);
+  assert.equal(rev.base, git('rev-parse', 'main'));
+  assert.equal(rev.head, git('rev-parse', 'feature'));
+  assert.deepEqual([rev.files, rev.additions, rev.deletions], [2, 2, 0]);
+
+  assert.equal(await store.patch('001', 1), git('diff', '--no-ext-diff', '--no-color', 'main', 'feature') + '\n');
+  assert.equal(await store.description('001'), '# Summary\nAdds a line.');
+  assert.equal(git('rev-parse', `${REF_PREFIX}/001/rev-1/head`), rev.head);
+  assert.equal(git('rev-parse', `${REF_PREFIX}/001/rev-1/base`), rev.base);
+});
+
+test('ids count up, and CRs survive reopening the store', async () => {
+  await newCr(openStore(repo));
+  await newCr(openStore(repo), { title: 'Second' });
+  const reopened = openStore(repo);
+  assert.deepEqual((await reopened.list()).map((c) => [c.id, c.title]), [['001', 'Add two'], ['002', 'Second']]);
+});
+
+test('commits stay reviewable after the branch is deleted', async () => {
+  const store = openStore(repo);
+  const cr = await newCr(store);
+  git('branch', '-D', 'feature');
+  git('reflog', 'expire', '--expire=now', '--all');
+  git('gc', '-q', '--prune=now');
+  assert.equal(git('cat-file', '-t', cr.revisions[0].head), 'commit');
+});
+
+test('create rejects bad input and leaves nothing behind', async () => {
+  const store = openStore(repo);
+  const cases = [
+    [{ title: '' }, /title must not be empty/],
+    [{ description: undefined }, /description is required/],
+    [{ head: 'no-such-branch' }, /head "no-such-branch" is not a commit/],
+    [{ base: '--output=/tmp/x' }, /base "--output=\/tmp\/x" is not a commit/],
+    [{ base: 'feature', head: 'main' }, /is not an ancestor/],
+    [{ head: 'main' }, /no changes/],
+  ];
+  for (const [extra, message] of cases) {
+    await assert.rejects(newCr(store, extra), message);
+  }
+  assert.deepEqual(await store.list(), []);
+  assert.equal(fs.existsSync(path.join(store.root, '001')), false);
+});
+
+test('a revision records new commits, keeps the old patch, and can move the base', async () => {
+  const store = openStore(repo);
+  await newCr(store);
+  const oldPatch = await store.patch('001', 1);
+
+  git('switch', '-q', 'feature');
+  commit('a.txt', 'one\ntwo\nthree\n', 'review fix');
+  git('switch', '-q', 'main');
+
+  const cr = await store.addRevision('001', { head: 'feature', note: 'Addressed round 1' });
+  assert.equal(cr.revisions.length, 2);
+  assert.equal(cr.revisions[1].baseRef, 'main');
+  assert.equal(cr.revisions[1].note, 'Addressed round 1');
+  assert.equal(await store.patch('001', 1), oldPatch);
+  assert.match(await store.patch('001', 2), /\+three/);
+
+  await assert.rejects(store.addRevision('001', { head: 'feature' }), /nothing new/);
+  await assert.rejects(store.addRevision('009', { head: 'feature' }), /no CR 009/);
+});
+
+test('API: create, read, revise, and errors', async () => {
+  const api = createApi(openStore(repo));
+  const call = (method, url, body, type = 'application/json') =>
+    api(new Request(`http://hub${url}`, {
+      method,
+      headers: body === undefined ? {} : { 'content-type': type },
+      body: body === undefined ? undefined : typeof body === 'string' ? body : JSON.stringify(body),
+    }));
+
+  let res = await call('POST', '/api/crs', { title: 'T', description: 'D', base: 'main', head: 'feature' });
+  assert.equal(res.status, 201);
+  assert.equal((await res.json()).id, '001');
+
+  assert.equal((await (await call('GET', '/api/crs')).json()).length, 1);
+  assert.equal((await call('GET', '/api/crs/001')).status, 200);
+  assert.equal(await (await call('GET', '/api/crs/001/description')).text(), 'D');
+  assert.match(await (await call('GET', '/api/crs/001/revisions/1/patch')).text(), /^diff --git/);
+
+  assert.equal((await call('GET', '/api/crs/002')).status, 404);
+  assert.equal((await call('GET', '/api/crs/001/revisions/7/patch')).status, 404);
+  assert.equal((await call('DELETE', '/api/crs/001')).status, 405);
+  assert.equal((await call('POST', '/api/crs', 'not json')).status, 400);
+  assert.equal((await call('POST', '/api/crs', '{}', 'text/plain')).status, 415);
+  assert.equal((await call('POST', '/api/crs/001/revisions', { head: 'feature' })).status, 409);
+  assert.equal(await call('GET', '/somewhere/else'), null);
+});
+
+test('two CRs created at the same moment get different ids', async () => {
+  const store = openStore(repo);
+  const [a, b] = await Promise.all([newCr(store), newCr(store, { title: 'Other' })]);
+  assert.deepEqual([a.id, b.id].sort(), ['001', '002']);
+});
