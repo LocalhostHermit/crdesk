@@ -43,14 +43,18 @@ export function Toolbar({
   onBrowserChange,
   onCopyComments,
 }: ToolbarProps) {
-  const [copied, setCopied] = useState(false)
+  const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle')
   const [settingsOpen, setSettingsOpen] = useState(false)
   const settingsRef = useRef<HTMLDivElement>(null)
 
   const handleCopy = async () => {
-    await onCopyComments()
-    setCopied(true)
-    setTimeout(() => setCopied(false), 2000)
+    try {
+      await onCopyComments()
+      setCopyState('copied')
+    } catch {
+      setCopyState('failed')
+    }
+    setTimeout(() => setCopyState('idle'), 2000)
   }
 
   useEffect(() => {
@@ -175,7 +179,7 @@ export function Toolbar({
           onClick={handleCopy}
           disabled={commentCount === 0}
         >
-          {copied ? 'Copied!' : `Copy comments (${commentCount})`}
+          {copyState === 'copied' ? 'Copied!' : copyState === 'failed' ? 'Copy failed' : `Copy comments (${commentCount})`}
         </button>
       </div>
     </div>
