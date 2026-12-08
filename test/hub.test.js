@@ -1,0 +1,140 @@
+import { test, beforeEach, afterEach } from 'node:test';
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { createHub } from '../lib/hub.js';
+import { listen } from '../lib/http.js';
+
+const built = fs.existsSync(new URL('../diffx/dist/server.mjs', import.meta.url));
+const skip = !built && 'diffx is not built: run npm run build:diffx';
+
+let repo;
+const startDir = process.cwd();
+const git = (...args) => execFileSync('git', ['-C', repo, ...args], { encoding: 'utf8' }).trim();
+const commit = (file, content, msg) => {
+  fs.writeFileSync(path.join(repo, file), content);
+  git('add', file);
+  git('-c', 'user.name=t', '-c', 'user.email=t@example.invalid', 'commit', '-q', '-m', msg);
+};
+
+beforeEach(() => {
+  repo = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'hub-test-')));
+  git('init', '-q', '-b', 'main');
+  commit('a.txt', 'one\n', 'base');
+  git('switch', '-q', '-c', 'feature');
+  commit('a.txt', 'one\ntwo\n', 'add two');
+  git('switch', '-q', 'main');
+});
+afterEach(() => {
+  process.chdir(startDir);
+  fs.rmSync(repo, { recursive: true, force: true });
+});
+
+const call = (hub, method, url, body) =>
+  hub(new Request(`http://127.0.0.1${url}`, {
+    method,
+    headers: body === undefined ? {} : { 'content-type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  }));
+
+async function hubWithCr() {
+  const hub = await createHub({ repo });
+  const res = await call(hub, 'POST', '/api/crs', { title: 'T', description: 'D', base: 'main', head: 'feature' });
+  assert.equal(res.status, 201);
+  return hub;
+}
+
+const comment = { filePath: 'a.txt', side: 'additions', lineNumber: 2, lineContent: 'two', body: 'why?' };
+
+test('a CR is served under /cr/NNN/: its diff, the page and the assets', { skip }, async () => {
+  const hub = await hubWithCr();
+
+  const diff = await (await call(hub, 'GET', '/cr/001/api/diff')).json();
+  assert.equal(diff.patch, git('diff', '--no-ext-diff', '--no-color', 'main', 'feature') + '\n');
+
+  const redirect = await call(hub, 'GET', '/cr/001');
+  assert.equal(redirect.status, 301);
+  assert.equal(redirect.headers.get('location'), '/cr/001/');
+
+  const page = await (await call(hub, 'GET', '/cr/001/')).text();
+  assert.match(page, /<title>diffx - Code Review<\/title>/);
+  const script = page.match(/src="\.\/(assets\/index-[^"]+\.js)"/)[1];
+  const asset = await call(hub, 'GET', `/cr/001/${script}`);
+  assert.equal(asset.status, 200);
+  assert.match(asset.headers.get('content-type'), /javascript/);
+});
+
+test('comments are saved to disk and survive a new hub', { skip }, async () => {
+  const hub = await hubWithCr();
+  const created = await (await call(hub, 'POST', '/cr/001/api/comments', comment)).json();
+  await call(hub, 'POST', `/cr/001/api/comments/${created.id}/replies`, { body: 'because' });
+
+  const file = path.join(repo, '.review-hub/crs/001/comments.json');
+  assert.equal(JSON.parse(fs.readFileSync(file, 'utf8'))[0].id, created.id);
+
+  const again = await createHub({ repo });
+  const [saved] = await (await call(again, 'GET', '/cr/001/api/comments')).json();
+  assert.equal(saved.id, created.id);
+  assert.equal(saved.body, 'why?');
+  assert.deepEqual(saved.replies.map((r) => r.body), ['because']);
+
+  await call(again, 'PUT', `/cr/001/api/comments/${created.id}`, { status: 'resolved' });
+  assert.equal(JSON.parse(fs.readFileSync(file, 'utf8'))[0].status, 'resolved');
+  await call(again, 'DELETE', `/cr/001/api/comments/${created.id}`);
+  assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')), []);
+});
+
+test('a new revision changes the diff and keeps the comments', { skip }, async () => {
+  const hub = await hubWithCr();
+  await call(hub, 'POST', '/cr/001/api/comments', comment);
+
+  git('switch', '-q', 'feature');
+  commit('a.txt', 'one\ntwo\nthree\n', 'review fix');
+  git('switch', '-q', 'main');
+  assert.equal((await call(hub, 'POST', '/api/crs/001/revisions', { head: 'feature' })).status, 201);
+
+  assert.match((await (await call(hub, 'GET', '/cr/001/api/diff')).json()).patch, /\+three/);
+  assert.equal((await (await call(hub, 'GET', '/cr/001/api/comments')).json()).length, 1);
+});
+
+test('CRs are separate, and unknown paths are 404', { skip }, async () => {
+  const hub = await hubWithCr();
+  git('switch', '-q', '-c', 'other', 'main');
+  commit('b.txt', 'b\n', 'add b');
+  git('switch', '-q', 'main');
+  await call(hub, 'POST', '/api/crs', { title: 'B', description: 'D', base: 'main', head: 'other' });
+  await call(hub, 'POST', '/cr/001/api/comments', comment);
+
+  assert.match((await (await call(hub, 'GET', '/cr/002/api/diff')).json()).patch, /b\.txt/);
+  assert.equal((await (await call(hub, 'GET', '/cr/002/api/comments')).json()).length, 0);
+
+  for (const url of ['/cr/003/', '/cr/abc/', '/cr/../etc/passwd', '/', '/api/diff']) {
+    assert.equal((await call(hub, 'GET', url)).status, 404, url);
+  }
+  assert.equal((await call(hub, 'GET', '/favicon.ico')).status, 204);
+});
+
+test('over real HTTP: 127.0.0.1 only, bodies work, a taken port is refused', { skip }, async () => {
+  const hub = await hubWithCr();
+  const server = await listen(hub, { port: 0 });
+  try {
+    const { address, port } = server.address();
+    assert.equal(address, '127.0.0.1');
+    const base = `http://127.0.0.1:${port}`;
+
+    const res = await fetch(`${base}/cr/001/api/comments`, {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(comment),
+    });
+    assert.equal(res.status, 201);
+    assert.equal((await (await fetch(`${base}/cr/001/api/comments`)).json()).length, 1);
+
+    const big = await fetch(`${base}/cr/001/api/comments`, { method: 'POST', body: 'x'.repeat(2 * 1024 * 1024) });
+    assert.equal(big.status, 413);
+
+    await assert.rejects(listen(hub, { port }), { code: 'EADDRINUSE' });
+  } finally {
+    server.close();
+  }
+});

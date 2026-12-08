@@ -9,6 +9,7 @@
     "node": ">=22"
   },
   "scripts": {
+    "serve": "node bin/serve.js",
     "test": "node --test \"test/**/*.test.js\"",
     "build:diffx": "npx -y pnpm@10.32.1 --dir diffx install --frozen-lockfile && npx -y pnpm@10.32.1 --dir diffx run build"
   }
