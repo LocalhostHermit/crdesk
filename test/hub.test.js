@@ -6,6 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { createHub } from '../lib/hub.js';
 import { listen } from '../lib/http.js';
+import { DATA_DIR } from '../lib/name.js';
 
 const built = fs.existsSync(new URL('../diffx/dist/server.mjs', import.meta.url));
 const skip = !built && 'diffx is not built: run npm run build:diffx';
@@ -71,7 +72,7 @@ test('comments are saved to disk and survive a new hub', { skip }, async () => {
   const created = await (await call(hub, 'POST', '/cr/001/api/comments', comment)).json();
   await call(hub, 'POST', `/cr/001/api/comments/${created.id}/replies`, { body: 'because' });
 
-  const file = path.join(repo, '.review-hub/crs/001/comments.json');
+  const file = path.join(repo, DATA_DIR, 'crs/001/comments.json');
   assert.equal(JSON.parse(fs.readFileSync(file, 'utf8'))[0].id, created.id);
 
   const again = await createHub({ repo });
@@ -147,7 +148,7 @@ test('replies record who wrote them; the agent is the default', { skip }, async 
   const bad = await call(hub, 'POST', `/cr/001/api/comments/${id}/replies`, { body: 'x', author: 'someone' });
   assert.equal(bad.status, 400);
 
-  const [saved] = JSON.parse(fs.readFileSync(path.join(repo, '.review-hub/crs/001/comments.json'), 'utf8'));
+  const [saved] = JSON.parse(fs.readFileSync(path.join(repo, DATA_DIR, 'crs/001/comments.json'), 'utf8'));
   assert.deepEqual(saved.replies.map((r) => [r.author, r.body]), [['agent', 'agent answer'], ['user', 'owner follow-up']]);
 });
 

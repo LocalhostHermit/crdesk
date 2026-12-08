@@ -1,10 +1,10 @@
 ---
 name: local-review
-description: "Local code review without GitHub PRs: start the review hub for a repo, create a change request (CR) from commits, read the owner's comments, reply, and add revisions. Use when the user asks to put changes up for review, to start a review, to check or answer review comments, or invokes /local-review."
+description: "Local code review without GitHub PRs: start the hub for a repo, create a change request (CR) from commits, read the owner's comments, reply, and add revisions. Use when the user asks to put changes up for review, to start a review, to check or answer review comments, or invokes /local-review."
 user_invocable: true
 ---
 
-# Local review hub
+# Local review
 
 The owner reviews changes locally, one change request (CR) at a time. A CR is a pair of
 commits (base, head) that the hub saves with a description. The owner comments in the browser;
@@ -35,7 +35,7 @@ One hub per repo. Run it in the background (Bash `run_in_background: true`):
 node "$HUB/bin/serve.js" --repo <repo> --port 39700
 ```
 
-It prints `review hub for <repo> at http://127.0.0.1:39700/`. If the port is taken it exits with
+It prints `<name> for <repo> at http://127.0.0.1:39700/`. If the port is taken it exits with
 an error; it never picks another port. If a hub for this repo is already running, reuse it.
 
 The hub keeps its data (CRs, patches, comments) in `.review-hub/` inside the repo. Make git

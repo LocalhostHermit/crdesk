@@ -1,12 +1,13 @@
 #!/usr/bin/env node
 /*
- * Serve one repo's review hub on 127.0.0.1.
+ * Serve one repo's hub on 127.0.0.1.
  *   node bin/serve.js [--repo DIR] [--port N]     (defaults: current directory, 39700)
  */
 import { execFileSync } from 'node:child_process';
 import { parseArgs } from 'node:util';
 import { createHub } from '../lib/hub.js';
 import { listen } from '../lib/http.js';
+import { NAME } from '../lib/name.js';
 
 const { values } = parseArgs({
   options: {
@@ -35,4 +36,4 @@ try {
   console.error(err.code === 'EADDRINUSE' ? `port ${port} is already in use` : err.message);
   process.exit(1);
 }
-console.log(`review hub for ${repo} at http://127.0.0.1:${port}/`);
+console.log(`${NAME} for ${repo} at http://127.0.0.1:${port}/`);
