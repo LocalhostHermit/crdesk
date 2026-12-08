@@ -16,6 +16,7 @@ import { CommentTracker } from './components/CommentTracker'
 import { DescriptionPanel } from './components/DescriptionPanel'
 import { useDescription } from './hooks/useDescription'
 import { useViews } from './hooks/useViews'
+import { useReview } from './hooks/useReview'
 import { SidebarStorage } from './sidebarStorage'
 
 function useWindowSize({ factor }: { factor: number }) {
@@ -42,6 +43,7 @@ export function App() {
     useComments()
   const description = useDescription()
   const views = useViews()
+  const { review, decide } = useReview()
   const readOnly = views?.find((v) => v.current)?.comments === false
   const [descriptionOpen, setDescriptionOpen] = useState(() => localStorage.getItem('diffx-description-open') !== 'false')
   const toggleDescription = useCallback(() => {
@@ -217,6 +219,8 @@ export function App() {
         descriptionOpen={description === null ? null : descriptionOpen}
         onToggleDescription={toggleDescription}
         views={views}
+        review={review}
+        onDecide={decide}
       />
       <div className="app-body">
         {sidebar.collapsed ? (

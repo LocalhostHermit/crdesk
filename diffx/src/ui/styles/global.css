@@ -1183,3 +1183,34 @@ body {
     color: var(--text-secondary);
     font-size: 13px;
 }
+
+.toolbar-back {
+    gap: 4px;
+    text-decoration: none;
+}
+
+.review-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-left: 8px;
+    border-left: 1px solid var(--border);
+}
+
+.review-pill {
+    font-size: 12px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    color: var(--text-secondary);
+    white-space: nowrap;
+}
+
+.review-pill-approved { border-color: var(--success); background: var(--success); color: #fff; }
+.review-pill-changes { border-color: #9a6700; background: #9a6700; color: #fff; }
+.review-pill-stale { border-color: var(--danger); color: var(--danger); }
+
+.review-approve { border-color: var(--success); color: var(--success); }
+.review-approve:hover:not(:disabled) { background: var(--success); color: #fff; }
+.review-changes { border-color: #9a6700; color: #9a6700; }
+.review-changes:hover:not(:disabled) { background: #9a6700; color: #fff; }

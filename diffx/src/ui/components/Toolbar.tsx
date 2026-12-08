@@ -1,7 +1,9 @@
 import { useState, useRef, useEffect } from 'react'
-import { ChevronDown, GitBranch, Settings } from 'lucide-react'
+import { ArrowLeft, ChevronDown, GitBranch, Settings } from 'lucide-react'
 import type { DiffOptions } from '../hooks/useDiff'
 import type { View } from '../hooks/useViews'
+import type { Decision, Review } from '../hooks/useReview'
+import { ReviewControls } from './ReviewControls'
 
 interface ToolbarProps {
   repoName: string
@@ -25,6 +27,8 @@ interface ToolbarProps {
   descriptionOpen: boolean | null
   onToggleDescription: () => void
   views: View[] | null
+  review: Review | null
+  onDecide: (decision: Decision) => void
 }
 
 export function Toolbar({
@@ -49,6 +53,8 @@ export function Toolbar({
   descriptionOpen,
   onToggleDescription,
   views,
+  review,
+  onDecide,
 }: ToolbarProps) {
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle')
   const [settingsOpen, setSettingsOpen] = useState(false)
@@ -79,6 +85,12 @@ export function Toolbar({
   return (
     <div className="toolbar">
       <div className="toolbar-left">
+        {review && (
+          <a className="btn btn-sm toolbar-back" href={review.home}>
+            <ArrowLeft size={14} />
+            All reviews
+          </a>
+        )}
         <h1 className="toolbar-title">{repoName}</h1>
         {branch && (
           <span className="toolbar-branch">
@@ -211,6 +223,7 @@ export function Toolbar({
         >
           {copyState === 'copied' ? 'Copied!' : copyState === 'failed' ? 'Copy failed' : `Copy comments (${commentCount})`}
         </button>
+        {review && <ReviewControls review={review} onDecide={onDecide} />}
       </div>
     </div>
   )

@@ -213,19 +213,20 @@ test('revisions: views, changes since, read-only older revision, notes in the de
   }
 });
 
-test('review page and decisions: pinned to the revision, same-origin only', { skip }, async () => {
+test('home page, and decisions on the CR page: pinned to the revision, same-origin only', { skip }, async () => {
   const hub = await hubWithCr();
   const page = await call(hub, 'GET', '/');
   assert.equal(page.status, 200);
   assert.match(page.headers.get('content-type'), /text\/html/);
 
-  const decide = (body, headers = { origin: 'http://127.0.0.1', host: '127.0.0.1' }) =>
-    hub(new Request('http://127.0.0.1/api/crs/001/decision', {
+  const decide = (body, headers = { origin: 'http://127.0.0.1', host: '127.0.0.1' }, view = '') =>
+    hub(new Request(`http://127.0.0.1/cr/001/${view}api/review`, {
       method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body),
     }));
+  const review = async (view = '') => (await call(hub, 'GET', `/cr/001/${view}api/review`)).json();
   const state = async () => (await (await call(hub, 'GET', '/api/crs/001')).json()).review;
 
-  assert.equal(await state(), 'pending');
+  assert.deepEqual(await review(), { state: 'pending', latest: 1, decision: null, canDecide: true, home: '/' });
   assert.equal((await decide({ decision: 'approved', revision: 1 }, {})).status, 403);
   assert.equal((await decide({ decision: 'approved', revision: 1 }, { origin: 'http://evil.example', host: '127.0.0.1' })).status, 403);
   assert.equal((await decide({ decision: 'maybe', revision: 1 })).status, 400);
@@ -237,10 +238,12 @@ test('review page and decisions: pinned to the revision, same-origin only', { sk
   git('switch', '-q', 'main');
   await call(hub, 'POST', '/api/crs/001/revisions', { head: 'feature' });
   assert.equal(await state(), 'stale');
+  assert.equal((await review('rev/1/')).canDecide, false);
+  assert.equal((await decide({ decision: 'approved', revision: 2 }, undefined, 'rev/1/')).status, 403);
   assert.equal((await decide({ decision: 'approved', revision: 1 })).status, 409);
-  assert.equal((await decide({ decision: 'changes', revision: 2 })).status, 200);
+  assert.equal((await decide({ decision: 'changes', revision: 2 }, undefined, 'since/1/')).status, 200);
   assert.equal(await state(), 'changes');
   assert.equal((await decide({ decision: 'clear' })).status, 200);
   assert.equal(await state(), 'pending');
-  assert.equal((await (await call(hub, 'GET', '/api/crs')).json())[0].review, 'pending');
+  assert.equal((await call(hub, 'POST', '/api/crs/001/decision', {})).status, 404);
 });

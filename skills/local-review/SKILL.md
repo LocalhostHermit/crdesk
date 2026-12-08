@@ -123,8 +123,8 @@ Pass `"base"` too if the base moved (an earlier CR in the stack changed). Option
 
 ## 5. Approval and push
 
-The owner approves or requests changes on the review page (`http://<tailnet hostname>:39700/`,
-a tab per CR). Each CR has a `review` state, pinned to a revision:
+The home page (`http://<tailnet hostname>:39700/`) lists every CR with its state; the owner
+approves or requests changes on each CR's page. Each CR has a `review` state, pinned to a revision:
 
 | `review` | Meaning |
 |---|---|
@@ -133,7 +133,7 @@ a tab per CR). Each CR has a `review` state, pinned to a revision:
 | `stale` | approved an older revision; the latest needs approval again |
 | `changes` | the owner requested changes |
 
-Never make or change a decision yourself (`POST /api/crs/<id>/decision` is the owner's).
+Never make or change a decision yourself (`POST /cr/<id>/api/review` is the owner's).
 Push only when the owner says "push", only CRs whose `review` is `approved`, in stack order.
 Before pushing, check no commit carries a personal email:
 
