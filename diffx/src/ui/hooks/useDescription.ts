@@ -1,6 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
 
-// The page's description, if the server provides one (the review hub does; plain diffx doesn't).
 async function fetchDescription(): Promise<string | null> {
   const res = await fetch('api/description')
   if (!res.ok) return null
