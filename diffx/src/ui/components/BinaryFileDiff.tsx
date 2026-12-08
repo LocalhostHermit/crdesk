@@ -48,8 +48,8 @@ export function BinaryFileDiff({ filePath, info, viewed, onViewedChange }: Binar
 }
 
 function ImagePreview({ filePath, changeType }: { filePath: string; changeType: BinaryFileInfo['type'] }) {
-  const oldSrc = `/api/file-content?path=${encodeURIComponent(filePath)}&version=old`
-  const newSrc = `/api/file-content?path=${encodeURIComponent(filePath)}&version=new`
+  const oldSrc = `api/file-content?path=${encodeURIComponent(filePath)}&version=old`
+  const newSrc = `api/file-content?path=${encodeURIComponent(filePath)}&version=new`
 
   if (changeType === 'added' || changeType === 'untracked') {
     return (

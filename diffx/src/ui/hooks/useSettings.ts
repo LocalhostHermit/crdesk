@@ -22,7 +22,7 @@ export function useSettings() {
   const [loaded, setLoaded] = useState(false)
 
   useEffect(() => {
-    fetch('/api/settings')
+    fetch('api/settings')
       .then((res) => res.json())
       .then((data) => {
         setSettings(data)
@@ -34,7 +34,7 @@ export function useSettings() {
   const updateSettings = useCallback((patch: Partial<Settings>) => {
     setSettings((prev) => {
       const next = { ...prev, ...patch }
-      fetch('/api/settings', {
+      fetch('api/settings', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(next),

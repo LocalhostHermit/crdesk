@@ -91,7 +91,7 @@ export function useFullDiffs(patch: string | null, files: FileDiffMetadata[], op
         staged: String(options.staged),
         untracked: String(options.untracked),
       })
-      fetch(`/api/file-versions?${params}`)
+      fetch(`api/file-versions?${params}`)
         .then((res) => (res.ok ? res.json() : null))
         .then((data: { old: string; new: string } | null) => {
           if (!data || patchRef.current !== patch) return

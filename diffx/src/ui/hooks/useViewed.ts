@@ -7,7 +7,7 @@ const VIEWED_KEY = ['viewed']
 type ViewedMap = Record<string, string>
 
 async function fetchViewed(): Promise<ViewedMap> {
-  const res = await fetch('/api/viewed')
+  const res = await fetch('api/viewed')
   const data = await res.json()
   return data && typeof data === 'object' && !Array.isArray(data) ? data : {}
 }
@@ -51,7 +51,7 @@ export function useViewed(files: FileDiffMetadata[]) {
     // change-detected — keep them session-cache-only.
     if (!contentHash) return
 
-    const res = await fetch('/api/viewed', {
+    const res = await fetch('api/viewed', {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ filePath, viewed, contentHash: viewed ? contentHash : undefined }),

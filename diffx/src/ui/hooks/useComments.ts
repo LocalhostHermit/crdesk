@@ -6,7 +6,7 @@ import type { ReviewComment } from '../../types'
 const COMMENTS_KEY = ['comments']
 
 async function fetchComments(): Promise<ReviewComment[]> {
-  const res = await fetch('/api/comments')
+  const res = await fetch('api/comments')
   return res.json()
 }
 
@@ -16,7 +16,7 @@ export function useComments() {
 
   const addMutation = useMutation({
     mutationFn: async (params: { filePath: string; side: 'deletions' | 'additions'; lineNumber: number; lineContent: string; body: string }) => {
-      const res = await fetch('/api/comments', {
+      const res = await fetch('api/comments', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(params),
@@ -30,7 +30,7 @@ export function useComments() {
 
   const removeMutation = useMutation({
     mutationFn: async (id: string) => {
-      await fetch(`/api/comments/${id}`, { method: 'DELETE' })
+      await fetch(`api/comments/${id}`, { method: 'DELETE' })
       return id
     },
     onSuccess: (id) => {
@@ -40,7 +40,7 @@ export function useComments() {
 
   const editMutation = useMutation({
     mutationFn: async ({ id, body, status }: { id: string; body?: string; status?: ReviewComment['status'] }) => {
-      const res = await fetch(`/api/comments/${id}`, {
+      const res = await fetch(`api/comments/${id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ body, status }),

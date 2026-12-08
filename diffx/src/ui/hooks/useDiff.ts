@@ -29,7 +29,7 @@ export function useDiff(options: DiffOptions) {
     setLoading(true)
     setError(null)
 
-    fetch(`/api/diff?staged=${options.staged}&untracked=${options.untracked}`)
+    fetch(`api/diff?staged=${options.staged}&untracked=${options.untracked}`)
       .then((res) => {
         if (!res.ok) throw new Error(`HTTP ${res.status}`)
         return res.json()
