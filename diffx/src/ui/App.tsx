@@ -13,6 +13,8 @@ import { Toolbar } from './components/Toolbar'
 import { DiffViewer } from './components/DiffViewer'
 import { FileTree } from './components/FileTree'
 import { CommentTracker } from './components/CommentTracker'
+import { DescriptionPanel } from './components/DescriptionPanel'
+import { useDescription } from './hooks/useDescription'
 import { SidebarStorage } from './sidebarStorage'
 
 function useWindowSize({ factor }: { factor: number }) {
@@ -37,6 +39,14 @@ export function App() {
   })
   const { comments, addComment, removeComment, replyToComment, resolveComment, reopenComment, copyAllComments } =
     useComments()
+  const description = useDescription()
+  const [descriptionOpen, setDescriptionOpen] = useState(() => localStorage.getItem('diffx-description-open') !== 'false')
+  const toggleDescription = useCallback(() => {
+    setDescriptionOpen((open) => {
+      localStorage.setItem('diffx-description-open', String(!open))
+      return !open
+    })
+  }, [])
   const [activeFile, setActiveFile] = useState<string | null>(null)
   const [sidebar, setSidebar] = useState(() => SidebarStorage.load())
   const maxSidebarWidth = Math.max(SidebarStorage.minSize, useWindowSize({ factor: 0.5 }))
@@ -201,6 +211,8 @@ export function App() {
         onSoftWrapChange={(softWrap) => updateSettings({ softWrap })}
         onBrowserChange={(browser) => updateSettings({ browser })}
         onCopyComments={copyAllComments}
+        descriptionOpen={description === null ? null : descriptionOpen}
+        onToggleDescription={toggleDescription}
       />
       <div className="app-body">
         {sidebar.collapsed ? (
@@ -244,6 +256,9 @@ export function App() {
             />
           </Virtualizer>
         </main>
+        {description !== null && descriptionOpen && (
+          <DescriptionPanel description={description} onClose={toggleDescription} />
+        )}
       </div>
     </div>
   )

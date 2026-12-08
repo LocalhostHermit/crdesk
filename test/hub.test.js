@@ -163,3 +163,12 @@ test('comments can be resolved and reopened; other statuses are refused', { skip
   assert.equal((await call(hub, 'PUT', `/cr/001/api/comments/${id}`, { status: 'done' })).status, 400);
   assert.equal(await statusOf(), 'open');
 });
+
+test('each CR serves its own description for the page', { skip }, async () => {
+  const hub = await hubWithCr();
+  const res = await call(hub, 'GET', '/cr/001/api/description');
+  assert.equal(res.status, 200);
+  assert.match(res.headers.get('content-type'), /text\/markdown/);
+  assert.equal(await res.text(), 'D');
+  assert.equal((await call(hub, 'GET', '/cr/002/api/description')).status, 404);
+});

@@ -21,6 +21,8 @@ interface ToolbarProps {
   onSoftWrapChange: (softWrap: boolean) => void
   onBrowserChange: (browser: string) => void
   onCopyComments: () => Promise<void>
+  descriptionOpen: boolean | null
+  onToggleDescription: () => void
 }
 
 export function Toolbar({
@@ -42,6 +44,8 @@ export function Toolbar({
   onSoftWrapChange,
   onBrowserChange,
   onCopyComments,
+  descriptionOpen,
+  onToggleDescription,
 }: ToolbarProps) {
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle')
   const [settingsOpen, setSettingsOpen] = useState(false)
@@ -174,6 +178,14 @@ export function Toolbar({
             </div>
           )}
         </div>
+        {descriptionOpen !== null && (
+          <button
+            className={`btn btn-sm ${descriptionOpen ? 'btn-primary' : 'btn-secondary'}`}
+            onClick={onToggleDescription}
+          >
+            Description
+          </button>
+        )}
         <button
           className="btn btn-primary btn-sm"
           onClick={handleCopy}
