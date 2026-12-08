@@ -144,3 +144,14 @@ test('ids keep counting past 999', async () => {
   const cr = await newCr(store);
   assert.equal(cr.id, '1001');
 });
+
+test('a CR can take a chosen id; numbering continues after it', async () => {
+  const store = openStore(repo);
+  assert.equal((await newCr(store, { id: '009' })).id, '009');
+  assert.equal((await newCr(store)).id, '010');
+  await assert.rejects(newCr(store, { id: '009' }), /CR 009 already exists/);
+  await assert.rejects(newCr(store, { id: '0010' }), /CR 0010 already exists/);
+  await assert.rejects(newCr(store, { id: '12' }), /id must be 3 or more digits/);
+  await assert.rejects(newCr(store, { id: '../x' }), /id must be 3 or more digits/);
+  assert.deepEqual((await store.list()).map((c) => c.id), ['009', '010']);
+});

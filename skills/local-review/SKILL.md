@@ -60,9 +60,12 @@ branch when CRs are stacked); `head` is the branch or commit with the change.
 ```bash
 curl -s -X POST http://127.0.0.1:39700/api/crs -H 'content-type: application/json' \
   -d @- <<'EOF'
-{"title": "Short title", "description": "<markdown>", "base": "main", "head": "cr-branch"}
+{"id": "012", "title": "Short title", "description": "<markdown>", "base": "main", "head": "cr-012-slug"}
 EOF
 ```
+
+Add `"id": "012"` to give the CR the same number as its branch (`cr-012-...`); without it the
+hub takes the next free number. A taken id is refused (409).
 
 Build the JSON with a tool that escapes it (e.g. `python3 -c 'import json; ...'`) when the
 description has quotes or newlines. The response has the CR's `id` (`001`, `002`, ...).
