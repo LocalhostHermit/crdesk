@@ -1,0 +1,14 @@
+{
+  "name": "review-hub",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Review code changes locally, one or more change requests per page, on top of diffx. No GitHub PRs.",
+  "license": "MIT",
+  "type": "commonjs",
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "diffx-cli": "0.16.0"
+  }
+}
