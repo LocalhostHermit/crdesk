@@ -26,4 +26,11 @@ a Guide view and a Diff view, comments, and Approve / Request changes. No GitHub
 - Servers bind to `127.0.0.1` only. Remote access is `tailscale serve --http` (tailnet only),
   never `tailscale funnel`, never `0.0.0.0`.
 - Must work for any git repo and for a single CR, not only for stacks.
-- The project name is undecided: it appears only in `lib/name.js`, `package.json` and `.gitignore`.
+- The project name is undecided: it appears only in `lib/name.js`, `package.json`, `.gitignore`
+  and the data folder name in `skills/local-review/SKILL.md`.
+- Code comments describe what the code does now, not future plans.
+
+## Agent skill (`skills/local-review/SKILL.md`)
+- It tells agents how to use the hub: start it, create CRs, read comments, reply, add revisions.
+- Any CR that changes how an agent uses the hub (API, commands, URLs, rules) updates the skill in
+  the same CR. The skill describes only what works at that commit.
