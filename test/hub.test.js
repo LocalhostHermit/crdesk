@@ -150,3 +150,16 @@ test('replies record who wrote them; the agent is the default', { skip }, async 
   const [saved] = JSON.parse(fs.readFileSync(path.join(repo, '.review-hub/crs/001/comments.json'), 'utf8'));
   assert.deepEqual(saved.replies.map((r) => [r.author, r.body]), [['agent', 'agent answer'], ['user', 'owner follow-up']]);
 });
+
+test('comments can be resolved and reopened; other statuses are refused', { skip }, async () => {
+  const hub = await hubWithCr();
+  const { id } = await (await call(hub, 'POST', '/cr/001/api/comments', comment)).json();
+  const statusOf = async () => (await (await call(hub, 'GET', '/cr/001/api/comments')).json())[0].status;
+
+  assert.equal((await call(hub, 'PUT', `/cr/001/api/comments/${id}`, { status: 'resolved' })).status, 200);
+  assert.equal(await statusOf(), 'resolved');
+  assert.equal((await call(hub, 'PUT', `/cr/001/api/comments/${id}`, { status: 'open' })).status, 200);
+  assert.equal(await statusOf(), 'open');
+  assert.equal((await call(hub, 'PUT', `/cr/001/api/comments/${id}`, { status: 'done' })).status, 400);
+  assert.equal(await statusOf(), 'open');
+});

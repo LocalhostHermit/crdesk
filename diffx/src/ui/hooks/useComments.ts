@@ -98,6 +98,13 @@ export function useComments() {
     [editMutation],
   )
 
+  const reopenComment = useCallback(
+    (id: string) => {
+      editMutation.mutate({ id, status: 'open' })
+    },
+    [editMutation],
+  )
+
   const replyToComment = useCallback(
     (id: string, body: string) => {
       replyMutation.mutate({ id, body })
@@ -156,6 +163,7 @@ export function useComments() {
     removeComment,
     editComment,
     resolveComment,
+    reopenComment,
     replyToComment,
     getAnnotationsForFile,
     formatAllComments,

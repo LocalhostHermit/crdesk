@@ -14,8 +14,8 @@ a Guide view and a Diff view, comments, and Approve / Request changes. No GitHub
 ## diffx fork (`diffx/`)
 - `diffx/` is our fork of wong2/diffx (MIT), imported with `git subtree --squash`. Keep its
   `LICENSE` and copyright notice.
-- Keep fork changes small and general (the kind upstream could accept). Don't reformat or
-  restructure upstream code. Each fork change is its own CR, separate from our own code.
+- We don't send changes upstream. Keep fork changes small and don't reformat or restructure
+  upstream code, so `git subtree pull` merges stay easy. A CR may change the fork and our code together.
 - Take upstream updates as their own CR: `git subtree pull --prefix=diffx diffx-upstream main --squash`.
   `diffx-upstream` is fetch-only; never push to it, never open PRs there.
 - Build it with `npm run build:diffx` (pnpm through npx, `--frozen-lockfile`). Its dependencies

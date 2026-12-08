@@ -626,8 +626,13 @@ body {
     color: var(--text-secondary);
 }
 
-.comment-bubble-reply {
+.comment-bubble-actions {
+    display: flex;
+    gap: 14px;
     margin-top: 8px;
+}
+
+.comment-bubble-action {
     padding: 0;
     border: none;
     background: transparent;
@@ -636,7 +641,7 @@ body {
     cursor: pointer;
 }
 
-.comment-bubble-reply:hover {
+.comment-bubble-action:hover {
     text-decoration: underline;
 }
 

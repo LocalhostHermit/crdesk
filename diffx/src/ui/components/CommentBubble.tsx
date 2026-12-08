@@ -8,9 +8,11 @@ interface CommentBubbleProps {
   comment: ReviewComment
   onDelete: (id: string) => void
   onReply: (id: string, body: string) => void
+  onResolve: (id: string) => void
+  onReopen: (id: string) => void
 }
 
-export function CommentBubble({ comment, onDelete, onReply }: CommentBubbleProps) {
+export function CommentBubble({ comment, onDelete, onReply, onResolve, onReopen }: CommentBubbleProps) {
   const [, setTick] = useState(0)
   const [replying, setReplying] = useState(false)
   const isResolved = comment.status === 'resolved'
@@ -59,7 +61,13 @@ export function CommentBubble({ comment, onDelete, onReply }: CommentBubbleProps
           ))}
         </div>
       )}
-      {!isResolved && (replying ? (
+      {isResolved ? (
+        <div className="comment-bubble-actions">
+          <button className="comment-bubble-action" onClick={() => onReopen(comment.id)}>
+            Reopen
+          </button>
+        </div>
+      ) : replying ? (
         <CommentForm
           placeholder="Reply..."
           submitLabel="Reply"
@@ -70,10 +78,15 @@ export function CommentBubble({ comment, onDelete, onReply }: CommentBubbleProps
           onCancel={() => setReplying(false)}
         />
       ) : (
-        <button className="comment-bubble-reply" onClick={() => setReplying(true)}>
-          Reply
-        </button>
-      ))}
+        <div className="comment-bubble-actions">
+          <button className="comment-bubble-action" onClick={() => setReplying(true)}>
+            Reply
+          </button>
+          <button className="comment-bubble-action" onClick={() => onResolve(comment.id)}>
+            Resolve
+          </button>
+        </div>
+      )}
     </div>
   )
 }

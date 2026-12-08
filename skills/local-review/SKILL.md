@@ -100,7 +100,8 @@ curl -s -X POST http://127.0.0.1:39700/cr/<id>/api/comments/<comment id>/replies
   -H 'content-type: application/json' -d '{"author": "agent", "body": "Done in abc1234: renamed x to parsedToken."}'
 ```
 
-Do **not** send `status: "resolved"`.
+Never change a comment's `status` (no `PUT` with `status`): the owner resolves and reopens
+threads with the page's buttons.
 
 ## 4. Add a revision after fixing
 

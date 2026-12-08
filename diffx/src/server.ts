@@ -216,6 +216,9 @@ export function createApp(clientDir: string, customDiffArgs?: string[], commentS
   app.put('/api/comments/:id', async (c) => {
     const id = c.req.param('id')
     const { body, status } = await c.req.json()
+    if (status !== undefined && status !== 'open' && status !== 'resolved') {
+      return c.json({ error: 'status must be "open" or "resolved"' }, 400)
+    }
     const updated = await store.update(id, { body, status })
     if (!updated) return c.json({ error: 'Comment not found' }, 404)
     return c.json(updated)
