@@ -138,3 +138,15 @@ test('over real HTTP: 127.0.0.1 only, bodies work, a taken port is refused', { s
     server.close();
   }
 });
+
+test('replies record who wrote them; the agent is the default', { skip }, async () => {
+  const hub = await hubWithCr();
+  const { id } = await (await call(hub, 'POST', '/cr/001/api/comments', comment)).json();
+  await call(hub, 'POST', `/cr/001/api/comments/${id}/replies`, { body: 'agent answer' });
+  await call(hub, 'POST', `/cr/001/api/comments/${id}/replies`, { body: 'owner follow-up', author: 'user' });
+  const bad = await call(hub, 'POST', `/cr/001/api/comments/${id}/replies`, { body: 'x', author: 'someone' });
+  assert.equal(bad.status, 400);
+
+  const [saved] = JSON.parse(fs.readFileSync(path.join(repo, '.review-hub/crs/001/comments.json'), 'utf8'));
+  assert.deepEqual(saved.replies.map((r) => [r.author, r.body]), [['agent', 'agent answer'], ['user', 'owner follow-up']]);
+});

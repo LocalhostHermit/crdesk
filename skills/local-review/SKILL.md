@@ -83,8 +83,13 @@ curl -s http://127.0.0.1:39700/cr/<id>/api/comments
 ```
 
 Each comment has `id`, `filePath`, `side` (`additions` | `deletions`), `lineNumber`,
-`lineContent`, `body`, `status`, `replies`. Handle comments whose `status` is `open`.
-Comments are saved on disk by the hub; they survive restarts.
+`lineContent`, `body`, `status`, `replies`. Each reply has `body`, `createdAt` and `author`
+(`user` or `agent`; a reply without `author` is the agent's). Comments are saved on disk by the
+hub; they survive restarts.
+
+A comment is a thread: the owner can reply to your replies. Handle a comment when its `status`
+is `open` **and the owner wrote last**: it has no replies, or its last reply's `author` is `user`.
+Read the whole thread before answering.
 
 - **Change request:** make the change, then reply with what you did (and the commit).
 - **Question:** answer in a reply. Don't change code.
@@ -92,7 +97,7 @@ Comments are saved on disk by the hub; they survive restarts.
 
 ```bash
 curl -s -X POST http://127.0.0.1:39700/cr/<id>/api/comments/<comment id>/replies \
-  -H 'content-type: application/json' -d '{"body": "Done in abc1234: renamed x to parsedToken."}'
+  -H 'content-type: application/json' -d '{"author": "agent", "body": "Done in abc1234: renamed x to parsedToken."}'
 ```
 
 Do **not** send `status: "resolved"`.
