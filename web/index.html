@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reviews</title>
+<style>
+  :root { color-scheme: light dark; --bg: #fff; --fg: #1f2328; --muted: #656d76; --line: #d0d7de; --tab: #f6f8fa; --accent: #0969da;
+          --ok: #1a7f37; --chg: #9a6700; --stale: #cf222e; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #0d1117; --fg: #e6edf3; --muted: #8d96a0; --line: #30363d; --tab: #161b22; --accent: #4493f8;
+          --ok: #3fb950; --chg: #d29922; --stale: #f85149; } }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { display: flex; flex-direction: column; font: 13px/1.4 system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--fg); }
+  nav { display: flex; align-items: stretch; gap: 2px; padding: 6px 8px 0; border-bottom: 1px solid var(--line); background: var(--tab); overflow-x: auto; flex: none; }
+  nav .tab { border: 1px solid transparent; border-bottom: 0; background: none; color: var(--muted); padding: 7px 12px; border-radius: 6px 6px 0 0; cursor: pointer; font: inherit; white-space: nowrap; }
+  nav .tab:hover { color: var(--fg); }
+  nav .tab[aria-selected=true] { background: var(--bg); color: var(--fg); border-color: var(--line); margin-bottom: -1px; font-weight: 600; }
+  nav .tab .n { font-variant-numeric: tabular-nums; color: var(--accent); margin-right: 6px; }
+  nav .tab .mark { margin-left: 6px; font-weight: 700; }
+  .mark.approved { color: var(--ok); } .mark.changes { color: var(--chg); } .mark.stale { color: var(--stale); }
+  nav .spacer { flex: 1; min-width: 12px; }
+  nav .review { position: sticky; right: 0; display: flex; gap: 6px; align-items: center; padding: 0 0 6px 10px; background: var(--tab); flex: none; }
+  nav .review[hidden] { display: none; }
+  .review button { height: 24px; border: 1px solid var(--line); border-radius: 6px; padding: 0 10px; background: var(--bg); color: var(--fg); font: 500 12px system-ui, sans-serif; cursor: pointer; }
+  .review button[hidden] { display: none; }
+  .review .ok { border-color: var(--ok); color: var(--ok); } .review .ok:hover { background: var(--ok); color: #fff; }
+  .review .chg { border-color: var(--chg); color: var(--chg); } .review .chg:hover { background: var(--chg); color: #fff; }
+  .review .clr { color: var(--muted); }
+  .pill { font-size: 12px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+  .pill.approved { border-color: var(--ok); background: var(--ok); color: #fff; }
+  .pill.changes { border-color: var(--chg); background: var(--chg); color: #fff; }
+  .pill.stale { border-color: var(--stale); color: var(--stale); }
+  main { flex: 1; position: relative; min-height: 0; }
+  iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: var(--bg); }
+  iframe[hidden] { display: none; }
+  .empty { padding: 40px; color: var(--muted); }
+</style>
+</head>
+<body>
+<nav id="tabs" role="tablist"></nav>
+<main id="frames"></main>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const tabs = $('tabs'), frames = $('frames');
+  const LABEL = { pending: 'Not reviewed', approved: 'Approved', changes: 'Changes requested', stale: 'Changed since approval' };
+  const MARK = { approved: '✓', changes: '●', stale: '!' };
+  const iframes = new Map(); // CR id -> iframe, kept so unsent comment text survives tab switches
+  let crs = [];
+  let current = location.hash.slice(1) || null;
+
+  const review = Object.assign(document.createElement('div'), { className: 'review', hidden: true });
+  const pill = Object.assign(document.createElement('span'), { className: 'pill' });
+  const button = (cls, text, decision) => {
+    const b = Object.assign(document.createElement('button'), { className: cls, textContent: text });
+    b.onclick = () => decide(decision);
+    return b;
+  };
+  const approveBtn = button('ok', 'Approve', 'approved');
+  const changesBtn = button('chg', 'Request changes', 'changes');
+  const undoBtn = button('clr', 'Undo', 'clear');
+  review.append(pill, approveBtn, changesBtn, undoBtn);
+
+  function render() {
+    tabs.replaceChildren();
+    for (const cr of crs) {
+      const b = Object.assign(document.createElement('button'), { className: 'tab', role: 'tab' });
+      b.setAttribute('aria-selected', cr.id === current);
+      const n = Object.assign(document.createElement('span'), { className: 'n', textContent: `CR-${cr.id}` });
+      const mark = Object.assign(document.createElement('span'), { className: `mark ${cr.review}`, textContent: MARK[cr.review] || '', title: LABEL[cr.review] });
+      b.append(n, cr.title, mark);
+      b.onclick = () => select(cr.id);
+      tabs.append(b);
+    }
+    tabs.append(Object.assign(document.createElement('span'), { className: 'spacer' }), review);
+
+    const cr = crs.find((c) => c.id === current);
+    review.hidden = !cr;
+    if (!cr) return;
+    const latest = cr.revisions.at(-1).n;
+    const d = cr.decision;
+    pill.className = `pill ${cr.review}`;
+    pill.textContent = cr.review === 'stale'
+      ? `Approved rev ${d.revision}, now rev ${latest}`
+      : d ? `${LABEL[cr.review]} · rev ${d.revision}` : `${LABEL[cr.review]} · rev ${latest}`;
+    pill.title = d ? `${LABEL[d.state === 'changes' ? 'changes' : 'approved']} at ${d.head.slice(0, 7)} · ${new Date(d.at).toLocaleString()}` : '';
+    approveBtn.hidden = cr.review === 'approved';
+    changesBtn.hidden = cr.review === 'changes';
+    undoBtn.hidden = !d;
+  }
+
+  function select(id) {
+    const cr = crs.find((c) => c.id === id) || crs.at(-1);
+    if (!cr) {
+      frames.replaceChildren(Object.assign(document.createElement('p'), { className: 'empty', textContent: 'No CRs yet.' }));
+      return;
+    }
+    current = cr.id;
+    if (!iframes.has(cr.id)) {
+      const f = Object.assign(document.createElement('iframe'), { src: `/cr/${cr.id}/`, title: `CR-${cr.id}` });
+      frames.append(f);
+      iframes.set(cr.id, f);
+    }
+    for (const [id, f] of iframes) f.hidden = id !== cr.id;
+    document.title = `CR-${cr.id} ${cr.title}`;
+    history.replaceState(null, '', `#${cr.id}`);
+    render();
+  }
+
+  async function refresh() {
+    try {
+      const r = await fetch('/api/crs', { cache: 'no-store' });
+      if (r.ok) crs = await r.json();
+    } catch {}
+    if (!iframes.has(current) || !crs.some((c) => c.id === current)) select(current);
+    else render();
+  }
+
+  async function decide(decision) {
+    const cr = crs.find((c) => c.id === current);
+    if (!cr) return;
+    try {
+      const r = await fetch(`/api/crs/${cr.id}/decision`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ decision, revision: cr.revisions.at(-1).n }),
+      });
+      const body = await r.json();
+      if (!r.ok) alert(body.error || `Failed (${r.status})`);
+    } catch (err) {
+      alert(String(err));
+    }
+    await refresh();
+  }
+
+  refresh();
+  setInterval(refresh, 15000);
+</script>
+</body>
+</html>

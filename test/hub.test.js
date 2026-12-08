@@ -111,7 +111,7 @@ test('CRs are separate, and unknown paths are 404', { skip }, async () => {
   assert.match((await (await call(hub, 'GET', '/cr/002/api/diff')).json()).patch, /b\.txt/);
   assert.equal((await (await call(hub, 'GET', '/cr/002/api/comments')).json()).length, 0);
 
-  for (const url of ['/cr/003/', '/cr/abc/', '/cr/../etc/passwd', '/', '/api/diff']) {
+  for (const url of ['/cr/003/', '/cr/abc/', '/cr/../etc/passwd', '/index.html', '/api/diff']) {
     assert.equal((await call(hub, 'GET', url)).status, 404, url);
   }
   assert.equal((await call(hub, 'GET', '/favicon.ico')).status, 204);
@@ -211,4 +211,36 @@ test('revisions: views, changes since, read-only older revision, notes in the de
   for (const url of ['/cr/001/rev/2/', '/cr/001/since/2/', '/cr/001/rev/9/']) {
     assert.equal((await call(hub, 'GET', url)).status, 404, url);
   }
+});
+
+test('review page and decisions: pinned to the revision, same-origin only', { skip }, async () => {
+  const hub = await hubWithCr();
+  const page = await call(hub, 'GET', '/');
+  assert.equal(page.status, 200);
+  assert.match(page.headers.get('content-type'), /text\/html/);
+
+  const decide = (body, headers = { origin: 'http://127.0.0.1', host: '127.0.0.1' }) =>
+    hub(new Request('http://127.0.0.1/api/crs/001/decision', {
+      method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body),
+    }));
+  const state = async () => (await (await call(hub, 'GET', '/api/crs/001')).json()).review;
+
+  assert.equal(await state(), 'pending');
+  assert.equal((await decide({ decision: 'approved', revision: 1 }, {})).status, 403);
+  assert.equal((await decide({ decision: 'approved', revision: 1 }, { origin: 'http://evil.example', host: '127.0.0.1' })).status, 403);
+  assert.equal((await decide({ decision: 'maybe', revision: 1 })).status, 400);
+  assert.equal((await decide({ decision: 'approved', revision: 1 })).status, 200);
+  assert.equal(await state(), 'approved');
+
+  git('switch', '-q', 'feature');
+  commit('a.txt', 'one\ntwo\nthree\n', 'review fix');
+  git('switch', '-q', 'main');
+  await call(hub, 'POST', '/api/crs/001/revisions', { head: 'feature' });
+  assert.equal(await state(), 'stale');
+  assert.equal((await decide({ decision: 'approved', revision: 1 })).status, 409);
+  assert.equal((await decide({ decision: 'changes', revision: 2 })).status, 200);
+  assert.equal(await state(), 'changes');
+  assert.equal((await decide({ decision: 'clear' })).status, 200);
+  assert.equal(await state(), 'pending');
+  assert.equal((await (await call(hub, 'GET', '/api/crs')).json())[0].review, 'pending');
 });

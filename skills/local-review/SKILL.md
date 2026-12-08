@@ -123,8 +123,19 @@ Pass `"base"` too if the base moved (an earlier CR in the stack changed). Option
 
 ## 5. Approval and push
 
-The hub has no approve button: the owner approves in chat. Push only when they say "push", only
-approved CRs, in stack order. Before pushing, check no commit carries a personal email:
+The owner approves or requests changes on the review page (`http://<tailnet hostname>:39700/`,
+a tab per CR). Each CR has a `review` state, pinned to a revision:
+
+| `review` | Meaning |
+|---|---|
+| `pending` | not decided yet |
+| `approved` | approved at the latest revision |
+| `stale` | approved an older revision; the latest needs approval again |
+| `changes` | the owner requested changes |
+
+Never make or change a decision yourself (`POST /api/crs/<id>/decision` is the owner's).
+Push only when the owner says "push", only CRs whose `review` is `approved`, in stack order.
+Before pushing, check no commit carries a personal email:
 
 ```bash
 git log <range> --format='%ae %ce' | grep -v users.noreply.github.com   # must print nothing
@@ -134,7 +145,7 @@ git log <range> --format='%ae %ce' | grep -v users.noreply.github.com   # must p
 
 | Call | Returns |
 |---|---|
-| `GET /api/crs` | all CRs |
+| `GET /api/crs` | all CRs, each with its `review` state |
 | `GET /api/crs/<id>` | one CR: title, status, revisions (base, head, note, file and line counts) |
 | `GET /api/crs/<id>/description` | the description |
 | `GET /api/crs/<id>/revisions/<n>/patch` | the saved diff of revision n |
