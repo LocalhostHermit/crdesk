@@ -25,10 +25,6 @@ export function fileName(filePath: string): string {
 
 export type CommentStatus = 'open' | 'replied' | 'resolved'
 
-/**
- * resolved: the user resolved it. replied: the agent wrote last, so it waits on the user.
- * open: the user wrote last (the comment itself or a reply), so it waits on the agent.
- */
 export function getCommentStatus(comment: ReviewComment): CommentStatus {
   if (comment.status === 'resolved') return 'resolved'
   const last = comment.replies?.at(-1)
