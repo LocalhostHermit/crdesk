@@ -173,3 +173,40 @@ test('each CR serves its own description for the page', { skip }, async () => {
   assert.equal(await res.text(), 'D');
   assert.equal((await call(hub, 'GET', '/cr/002/api/description')).status, 404);
 });
+
+test('revisions: views, changes since, read-only older revision, notes in the description', { skip }, async () => {
+  const hub = await hubWithCr();
+  assert.doesNotMatch(await (await call(hub, 'GET', '/cr/001/api/description')).text(), /## Revisions/);
+
+  git('switch', '-q', 'feature');
+  commit('a.txt', 'one\ntwo\nthree\n', 'review fix');
+  git('switch', '-q', 'main');
+  await call(hub, 'POST', '/api/crs/001/revisions', { head: 'feature', note: 'Round 1: added three' });
+
+  const views = await (await call(hub, 'GET', '/cr/001/api/views')).json();
+  assert.deepEqual(views.map((v) => [v.label, v.href, v.current]), [
+    ['Revision 2 (latest)', '/cr/001/', true],
+    ['Changes since revision 1', '/cr/001/since/1/', false],
+    ['Revision 1', '/cr/001/rev/1/', false],
+  ]);
+  assert.equal((await (await call(hub, 'GET', '/cr/001/since/1/api/views')).json()).find((v) => v.current).href, '/cr/001/since/1/');
+
+  const since = (await (await call(hub, 'GET', '/cr/001/since/1/api/diff')).json()).patch;
+  assert.match(since, /\+three/);
+  assert.doesNotMatch(since, /\+two/);
+  const old = (await (await call(hub, 'GET', '/cr/001/rev/1/api/diff')).json()).patch;
+  assert.match(old, /\+two/);
+  assert.doesNotMatch(old, /three/);
+
+  await call(hub, 'POST', '/cr/001/since/1/api/comments', comment);
+  assert.equal((await (await call(hub, 'GET', '/cr/001/api/comments')).json()).length, 1);
+  assert.equal((await (await call(hub, 'GET', '/cr/001/rev/1/api/comments')).json()).length, 0);
+  assert.equal((await call(hub, 'POST', '/cr/001/rev/1/api/comments', comment)).status, 500);
+  assert.equal((await (await call(hub, 'GET', '/cr/001/api/comments')).json()).length, 1);
+
+  assert.match(await (await call(hub, 'GET', '/cr/001/rev/1/api/description')).text(), /## Revisions[\s\S]*\| 2 \| `[0-9a-f]{7}` \| .* \| Round 1: added three \|/);
+  assert.equal((await call(hub, 'GET', '/cr/001/rev/1')).headers.get('location'), '/cr/001/rev/1/');
+  for (const url of ['/cr/001/rev/2/', '/cr/001/since/2/', '/cr/001/rev/9/']) {
+    assert.equal((await call(hub, 'GET', url)).status, 404, url);
+  }
+});

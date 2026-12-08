@@ -115,6 +115,9 @@ curl -s -X POST http://127.0.0.1:39700/api/crs/<id>/revisions -H 'content-type: 
   -d '{"head": "cr-branch", "note": "Round 1: renamed x, answered 2 questions"}'
 ```
 
+The owner sees each note in the description's revisions table and can view "changes since
+revision N", so say what changed in this revision.
+
 Pass `"base"` too if the base moved (an earlier CR in the stack changed). Optional
 `"description"` replaces the description. The page shows the new revision on reload; comments stay.
 

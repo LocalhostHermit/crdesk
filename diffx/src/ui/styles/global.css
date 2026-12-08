@@ -1153,3 +1153,8 @@ body {
 .markdown th, .markdown td { border: 1px solid var(--border); padding: 4px 8px; text-align: left; vertical-align: top; }
 .markdown th { background: var(--bg-secondary); }
 .markdown a { color: var(--primary); }
+
+.view-select {
+    width: auto;
+    max-width: 260px;
+}

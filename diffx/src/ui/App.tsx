@@ -15,6 +15,7 @@ import { FileTree } from './components/FileTree'
 import { CommentTracker } from './components/CommentTracker'
 import { DescriptionPanel } from './components/DescriptionPanel'
 import { useDescription } from './hooks/useDescription'
+import { useViews } from './hooks/useViews'
 import { SidebarStorage } from './sidebarStorage'
 
 function useWindowSize({ factor }: { factor: number }) {
@@ -40,6 +41,7 @@ export function App() {
   const { comments, addComment, removeComment, replyToComment, resolveComment, reopenComment, copyAllComments } =
     useComments()
   const description = useDescription()
+  const views = useViews()
   const [descriptionOpen, setDescriptionOpen] = useState(() => localStorage.getItem('diffx-description-open') !== 'false')
   const toggleDescription = useCallback(() => {
     setDescriptionOpen((open) => {
@@ -213,6 +215,7 @@ export function App() {
         onCopyComments={copyAllComments}
         descriptionOpen={description === null ? null : descriptionOpen}
         onToggleDescription={toggleDescription}
+        views={views}
       />
       <div className="app-body">
         {sidebar.collapsed ? (
