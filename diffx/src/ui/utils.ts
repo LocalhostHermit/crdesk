@@ -1,3 +1,5 @@
+import type { ReviewComment } from '../types'
+
 export function timeAgo(timestamp: number): string {
   const seconds = Math.floor((Date.now() - timestamp) / 1000)
   if (seconds < 5) return 'just now'
@@ -19,4 +21,16 @@ export function truncate(text: string, maxLen: number): string {
 export function fileName(filePath: string): string {
   const parts = filePath.split('/')
   return parts[parts.length - 1]
+}
+
+export type CommentStatus = 'open' | 'replied' | 'resolved'
+
+/**
+ * resolved: the user resolved it. replied: the agent wrote last, so it waits on the user.
+ * open: the user wrote last (the comment itself or a reply), so it waits on the agent.
+ */
+export function getCommentStatus(comment: ReviewComment): CommentStatus {
+  if (comment.status === 'resolved') return 'resolved'
+  const last = comment.replies?.at(-1)
+  return last && (last.author ?? 'agent') === 'agent' ? 'replied' : 'open'
 }

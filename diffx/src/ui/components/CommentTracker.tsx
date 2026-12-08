@@ -5,19 +5,13 @@ import {
   Circle,
 } from 'lucide-react'
 import type { ReviewComment } from '../../types'
-import { timeAgo, truncate, fileName } from '../utils'
+import { timeAgo, truncate, fileName, getCommentStatus, type CommentStatus } from '../utils'
 
 interface CommentTrackerProps {
   comments: ReviewComment[]
 }
 
-type CommentStatus = 'open' | 'replied' | 'resolved'
 
-function getCommentStatus(comment: ReviewComment): CommentStatus {
-  if (comment.status === 'resolved') return 'resolved'
-  if (comment.replies?.length > 0) return 'replied'
-  return 'open'
-}
 
 function StatusBadge({ status }: { status: CommentStatus }) {
   switch (status) {

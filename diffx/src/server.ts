@@ -223,11 +223,15 @@ export function createApp(clientDir: string, customDiffArgs?: string[], commentS
 
   app.post('/api/comments/:id/replies', async (c) => {
     const commentId = c.req.param('id')
-    const { body } = await c.req.json()
+    const { body, author } = await c.req.json()
+    if (author !== undefined && author !== 'user' && author !== 'agent') {
+      return c.json({ error: 'author must be "user" or "agent"' }, 400)
+    }
     const reply = {
       id: crypto.randomUUID(),
       body,
       createdAt: Date.now(),
+      author: author ?? 'agent',
     }
     const updated = await store.addReply(commentId, reply)
     if (!updated) return c.json({ error: 'Comment not found' }, 404)

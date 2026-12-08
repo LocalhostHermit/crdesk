@@ -622,6 +622,28 @@ body {
     color: var(--accent, #6f42c1);
 }
 
+.comment-reply-avatar-user {
+    color: var(--text-secondary);
+}
+
+.comment-bubble-reply {
+    margin-top: 8px;
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: var(--primary);
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.comment-bubble-reply:hover {
+    text-decoration: underline;
+}
+
+.comment-bubble .comment-form {
+    margin-top: 8px;
+}
+
 .comment-reply-body {
     font-size: 13px;
     line-height: 1.5;
