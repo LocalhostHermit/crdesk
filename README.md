@@ -17,4 +17,4 @@ Early development. Nothing runs yet.
 Node 20+, git.
 
 ## Credits
-Built on [diffx](https://github.com/wong2/diffx) by wong2 (MIT), used unchanged as a dependency.
+Built on a fork of [diffx](https://github.com/wong2/diffx) by wong2 (MIT), kept in `diffx/` with its license.
