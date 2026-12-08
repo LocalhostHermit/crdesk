@@ -1157,4 +1157,7 @@ body {
 .view-select {
     width: auto;
     max-width: 260px;
+    height: 24px;
+    padding: 0 8px;
+    border-radius: 6px;
 }
