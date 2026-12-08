@@ -218,6 +218,7 @@ test('home page, and decisions on the CR page: pinned to the revision, same-orig
   const page = await call(hub, 'GET', '/');
   assert.equal(page.status, 200);
   assert.match(page.headers.get('content-type'), /text\/html/);
+  assert.deepEqual(await (await call(hub, 'GET', '/api/info')).json(), { repo: path.basename(repo) });
 
   const decide = (body, headers = { origin: 'http://127.0.0.1', host: '127.0.0.1' }, view = '') =>
     hub(new Request(`http://127.0.0.1/cr/001/${view}api/review`, {

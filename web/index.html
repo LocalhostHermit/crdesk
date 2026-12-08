@@ -40,7 +40,7 @@
 <main>
   <div class="filters" id="filters"></div>
   <table>
-    <thead><tr><th>CR</th><th>Title</th><th>Status</th><th>Revision</th><th>Size</th><th>Open threads</th><th>Updated</th></tr></thead>
+    <thead><tr><th>CR</th><th>Repo</th><th>Title</th><th>Status</th><th>Revision</th><th>Size</th><th>Open threads</th><th>Updated</th></tr></thead>
     <tbody id="rows"></tbody>
   </table>
 </main>
@@ -54,6 +54,7 @@
   ];
   let filter = localStorage.getItem('reviews-filter') || 'all';
   let crs = [];
+  let repo = '';
   const threads = new Map(); // CR id -> open thread count
 
   function el(tag, props = {}, ...children) {
@@ -83,7 +84,7 @@
     const shown = crs.filter(match).sort((a, b) => Number(b.id) - Number(a.id));
     const rows = document.getElementById('rows');
     if (shown.length === 0) {
-      rows.replaceChildren(el('tr', {}, el('td', { colSpan: 7, className: 'empty', textContent: crs.length ? 'Nothing here.' : 'No CRs yet.' })));
+      rows.replaceChildren(el('tr', {}, el('td', { colSpan: 8, className: 'empty', textContent: crs.length ? 'Nothing here.' : 'No CRs yet.' })));
       return;
     }
     rows.replaceChildren(...shown.map((cr) => {
@@ -91,6 +92,7 @@
       const href = `/cr/${cr.id}/`;
       const tr = el('tr', { onclick: (e) => { if (!e.target.closest('a')) location.href = href; } },
         el('td', {}, el('a', { className: 'cr', href, textContent: `CR-${cr.id}` })),
+        el('td', { className: 'num', textContent: repo }),
         el('td', { className: 'title', textContent: cr.title }),
         el('td', {}, el('span', { className: `pill ${cr.review}`, textContent: LABEL[cr.review] })),
         el('td', { className: 'num', textContent: `rev ${rev.n}` }),
@@ -105,6 +107,9 @@
   }
 
   async function refresh() {
+    try {
+      if (!repo) repo = (await (await fetch('/api/info', { cache: 'no-store' })).json()).repo;
+    } catch {}
     try {
       const r = await fetch('/api/crs', { cache: 'no-store' });
       if (r.ok) crs = await r.json();
