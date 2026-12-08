@@ -1154,10 +1154,22 @@ body {
 .markdown th { background: var(--bg-secondary); }
 .markdown a { color: var(--primary); }
 
+.view-select-wrap {
+    position: relative;
+    display: inline-flex;
+}
+
 .view-select {
-    width: auto;
+    appearance: none;
     max-width: 260px;
-    height: 24px;
-    padding: 0 8px;
-    border-radius: 6px;
+    padding-right: 28px;
+}
+
+.view-select-arrow {
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    pointer-events: none;
+    color: var(--text-secondary);
 }

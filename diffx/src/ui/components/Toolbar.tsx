@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react'
-import { GitBranch, Settings } from 'lucide-react'
+import { ChevronDown, GitBranch, Settings } from 'lucide-react'
 import type { DiffOptions } from '../hooks/useDiff'
 import type { View } from '../hooks/useViews'
 
@@ -182,16 +182,19 @@ export function Toolbar({
           )}
         </div>
         {views && views.length > 1 && (
-          <select
-            className="settings-select view-select"
-            value={views.find((v) => v.current)?.href ?? ''}
-            onChange={(e) => { window.location.href = e.target.value }}
-            title="Revision"
-          >
-            {views.map((v) => (
-              <option key={v.href} value={v.href}>{v.label}</option>
-            ))}
-          </select>
+          <span className="view-select-wrap">
+            <select
+              className="btn btn-sm view-select"
+              value={views.find((v) => v.current)?.href ?? ''}
+              onChange={(e) => { window.location.href = e.target.value }}
+              title="Revision"
+            >
+              {views.map((v) => (
+                <option key={v.href} value={v.href}>{v.label}</option>
+              ))}
+            </select>
+            <ChevronDown size={12} className="view-select-arrow" />
+          </span>
         )}
         {descriptionOpen !== null && (
           <button
