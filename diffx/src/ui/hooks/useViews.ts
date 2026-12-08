@@ -4,6 +4,7 @@ export interface View {
   label: string
   href: string
   current: boolean
+  comments?: boolean
 }
 
 async function fetchViews(): Promise<View[] | null> {

@@ -25,6 +25,7 @@ interface FileDiffCardProps {
   onReplyComment: (id: string, body: string) => void
   onResolveComment: (id: string) => void
   onReopenComment: (id: string) => void
+  readOnly?: boolean
 }
 
 export const FileDiffCard = memo(function FileDiffCard({
@@ -42,6 +43,7 @@ export const FileDiffCard = memo(function FileDiffCard({
   onReplyComment,
   onResolveComment,
   onReopenComment,
+  readOnly = false,
 }: FileDiffCardProps) {
   const [pending, setPending] = useState<PendingComment | null>(null)
 
@@ -101,7 +103,7 @@ export const FileDiffCard = memo(function FileDiffCard({
               diffStyle,
               stickyHeader: true,
               expansionLineCount: 20,
-              enableGutterUtility: true,
+              enableGutterUtility: !readOnly,
               theme: { dark: 'github-dark', light: 'github-light' },
               themeType: 'system',
               overflow: softWrap ? 'wrap' : 'scroll',

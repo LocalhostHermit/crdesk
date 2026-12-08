@@ -1173,3 +1173,13 @@ body {
     pointer-events: none;
     color: var(--text-secondary);
 }
+
+.read-only-banner {
+    margin-bottom: 16px;
+    padding: 8px 12px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--bg-secondary);
+    color: var(--text-secondary);
+    font-size: 13px;
+}

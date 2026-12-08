@@ -42,6 +42,7 @@ export function App() {
     useComments()
   const description = useDescription()
   const views = useViews()
+  const readOnly = views?.find((v) => v.current)?.comments === false
   const [descriptionOpen, setDescriptionOpen] = useState(() => localStorage.getItem('diffx-description-open') !== 'false')
   const toggleDescription = useCallback(() => {
     setDescriptionOpen((open) => {
@@ -241,7 +242,11 @@ export function App() {
         )}
         <main className="main">
           <Virtualizer className="main-scroll" contentClassName="main-content">
+            {readOnly && (
+              <div className="read-only-banner">Older revision, read-only: comments go on the latest revision.</div>
+            )}
             <DiffViewer
+              readOnly={readOnly}
               files={displayFiles}
               diffStyle={settings.diffStyle}
               tabSizeMap={tabSizeMap}
