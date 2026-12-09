@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { ReviewState } from '../ui/hooks/useReview'
 import { type Cr, crKey, useCrs, useOpenThreadCounts } from './api'
 import { ThemeToggle } from '../ui/components/ThemeToggle'
+import { ScrollTop } from '../ui/components/ScrollTop'
 
 const LABEL: Record<ReviewState, string> = {
   pending: 'Not reviewed',
@@ -94,6 +95,7 @@ export function Home() {
           </tbody>
         </table>
       </main>
+      <ScrollTop />
     </div>
   )
 }
