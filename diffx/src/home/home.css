@@ -72,6 +72,15 @@
     font-variant-numeric: tabular-nums;
 }
 
+.home-repo {
+    display: inline-block;
+    max-width: 18ch;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    vertical-align: bottom;
+}
+
 .home-num {
     font-variant-numeric: tabular-nums;
     color: var(--text-secondary);

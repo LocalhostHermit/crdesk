@@ -114,7 +114,11 @@ function Row({ cr, openThreads }: { cr: Cr; openThreads?: number }) {
           CR-{cr.id}
         </a>
       </td>
-      <td className="home-num home-c-meta">{cr.repo}</td>
+      <td className="home-num home-c-meta">
+        <span className="home-repo" title={cr.repo}>
+          {cr.repo}
+        </span>
+      </td>
       <td className="home-title">{cr.title}</td>
       <td className="home-c-status">
         <span className={`home-pill ${cr.review}`}>{LABEL[cr.review]}</span>
