@@ -48,7 +48,7 @@ export function Toolbar({
         {review && (
           <a className="btn btn-sm toolbar-back" href={review.home}>
             <ArrowLeft size={14} />
-            All reviews
+            <span className="toolbar-back-label">All reviews</span>
           </a>
         )}
         <h1 className="toolbar-title">{repoName}</h1>
@@ -81,7 +81,7 @@ export function Toolbar({
           </span>
         )}
         <button
-          className="btn btn-primary btn-sm"
+          className="btn btn-primary btn-sm toolbar-copy"
           onClick={handleCopy}
           disabled={commentCount === 0}
         >

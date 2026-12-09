@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ChevronsUp, FileText, SlidersHorizontal } from 'lucide-react'
 import '../styles/view-controls.css'
+import { useNarrow } from '../useNarrow'
 import { PanelButton } from './PanelButton'
 import { Segmented } from './Segmented'
 import { SettingsMenu, type SettingsMenuProps } from './SettingsMenu'
@@ -26,9 +27,12 @@ export function ViewControls({
   onToggleDescription,
   ...settings
 }: ViewControlsProps) {
-  const [collapsed, setCollapsed] = useState(() => localStorage.getItem('view-controls-collapsed') === 'true')
+  const narrow = useNarrow()
+  // On a phone the box starts hidden (it sits over the content) and that isn't saved.
+  const [collapsed, setCollapsed] = useState(() =>
+    matchMedia('(max-width: 768px)').matches || localStorage.getItem('view-controls-collapsed') === 'true')
   const collapse = (value: boolean) => {
-    localStorage.setItem('view-controls-collapsed', String(value))
+    if (!narrow) localStorage.setItem('view-controls-collapsed', String(value))
     setCollapsed(value)
   }
 

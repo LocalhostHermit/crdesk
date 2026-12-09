@@ -115,3 +115,32 @@
 .view-controls-open:hover {
     color: var(--text);
 }
+
+/* Phones: the box sits at the bottom right, in thumb reach; the settings menu opens above it. */
+@media (max-width: 768px) {
+    .view-controls,
+    .view-controls-open {
+        position: fixed;
+        top: auto;
+        bottom: 16px;
+        right: 16px;
+    }
+
+    .view-controls-open {
+        width: 44px;
+        height: 44px;
+        border-radius: 22px;
+    }
+
+    .vc-settings {
+        position: static;
+    }
+
+    .view-controls .settings-menu {
+        top: auto;
+        bottom: calc(100% + 8px);
+        right: 0;
+        left: auto;
+        min-width: 240px;
+    }
+}
