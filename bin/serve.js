@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /*
  * Serve the hub on 127.0.0.1 for one or more repos.
- *   node bin/serve.js [--repo DIR]... [--port N]     (defaults: current directory, DEFAULT_PORT)
+ *   node bin/serve.js [--repo DIR]... [--port N]     (defaults: no repos, DEFAULT_PORT)
  * More repos can be added while it runs: POST /api/repos { path }.
  */
 import { parseArgs } from 'node:util';
@@ -12,7 +12,7 @@ import { DEFAULT_PORT } from '../lib/config.js';
 
 const { values } = parseArgs({
   options: {
-    repo: { type: 'string', multiple: true, default: ['.'] },
+    repo: { type: 'string', multiple: true, default: [] },
     port: { type: 'string', default: String(DEFAULT_PORT) },
   },
 });

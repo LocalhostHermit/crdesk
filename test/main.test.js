@@ -56,16 +56,22 @@ test('up / down / status', { skip }, async () => {
   fs.mkdirSync(path.join(a, 'sub'));
 
   assert.equal(run(tmp, 'status', '--port', port).code, 3);
-  const outside = run(tmp, 'up', '--port', port);
-  assert.equal(outside.code, 1);
-  assert.match(outside.out, /not inside a git repository: run this in one, or pass --repo DIR/);
+  const notRepo = run(tmp, 'up', '--repo', tmp, '--port', port);
+  assert.equal(notRepo.code, 1);
+  assert.match(notRepo.out, /not a git repository/);
 
-  // up from inside a repo (a subfolder) starts the hub and serves that repo.
+  // up outside any repo starts the hub serving only the repos it already knows: none yet.
+  const outside = run(tmp, 'up', '--port', port);
+  assert.equal(outside.code, 0, outside.out);
+  const pid = hubPid();
+  assert.ok(alive(pid));
+  assert.deepEqual(await served(port), []);
+
+  // up from inside a repo (a subfolder) adds that repo to the running hub.
   const first = run(path.join(a, 'sub'), 'up', '--port', port);
   assert.equal(first.code, 0, first.out);
   assert.match(first.out, new RegExp(`alpha +http://127\\.0\\.0\\.1:${port}/r/alpha/`));
-  const pid = hubPid();
-  assert.ok(alive(pid));
+  assert.equal(hubPid(), pid);
   assert.match(fs.readFileSync(path.join(a, '.git', 'info', 'exclude'), 'utf8'), new RegExp(`^${DATA_DIR.replace('.', '\\.')}/$`, 'm'));
 
   // up for another repo adds it to the same hub; up again changes nothing.

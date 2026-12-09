@@ -30,7 +30,8 @@ From inside the repo under review:
 node "$HUB/bin/main.js" up
 ```
 
-(or `up --repo <repo>` from elsewhere). If the owner has installed the command (`npm link` in
+(or `up --repo <repo>` from elsewhere; outside a git repo, plain `up` only starts the hub with the
+repos it already serves). If the owner has installed the command (`npm link` in
 `$HUB`, once), the command named in `$HUB/package.json` under `bin` is the same as
 `node "$HUB/bin/main.js"`, from any folder. One hub serves every repo on one port: if it isn't
 running, `up` builds it if needed and starts it in the background (it keeps running after your

@@ -2,8 +2,8 @@
 /*
  * Start, stop and inspect the hub. One hub serves every repo, on one port.
  *
- *   up     [--repo DIR] [--port N] [--tailnet]   serve the repo (default: the git repo you're in);
- *                                                starts the hub if it isn't running
+ *   up     [--repo DIR] [--port N] [--tailnet]   serve the repo (default: the git repo you're in, if
+ *                                                any); starts the hub if it isn't running
  *   down   [--repo DIR]                          stop serving the repo; the hub stops when none is left
  *   down   --all                                 stop the hub
  *   status                                       is it running, where, which repos
@@ -86,13 +86,16 @@ async function call(port, method, body) {
   return { status: res.status, body: await res.json() };
 }
 
-async function targetRepo() {
-  const dir = values.repo ?? '.';
-  const root = await repoRoot(path.resolve(dir));
-  if (!root) {
-    fail(values.repo ? `not a git repository: ${values.repo}` : 'not inside a git repository: run this in one, or pass --repo DIR');
-  }
+// The repo named by --repo, or the one the current folder is in; null when there's neither.
+async function findRepo() {
+  const root = await repoRoot(path.resolve(values.repo ?? '.'));
+  if (!root && values.repo) fail(`not a git repository: ${values.repo}`);
   return root;
+}
+
+// Like findRepo, for commands that can't run without a repo (down, wait).
+async function requireRepo() {
+  return (await findRepo()) ?? fail('not inside a git repository: run this in one, or pass --repo DIR');
 }
 
 function tailnetHost() {
@@ -122,17 +125,19 @@ function ignoreDataDir(repo) {
 }
 
 async function up() {
-  const repo = await targetRepo();
+  const repo = await findRepo();
   const port = values.port === undefined ? undefined : Number(values.port);
   if (port !== undefined && (!Number.isInteger(port) || port < 1 || port > 65535)) fail(`--port must be 1 to 65535, got "${values.port}"`);
 
-  ignoreDataDir(repo);
-  const list = readJsonFile(REPOS, []);
-  if (!list.includes(repo)) writeJsonFile(REPOS, [...list, repo]);
+  if (repo) {
+    ignoreDataDir(repo);
+    const list = readJsonFile(REPOS, []);
+    if (!list.includes(repo)) writeJsonFile(REPOS, [...list, repo]);
+  }
 
   let hub = await running(port);
   if (hub) {
-    await call(hub.port, 'POST', { path: repo });
+    if (repo) await call(hub.port, 'POST', { path: repo });
   } else {
     if (!fs.existsSync(path.join(HUB_DIR, 'diffx', 'dist', 'server.mjs'))) {
       console.log('building diffx (first run)...');
@@ -182,7 +187,7 @@ async function down() {
     if (!hub) return console.log(`${NAME} is not running`);
     return stopHub(hub);
   }
-  const repo = await targetRepo();
+  const repo = await requireRepo();
   writeJsonFile(REPOS, readJsonFile(REPOS, []).filter((r) => r !== repo));
   if (!hub) return console.log(`${NAME} is not running; ${repo} won't be served next time`);
   const removed = await call(hub.port, 'DELETE', { path: repo });
@@ -208,7 +213,7 @@ async function status() {
 async function wait() {
   const EXIT = { approved: 10, changes: 11 };
   if (!/^\d{3,}$/.test(values.cr ?? '')) fail('--cr NNN is required: the CR to wait for, like 017');
-  const repo = await targetRepo();
+  const repo = await requireRepo();
   const port = values.port ?? readJsonFile(STATE, null)?.port ?? DEFAULT_PORT;
   const hub = `http://127.0.0.1:${port}`;
   const get = async (url) => {

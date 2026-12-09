@@ -45,7 +45,7 @@ runs whatever is checked out here). `npm unlink -g` with that name removes it. W
 In the repo you want reviewed:
 
 ```bash
-<command> up [--tailnet]   # start the hub (or add this repo to it) and print the links
+<command> up [--tailnet]   # start the hub (adding this repo, if you're in one) and print the links
 <command> status           # links, or "not running"
 <command> down             # stop serving this repo; down --all stops the hub
 <command> wait --cr 017    # wait for Approve (exit 10) or Request changes (exit 11) on CR-017
