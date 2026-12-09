@@ -52,7 +52,12 @@ export function Toolbar({
           </a>
         )}
         <h1 className="toolbar-title">{repoName}</h1>
-        {branch && (
+        {review ? (
+          <span className="toolbar-branch toolbar-cr" title={`CR-${review.cr} · ${review.title}`}>
+            <GitBranch size={12} />
+            {review.branch ?? `CR-${review.cr}`}
+          </span>
+        ) : branch && (
           <span className="toolbar-branch">
             <GitBranch size={12} />
             {branch}

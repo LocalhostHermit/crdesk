@@ -5,6 +5,9 @@ export type ReviewState = 'pending' | 'approved' | 'stale' | 'changes'
 export type Decision = 'approved' | 'changes' | 'clear'
 
 export interface Review {
+  cr: string
+  title: string
+  branch: string | null
   state: ReviewState
   latest: number
   decision: { state: 'approved' | 'changes'; revision: number; head: string; at: string } | null

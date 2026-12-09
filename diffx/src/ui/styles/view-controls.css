@@ -144,3 +144,11 @@
         min-width: 240px;
     }
 }
+
+/* The branch holding the CR's commits, cut off with an ellipsis if long */
+.toolbar-cr {
+    max-width: 40vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
