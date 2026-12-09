@@ -24,8 +24,12 @@
         position: fixed;
         inset: 0;
         z-index: 200;
-        width: auto;
+        width: auto !important;
         border-left: none;
+    }
+
+    .description-resize-handle {
+        display: none;
     }
 
     .main-content {

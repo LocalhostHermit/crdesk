@@ -1081,13 +1081,27 @@ body {
 
 /* Description panel */
 .description-panel {
-    width: min(480px, 40vw);
+    position: relative;
     flex-shrink: 0;
     display: flex;
     flex-direction: column;
     border-left: 1px solid var(--border);
     background: var(--bg);
     min-height: 0;
+}
+
+.description-resize-handle {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: -3px;
+    width: 6px;
+    z-index: 5;
+    cursor: col-resize;
+}
+
+.description-resize-handle:hover {
+    background: var(--border);
 }
 
 .description-panel-header {
