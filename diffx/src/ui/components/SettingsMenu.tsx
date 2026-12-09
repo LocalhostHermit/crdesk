@@ -7,11 +7,13 @@ export interface SettingsMenuProps {
   diffOptions: DiffOptions
   defaultTabSize: number
   softWrap: boolean
+  hideResolved: boolean
   browser?: string
   customMode: boolean
   onDiffOptionsChange: (options: DiffOptions) => void
   onDefaultTabSizeChange: (size: number) => void
   onSoftWrapChange: (softWrap: boolean) => void
+  onHideResolvedChange: (hideResolved: boolean) => void
   onBrowserChange: (browser: string) => void
 }
 
@@ -20,11 +22,13 @@ export function SettingsMenu({
   diffOptions,
   defaultTabSize,
   softWrap,
+  hideResolved,
   browser,
   customMode,
   onDiffOptionsChange,
   onDefaultTabSizeChange,
   onSoftWrapChange,
+  onHideResolvedChange,
   onBrowserChange,
 }: SettingsMenuProps) {
   const [open, setOpen] = useState(false)
@@ -74,6 +78,14 @@ export function SettingsMenu({
               onChange={(e) => onSoftWrapChange(e.target.checked)}
             />
             Soft wrap
+          </label>
+          <label className="settings-item">
+            <input
+              type="checkbox"
+              checked={hideResolved}
+              onChange={(e) => onHideResolvedChange(e.target.checked)}
+            />
+            Hide resolved comments
           </label>
           <div className="settings-item settings-item-spaced">
             <span>Default tab size</span>

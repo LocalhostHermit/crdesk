@@ -10,6 +10,7 @@ import { lineRange, truncate, fileName, getCommentStatus, type CommentStatus } f
 
 interface CommentTrackerProps {
   comments: ReviewComment[]
+  hideResolved?: boolean
   onSelect?: (comment: ReviewComment) => void
 }
 
@@ -38,7 +39,7 @@ function StatusBadge({ status }: { status: CommentStatus }) {
   }
 }
 
-export function CommentTracker({ comments, onSelect }: CommentTrackerProps) {
+export function CommentTracker({ comments, hideResolved, onSelect }: CommentTrackerProps) {
   if (comments.length === 0) return null
 
   const sorted = [...comments].sort((a, b) => b.createdAt - a.createdAt)
@@ -59,7 +60,7 @@ export function CommentTracker({ comments, onSelect }: CommentTrackerProps) {
         </span>
       </div>
       <ul className="ct-list">
-        {sorted.map((comment) => {
+        {sorted.filter((c) => !hideResolved || getCommentStatus(c) !== 'resolved').map((comment) => {
           const status = getCommentStatus(comment)
           return (
             <li

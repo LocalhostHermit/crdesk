@@ -6,6 +6,7 @@ export interface Settings {
   diffStyle: 'split' | 'unified'
   defaultTabSize: number
   softWrap: boolean
+  hideResolved?: boolean
   browser?: string
 }
 

@@ -157,6 +157,7 @@ export function App() {
   const fileAnnotationsMap = useMemo(() => {
     const map = new Map<string, { side: ReviewComment['side']; lineNumber: number; metadata: ReviewComment }[]>()
     for (const c of comments) {
+      if (settings.hideResolved && c.status === 'resolved') continue
       let list = map.get(c.filePath)
       if (!list) {
         list = []
@@ -169,7 +170,7 @@ export function App() {
       })
     }
     return map
-  }, [comments])
+  }, [comments, settings.hideResolved])
 
   const handleFileClick = useCallback((filePath: string) => {
     setActiveFile(filePath)
@@ -218,7 +219,7 @@ export function App() {
         collapsed={sidebarCollapsed}
         onToggleCollapse={handleToggleCollapse}
       />
-      {!sidebarCollapsed && <CommentTracker comments={comments} onSelect={jumpToComment} />}
+      {!sidebarCollapsed && <CommentTracker comments={comments} hideResolved={!!settings.hideResolved} onSelect={jumpToComment} />}
     </div>
   )
 
@@ -282,12 +283,14 @@ export function App() {
             diffOptions={{ staged: settings.staged, untracked: settings.untracked }}
             defaultTabSize={settings.defaultTabSize}
             softWrap={settings.softWrap}
+            hideResolved={!!settings.hideResolved}
             browser={settings.browser}
             customMode={customMode}
             onDiffStyleChange={(style) => updateSettings({ diffStyle: style })}
             onDiffOptionsChange={(options) => updateSettings(options)}
             onDefaultTabSizeChange={(size) => updateSettings({ defaultTabSize: size })}
             onSoftWrapChange={(softWrap) => updateSettings({ softWrap })}
+            onHideResolvedChange={(hideResolved) => updateSettings({ hideResolved })}
             onBrowserChange={(browser) => updateSettings({ browser })}
             canSplit={!narrow}
             descriptionOpen={description === null ? null : descriptionOpen}
