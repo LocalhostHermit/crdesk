@@ -16,6 +16,7 @@ import { CommentTracker } from './components/CommentTracker'
 import { DescriptionPanel } from './components/DescriptionPanel'
 import { GuideView } from './components/GuideView'
 import { ViewControls } from './components/ViewControls'
+import { useNarrow } from './useNarrow'
 import { useGuide } from './hooks/useGuide'
 import { useDescription } from './hooks/useDescription'
 import { useViews } from './hooks/useViews'
@@ -55,15 +56,22 @@ export function App() {
     setMode(next)
   }, [])
   const showGuide = guide !== null && mode === 'guide'
-  const [descriptionOpen, setDescriptionOpen] = useState(() => localStorage.getItem('diffx-description-open') !== 'false')
+  const narrow = useNarrow()
+  // On a phone the description opens over everything, so it starts closed and isn't remembered.
+  const [descriptionOpen, setDescriptionOpen] = useState(() =>
+    !matchMedia('(max-width: 768px)').matches && localStorage.getItem('diffx-description-open') !== 'false')
   const toggleDescription = useCallback(() => {
     setDescriptionOpen((open) => {
-      localStorage.setItem('diffx-description-open', String(!open))
+      if (!narrow) localStorage.setItem('diffx-description-open', String(!open))
       return !open
     })
-  }, [])
+  }, [narrow])
   const [activeFile, setActiveFile] = useState<string | null>(null)
   const [sidebar, setSidebar] = useState(() => SidebarStorage.load())
+  // On a phone the file list starts closed and opens over the page; that choice isn't saved.
+  const [narrowSidebarOpen, setNarrowSidebarOpen] = useState(false)
+  const sidebarCollapsed = narrow ? !narrowSidebarOpen : sidebar.collapsed
+  const diffStyle = narrow ? 'unified' : settings.diffStyle
   const maxSidebarWidth = Math.max(SidebarStorage.minSize, useWindowSize({ factor: 0.5 }))
 
   const handleResize = useCallback((_e: React.SyntheticEvent, data: { size: { width: number } }) => {
@@ -75,8 +83,9 @@ export function App() {
   }, [])
 
   const handleToggleCollapse = useCallback(() => {
-    setSidebar((prev) => prev.withCollapsed(!prev.collapsed).save())
-  }, [])
+    if (narrow) setNarrowSidebarOpen((open) => !open)
+    else setSidebar((prev) => prev.withCollapsed(!prev.collapsed).save())
+  }, [narrow])
 
   const untrackedSet = useMemo(() => new Set(untrackedFiles), [untrackedFiles])
 
@@ -163,11 +172,12 @@ export function App() {
 
   const handleFileClick = useCallback((filePath: string) => {
     setActiveFile(filePath)
+    if (narrow) setNarrowSidebarOpen(false)
     const el = document.getElementById(`file-${filePath}`)
     if (el) {
       el.scrollIntoView({ block: 'start' })
     }
-  }, [])
+  }, [narrow])
 
   const handleViewedChange = useCallback((filePath: string, viewed: boolean) => {
     setViewed(filePath, viewed)
@@ -182,10 +192,10 @@ export function App() {
         viewedFiles={viewedFiles}
         untrackedFiles={untrackedSet}
         onFileClick={handleFileClick}
-        collapsed={sidebar.collapsed}
+        collapsed={sidebarCollapsed}
         onToggleCollapse={handleToggleCollapse}
       />
-      {!sidebar.collapsed && <CommentTracker comments={comments} />}
+      {!sidebarCollapsed && <CommentTracker comments={comments} />}
     </div>
   )
 
@@ -220,8 +230,8 @@ export function App() {
         onDecide={decide}
       />
       <div className="app-body">
-        {sidebar.collapsed ? (
-          <aside className="sidebar sidebar-collapsed" style={{ width: sidebar.visibleSize() }}>
+        {sidebarCollapsed ? (
+          <aside className="sidebar sidebar-collapsed" style={{ width: SidebarStorage.collapsedSize }}>
             {sidebarContent}
           </aside>
         ) : (
@@ -245,7 +255,7 @@ export function App() {
           <ViewControls
             mode={guide === null ? null : mode}
             onModeChange={changeMode}
-            diffStyle={settings.diffStyle}
+            diffStyle={diffStyle}
             diffOptions={{ staged: settings.staged, untracked: settings.untracked }}
             defaultTabSize={settings.defaultTabSize}
             softWrap={settings.softWrap}
@@ -256,6 +266,7 @@ export function App() {
             onDefaultTabSizeChange={(size) => updateSettings({ defaultTabSize: size })}
             onSoftWrapChange={(softWrap) => updateSettings({ softWrap })}
             onBrowserChange={(browser) => updateSettings({ browser })}
+            canSplit={!narrow}
             descriptionOpen={description === null ? null : descriptionOpen}
             onToggleDescription={toggleDescription}
           />
@@ -271,7 +282,7 @@ export function App() {
             <DiffViewer
               readOnly={readOnly}
               files={displayFiles}
-              diffStyle={settings.diffStyle}
+              diffStyle={diffStyle}
               tabSizeMap={tabSizeMap}
               defaultTabSize={settings.defaultTabSize}
               softWrap={settings.softWrap}

@@ -9,6 +9,7 @@ interface ViewControlsProps extends SettingsMenuProps {
   mode: 'guide' | 'diff' | null
   onModeChange: (mode: 'guide' | 'diff') => void
   diffStyle: 'split' | 'unified'
+  canSplit: boolean
   onDiffStyleChange: (style: 'split' | 'unified') => void
   descriptionOpen: boolean | null
   onToggleDescription: () => void
@@ -19,6 +20,7 @@ export function ViewControls({
   mode,
   onModeChange,
   diffStyle,
+  canSplit,
   onDiffStyleChange,
   descriptionOpen,
   onToggleDescription,
@@ -43,7 +45,9 @@ export function ViewControls({
       {mode !== null && (
         <Segmented options={[['guide', 'Guide'], ['diff', 'Diff']]} value={mode} onChange={onModeChange} />
       )}
-      <Segmented options={[['split', 'Split'], ['unified', 'Unified']]} value={diffStyle} onChange={onDiffStyleChange} />
+      {canSplit && (
+        <Segmented options={[['split', 'Split'], ['unified', 'Unified']]} value={diffStyle} onChange={onDiffStyleChange} />
+      )}
       <SettingsMenu {...settings} />
       {descriptionOpen !== null && (
         <PanelButton icon={<FileText size={13} />} label="Description" on={descriptionOpen} onClick={onToggleDescription} />

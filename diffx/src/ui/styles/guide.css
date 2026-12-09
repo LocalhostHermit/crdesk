@@ -144,3 +144,16 @@
 .guide-errors ul {
     margin: 4px 0 0 18px;
 }
+
+/* Phones */
+@media (max-width: 768px) {
+    .guide {
+        padding: 12px 10px 60px;
+    }
+
+    .guide-step-title {
+        font-size: 15px;
+    }
+
+
+}
