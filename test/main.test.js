@@ -1,0 +1,96 @@
+import { test, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { execFileSync, spawnSync } from 'node:child_process';
+import http from 'node:http';
+import fs from 'node:fs';
+import net from 'node:net';
+import os from 'node:os';
+import path from 'node:path';
+import { DATA_DIR } from '../lib/name.js';
+
+const built = fs.existsSync(new URL('../diffx/dist/server.mjs', import.meta.url));
+const skip = !built && 'diffx is not built: run npm run build:diffx';
+const MAIN = new URL('../bin/main.js', import.meta.url).pathname;
+
+const tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'main-test-')));
+const state = path.join(tmp, 'state');
+after(() => {
+  spawnSync(process.execPath, [MAIN, 'down', '--all'], { env: { ...process.env, XDG_STATE_HOME: state } });
+  fs.rmSync(tmp, { recursive: true, force: true });
+});
+
+function makeRepo(name) {
+  const dir = path.join(tmp, name);
+  fs.mkdirSync(dir);
+  const g = (...args) => execFileSync('git', ['-C', dir, ...args]);
+  g('init', '-q', '-b', 'main');
+  fs.writeFileSync(path.join(dir, 'a.txt'), 'a\n');
+  g('add', '.');
+  g('-c', 'user.name=t', '-c', 'user.email=t@example.invalid', 'commit', '-q', '-m', 'base');
+  return dir;
+}
+
+const freePort = () => new Promise((resolve) => {
+  const s = net.createServer().listen(0, '127.0.0.1', () => { const { port } = s.address(); s.close(() => resolve(port)); });
+});
+
+const run = (cwd, ...args) => {
+  const r = spawnSync(process.execPath, [MAIN, ...args], { cwd, encoding: 'utf8', env: { ...process.env, XDG_STATE_HOME: state } });
+  return { code: r.status, out: r.stdout + r.stderr };
+};
+const hubPid = () => JSON.parse(fs.readFileSync(path.join(state, 'review-hub', 'hub.json'), 'utf8')).pid;
+// A fresh connection each time: fetch would reuse a kept-alive socket to a hub that was restarted.
+const served = (port) => new Promise((resolve, reject) => {
+  http.get({ host: '127.0.0.1', port, path: '/api/repos', agent: false }, (res) => {
+    let body = '';
+    res.on('data', (d) => { body += d; });
+    res.on('end', () => resolve(JSON.parse(body).map((r) => r.key)));
+  }).on('error', reject);
+});
+const alive = (pid) => { try { process.kill(pid, 0); return true; } catch { return false; } };
+
+test('up / down / status', { skip }, async () => {
+  const port = String(await freePort());
+  const a = makeRepo('alpha');
+  const b = makeRepo('beta');
+  fs.mkdirSync(path.join(a, 'sub'));
+
+  assert.equal(run(tmp, 'status', '--port', port).code, 3);
+  const outside = run(tmp, 'up', '--port', port);
+  assert.equal(outside.code, 1);
+  assert.match(outside.out, /not inside a git repository: run this in one, or pass --repo DIR/);
+
+  // up from inside a repo (a subfolder) starts the hub and serves that repo.
+  const first = run(path.join(a, 'sub'), 'up', '--port', port);
+  assert.equal(first.code, 0, first.out);
+  assert.match(first.out, new RegExp(`alpha +http://127\\.0\\.0\\.1:${port}/r/alpha/`));
+  const pid = hubPid();
+  assert.ok(alive(pid));
+  assert.match(fs.readFileSync(path.join(a, '.git', 'info', 'exclude'), 'utf8'), new RegExp(`^${DATA_DIR.replace('.', '\\.')}/$`, 'm'));
+
+  // up for another repo adds it to the same hub; up again changes nothing.
+  assert.equal(run(tmp, 'up', '--repo', b, '--port', port).code, 0);
+  assert.equal(run(a, 'up', '--port', port).code, 0);
+  assert.equal(hubPid(), pid);
+  assert.deepEqual(await served(port), ['alpha', 'beta']);
+  assert.match(run(tmp, 'status', '--port', port).out, /alpha[\s\S]*beta/);
+
+  // down in a repo stops serving it; the hub keeps serving the other.
+  assert.match(run(a, 'down', '--port', port).out, /stopped serving/);
+  assert.ok(alive(pid));
+  assert.deepEqual(await served(port), ['beta']);
+
+  // down --all stops the hub; up again brings back the saved repos (beta only now).
+  assert.match(run(tmp, 'down', '--all', '--port', port).out, /stopped/);
+  assert.ok(!alive(pid));
+  assert.equal(run(tmp, 'status', '--port', port).code, 3);
+  fs.mkdirSync(path.join(tmp, 'plain'));
+  assert.equal(run(tmp, 'up', '--repo', path.join(tmp, 'plain'), '--port', port).code, 1);
+  assert.equal(run(b, 'up', '--port', port).code, 0);
+  assert.deepEqual(await served(port), ['beta']);
+
+  // The last repo going down stops the hub.
+  const pid2 = hubPid();
+  assert.match(run(b, 'down', '--port', port).out, /stopped serving[\s\S]*stopped \(port/);
+  assert.ok(!alive(pid2));
+});

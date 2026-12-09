@@ -1,0 +1,202 @@
+#!/usr/bin/env node
+/*
+ * Start, stop and inspect the hub. One hub serves every repo, on one port.
+ *
+ *   up     [--repo DIR] [--port N] [--tailnet]   serve the repo (default: the git repo you're in);
+ *                                                starts the hub if it isn't running
+ *   down   [--repo DIR]                          stop serving the repo; the hub stops when none is left
+ *   down   --all                                 stop the hub
+ *   status                                       is it running, where, which repos
+ *
+ * State, outside any repo, in STATE_DIR: hub.json (pid, port, tailnet), hub.log, repos.json (the
+ * repos to serve, so a restarted hub serves them all again).
+ */
+import { execFileSync, spawn } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
+import { DEFAULT_PORT } from '../lib/config.js';
+import { repoRoot } from '../lib/git.js';
+import { DATA_DIR, NAME, STATE_DIR } from '../lib/name.js';
+
+const HUB_DIR = fileURLToPath(new URL('..', import.meta.url));
+const STATE = path.join(STATE_DIR, 'hub.json');
+const REPOS = path.join(STATE_DIR, 'repos.json');
+const LOG = path.join(STATE_DIR, 'hub.log');
+
+const { values, positionals } = parseArgs({
+  allowPositionals: true,
+  options: {
+    repo: { type: 'string' },
+    port: { type: 'string' },
+    tailnet: { type: 'boolean', default: false },
+    all: { type: 'boolean', default: false },
+  },
+});
+
+function fail(message) {
+  console.error(message);
+  process.exit(1);
+}
+
+const readJsonFile = (file, fallback) => {
+  try {
+    return JSON.parse(fs.readFileSync(file, 'utf8'));
+  } catch {
+    return fallback;
+  }
+};
+const writeJsonFile = (file, data) => {
+  fs.mkdirSync(STATE_DIR, { recursive: true });
+  fs.writeFileSync(`${file}.tmp`, JSON.stringify(data, null, 2) + '\n');
+  fs.renameSync(`${file}.tmp`, file);
+};
+
+const alive = (pid) => {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+/** The running hub: { port, pid?, tailnet?, repos } if one answers, else null. */
+async function running(port) {
+  const state = readJsonFile(STATE, null);
+  const at = port ?? state?.port ?? DEFAULT_PORT;
+  try {
+    const res = await fetch(`http://127.0.0.1:${at}/api/repos`, { signal: AbortSignal.timeout(2000) });
+    if (!res.ok) return null;
+    const ours = state?.port === at && alive(state.pid);
+    return { port: at, pid: ours ? state.pid : null, tailnet: ours && state.tailnet, repos: await res.json() };
+  } catch {
+    return null;
+  }
+}
+
+async function call(port, method, body) {
+  const res = await fetch(`http://127.0.0.1:${port}/api/repos`, {
+    method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body),
+  });
+  return { status: res.status, body: await res.json() };
+}
+
+async function targetRepo() {
+  const dir = values.repo ?? '.';
+  const root = await repoRoot(path.resolve(dir));
+  if (!root) {
+    fail(values.repo ? `not a git repository: ${values.repo}` : 'not inside a git repository: run this in one, or pass --repo DIR');
+  }
+  return root;
+}
+
+function tailnetHost() {
+  try {
+    return JSON.parse(execFileSync('tailscale', ['status', '--self', '--json'], { encoding: 'utf8' })).Self.DNSName.replace(/\.$/, '');
+  } catch {
+    return null;
+  }
+}
+
+function printLinks(hub) {
+  const host = hub.tailnet ? tailnetHost() : null;
+  const links = (suffix) => `http://127.0.0.1:${hub.port}${suffix}` + (host ? `  (tailnet: http://${host}:${hub.port}${suffix})` : '');
+  console.log(`${NAME} on port ${hub.port}${hub.pid ? `, pid ${hub.pid}` : ''}`);
+  console.log(`  home   ${links('/')}`);
+  for (const r of hub.repos) console.log(`  ${r.key.padEnd(6)} ${links(r.url)}  ${r.path}`);
+}
+
+/** Make git ignore the repo's data folder, in .git/info/exclude (never committed). */
+function ignoreDataDir(repo) {
+  const exclude = path.resolve(repo, execFileSync('git', ['-C', repo, 'rev-parse', '--git-path', 'info/exclude'], { encoding: 'utf8' }).trim());
+  const line = `${DATA_DIR}/`;
+  const current = fs.existsSync(exclude) ? fs.readFileSync(exclude, 'utf8') : '';
+  if (current.split('\n').includes(line)) return;
+  fs.mkdirSync(path.dirname(exclude), { recursive: true });
+  fs.appendFileSync(exclude, `${current && !current.endsWith('\n') ? '\n' : ''}${line}\n`);
+}
+
+async function up() {
+  const repo = await targetRepo();
+  const port = values.port === undefined ? undefined : Number(values.port);
+  if (port !== undefined && (!Number.isInteger(port) || port < 1 || port > 65535)) fail(`--port must be 1 to 65535, got "${values.port}"`);
+
+  ignoreDataDir(repo);
+  const list = readJsonFile(REPOS, []);
+  if (!list.includes(repo)) writeJsonFile(REPOS, [...list, repo]);
+
+  let hub = await running(port);
+  if (hub) {
+    await call(hub.port, 'POST', { path: repo });
+  } else {
+    if (!fs.existsSync(path.join(HUB_DIR, 'diffx', 'dist', 'server.mjs'))) {
+      console.log('building diffx (first run)...');
+      execFileSync('npm', ['--prefix', HUB_DIR, 'run', 'build:diffx'], { stdio: 'inherit' });
+    }
+    const repos = [];
+    for (const r of readJsonFile(REPOS, [])) {
+      if (await repoRoot(r)) repos.push(r);
+      else console.log(`skipping ${r}: no longer a git repository`);
+    }
+    writeJsonFile(REPOS, repos);
+    const at = port ?? DEFAULT_PORT;
+    fs.mkdirSync(STATE_DIR, { recursive: true });
+    const log = fs.openSync(LOG, 'a');
+    const child = spawn(process.execPath, [path.join(HUB_DIR, 'bin', 'serve.js'), '--port', String(at), ...repos.flatMap((r) => ['--repo', r])], {
+      detached: true, stdio: ['ignore', log, log],
+    });
+    child.unref();
+    writeJsonFile(STATE, { pid: child.pid, port: at, tailnet: false, startedAt: new Date().toISOString() });
+    for (let i = 0; i < 50 && !(hub = await running(at)); i++) {
+      if (!alive(child.pid)) break;
+      await new Promise((r) => setTimeout(r, 100));
+    }
+    if (!hub) fail(`the hub didn't start; see ${LOG}`);
+  }
+
+  if (values.tailnet && !hub.tailnet) {
+    if (!hub.pid) fail(`the hub on port ${hub.port} wasn't started by "up"; expose it yourself with tailscale serve`);
+    execFileSync('tailscale', ['serve', '--bg', `--http=${hub.port}`, `http://127.0.0.1:${hub.port}`], { stdio: 'ignore' });
+    writeJsonFile(STATE, { ...readJsonFile(STATE, {}), tailnet: true });
+  }
+  printLinks(await running(hub.port));
+}
+
+async function stopHub(hub) {
+  if (!hub.pid) fail(`the hub on port ${hub.port} wasn't started by "up"; stop it yourself`);
+  if (hub.tailnet) execFileSync('tailscale', ['serve', `--http=${hub.port}`, 'off'], { stdio: 'ignore' });
+  process.kill(hub.pid);
+  for (let i = 0; i < 50 && alive(hub.pid); i++) await new Promise((r) => setTimeout(r, 100));
+  fs.rmSync(STATE, { force: true });
+  console.log(`${NAME} stopped (port ${hub.port})`);
+}
+
+async function down() {
+  const hub = await running(values.port === undefined ? undefined : Number(values.port));
+  if (values.all) {
+    if (!hub) return console.log(`${NAME} is not running`);
+    return stopHub(hub);
+  }
+  const repo = await targetRepo();
+  writeJsonFile(REPOS, readJsonFile(REPOS, []).filter((r) => r !== repo));
+  if (!hub) return console.log(`${NAME} is not running; ${repo} won't be served next time`);
+  const removed = await call(hub.port, 'DELETE', { path: repo });
+  console.log(removed.status === 200 ? `stopped serving ${repo}` : `${repo} wasn't being served`);
+  if (hub.repos.filter((r) => r.path !== repo).length === 0) await stopHub(hub);
+}
+
+async function status() {
+  const hub = await running(values.port === undefined ? undefined : Number(values.port));
+  if (!hub) {
+    console.log(`${NAME} is not running`);
+    process.exit(3);
+  }
+  printLinks(hub);
+}
+
+const commands = { up, down, status };
+const command = commands[positionals[0]];
+if (!command || positionals.length > 1) fail('usage: up [--repo DIR] [--port N] [--tailnet] | down [--repo DIR] | down --all | status');
+await command();

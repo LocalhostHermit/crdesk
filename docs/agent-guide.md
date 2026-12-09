@@ -20,48 +20,36 @@ folder.
 
 ```bash
 HUB=<path to the hub's repo>
-PORT=$(node -p "require('$HUB/lib/config.js').DEFAULT_PORT")   # or the --port you start it with
 ```
 
-The first time only, build it: `npm --prefix "$HUB" run build:diffx`.
+## 1. Bring the hub up for the repo under review
 
-## 1. Start the hub, add the repo under review
-
-One hub serves every repo, on one port. If none is running, start it as a long-running
-background process (it keeps running until stopped):
+From inside the repo under review:
 
 ```bash
-node "$HUB/bin/serve.js" --repo <repo> --port $PORT
+node "$HUB/bin/main.js" up
 ```
 
-It prints the hub's address and each repo's. If the port is taken it exits with an error; it
-never picks another port. If a hub is already running (`curl -s http://127.0.0.1:$PORT/api/repos`
-answers), don't start another: add the repo to it (adding one that is already there is fine):
+(or `up --repo <repo>` from elsewhere). One hub serves every repo on one port: if it isn't
+running, `up` builds it if needed and starts it in the background (it keeps running after your
+session ends); if it is, `up` adds this repo to it. It also makes git ignore the repo's review
+data folder (in `.git/info/exclude`, never committed), and prints the links:
+
+```
+<name> on port 39700, pid 12345
+  home   http://127.0.0.1:39700/
+  <key>  http://127.0.0.1:39700/r/<key>/  /path/to/repo
+```
+
+Everything for this repo is under its link:
 
 ```bash
-curl -s -X POST http://127.0.0.1:$PORT/api/repos -H 'content-type: application/json' -d '{"path": "<repo>"}'
+BASE=http://127.0.0.1:<port>/r/<key>
 ```
 
-Both give the repo a key (its folder name) and a URL prefix, `/r/<key>/`. Everything for that
-repo is under it:
-
-```bash
-BASE=http://127.0.0.1:$PORT/r/<key>
-```
-
-The hub keeps its data (CRs, patches, comments) in `.review-hub/` inside the repo. Make git
-ignore it locally, so it is never committed (this writes to `.git/`, not to `.gitignore`):
-
-```bash
-EXCLUDE=$(git -C <repo> rev-parse --git-path info/exclude)
-grep -qxF '.review-hub/' "$EXCLUDE" 2>/dev/null || echo '.review-hub/' >> "$EXCLUDE"
-```
-
-For the owner's other devices, expose it to the tailnet:
-
-```bash
-tailscale serve --bg --http=$PORT http://127.0.0.1:$PORT
-```
+Add `--tailnet` when the owner wants it on their other devices (tailnet only, through
+`tailscale serve`; the links then include the tailnet address). `node "$HUB/bin/main.js" status`
+shows the same links at any time (exit 3 if the hub isn't running).
 
 ## 2. Create a CR
 
@@ -87,7 +75,8 @@ The description is what the owner reads first. Include: summary, files changed, 
 testing done, what is **not** verified, and **Outside the diff** (anything you changed that the
 diff can't show: git config, files in ignored folders, installed tools).
 
-Then give the owner the link: `http://<tailnet hostname>:$PORT/r/<key>/cr/<id>/` (find the hostname with
+Then give the owner the link: `<repo's link>cr/<id>/`, using the tailnet address from `up` / `status`
+when the hub is on the tailnet (find the hostname with
 `tailscale status --self --json`, field `DNSName`, without the trailing dot).
 Then wait for the owner (step 4).
 
@@ -123,7 +112,7 @@ threads with the page's buttons.
 After handing over a CR (or a revision), wait for the owner instead of asking them to tell you:
 
 ```bash
-node "$HUB/bin/wait.js" --cr <id> --repo <repo> --port $PORT
+node "$HUB/bin/wait.js" --cr <id> --repo <repo>
 ```
 
 It holds one connection to that CR's decision stream and exits the moment the owner clicks
@@ -169,7 +158,7 @@ approved in the meantime, the CR stays approved. Then wait again (step 4) straig
 
 ## 6. Approval and push
 
-The home page (`http://<tailnet hostname>:$PORT/`) lists every repo's CRs with their state; the owner
+The home page (the `home` link) lists every repo's CRs with their state; the owner
 approves or requests changes on each CR's page. Each CR has a `review` state, pinned to a revision:
 
 | `review` | Meaning |
@@ -189,12 +178,13 @@ git log <range> --format='%ae %ce' | grep -v users.noreply.github.com   # must p
 
 ## Other API calls
 
-Hub level, under `http://127.0.0.1:$PORT`:
+Hub level, under `http://127.0.0.1:<port>`:
 
 | Call | Returns |
 |---|---|
 | `GET /api/repos` | the repos the hub serves: `[{ key, path, url }]` |
-| `POST /api/repos` | `{ "path": "<repo>" }` adds a repo (step 1) |
+| `POST /api/repos` | `{ "path": "<repo>" }` adds a repo (what `up` does when the hub is running) |
+| `DELETE /api/repos` | `{ "path": "<repo>" }` stops serving a repo (what `down` does) |
 
 One repo, under `$BASE`:
 
@@ -209,6 +199,6 @@ One repo, under `$BASE`:
 
 ## Stopping
 
-Stopping the hub stops it for every repo it serves, so only do it when the owner asks. Stop the
-process (a running `wait.js` then exits with 1), then `tailscale serve --http=$PORT off`.
-
+Only when the owner asks. `node "$HUB/bin/main.js" down` (inside the repo, or `--repo <repo>`)
+stops serving that repo; its data stays. The hub stops when its last repo goes down, or with
+`down --all`, which also removes the tailnet entry. A running `wait.js` then exits with 1.

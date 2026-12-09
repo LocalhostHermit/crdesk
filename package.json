@@ -5,6 +5,9 @@
   "description": "Review code changes locally, one or more change requests per page, on top of diffx. No GitHub PRs.",
   "license": "MIT",
   "type": "module",
+  "bin": {
+    "review-hub": "bin/main.js"
+  },
   "engines": {
     "node": ">=22"
   },
