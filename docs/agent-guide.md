@@ -61,7 +61,7 @@ branch when CRs are stacked); `head` is the branch or commit with the change.
 ```bash
 curl -s -X POST $BASE/api/crs -H 'content-type: application/json' \
   -d @- <<'EOF'
-{"id": "012", "title": "Short title", "description": "<markdown>", "base": "main", "head": "cr-012-slug"}
+{"id": "012", "title": "Short title", "description": "<markdown>", "guide": "<markdown>", "base": "main", "head": "cr-012-slug"}
 EOF
 ```
 
@@ -77,10 +77,92 @@ The description is what the owner reads first. Include: summary, files changed, 
 testing done, what is **not** verified, and **Outside the diff** (anything you changed that the
 diff can't show: git config, files in ignored folders, installed tools).
 
+`"guide"` is the walkthrough (step 2b). Before handing the CR over, check it:
+
+```bash
+curl -s $BASE/api/crs/<id>/guide/check
+```
+
+It returns `uncovered` (changed lines in no block), `notCovered` (those lines, by file) and
+`errors` (blocks that match nothing). Fix the walkthrough until both are empty: replace it with
+`PUT $BASE/api/crs/<id>/guide` and `{"guide": "<markdown>"}` (no new revision needed).
+
 Then give the owner the link: `<repo's link>cr/<id>/`, using the tailnet address from `up` / `status`
 when the hub is on the tailnet (find the hostname with
 `tailscale status --self --json`, field `DNSName`, without the trailing dot).
 Then wait for the owner (step 4).
+
+## 2b. Write the walkthrough
+
+Every CR gets a walkthrough: the change explained in the order a reviewer should understand it,
+with the code shown inline, so the owner can read it instead of scrolling the diff file by file.
+
+**Order by the logic, not by file.**
+- Start where the change starts making sense: the entry point, the data that flows, or the
+  problem being fixed. Never alphabetically or in the diff's file order.
+- Follow one thread at a time: a request coming in, the function that handles it, the store it
+  writes to, the page that shows the result. Show each piece where the story reaches it, even
+  when that means jumping between files.
+- Interleave freely: a snippet from one file, then one from another, then back to the first file
+  if the story returns there. A file can appear in several steps.
+- Supporting changes (tests, docs, config) that still matter come last as their own steps.
+
+**Each step is one idea.**
+- A short title saying what happens ("The hub routes each repo by its prefix"), not which file
+  it's in.
+- 1 to 5 lines or bullets: what this code does, why it's done this way, what it connects to.
+  Plain words; don't restate the code line by line.
+- Then only the lines that matter to that step, not the whole file.
+
+**Point the owner at what needs judgement.** Mark a trade-off, a behaviour change, or anything
+risky or hard to undo with **Check:** or **Decision for you:**. Say plainly what changes for the
+user and what doesn't.
+
+**Account for everything, but walk through only what matters.**
+- Steps cover the changes that carry the logic.
+- `## Other changes`, last, lists the insignificant ones (imports, renames, formatting, comment
+  tweaks, version bumps, generated files, test boilerplate): a file, or a snippet in a file, with
+  a short note if useful.
+- Any changed line in neither is "not covered". The walkthrough isn't done until the check
+  (step 2) says `"uncovered": 0`.
+
+**Keep it current.** When a revision changes code, send the updated walkthrough with it
+(`"guide"` in step 5). It always describes the latest revision.
+
+**Length:** a small CR is 2 to 4 steps, a big one 6 to 12. If it needs more, the CR is probably
+too big.
+
+**Format.** Markdown: text before the first `##` is the intro; each `## Title` is a step; a
+fenced block picks lines from the diff by text, not line numbers, so it survives small edits:
+
+````markdown
+Why this change exists, in a sentence or two.
+
+## The hub routes each repo by its prefix
+`/r/<key>/` picks the repo; everything after it is handled as before.
+
+```show
+file: lib/hub.js
+from: const match = url.pathname.match(REPO_PATH)
+to: return site.handle(
+```
+
+Text can continue after a block, and the next block can be from another file.
+
+## Other changes
+
+```other
+file: lib/config.js
+note: comment lists the new script
+```
+````
+
+- `file:` the path as in the diff (the new path). Alone, it means the file's whole diff.
+- `from:` the first line containing this text (deleted lines aren't matched, but the deleted
+  lines just before it are included).
+- `to:` through the next line containing this text; or `until:` up to the line before it.
+  Neither: to the end of that hunk. Closing brackets right after are included.
+- `note:` (only in `other` blocks) one line shown next to the file.
 
 ## 3. Read the owner's comments
 
@@ -136,11 +218,12 @@ foreground.
 
 ## 5. Send it back for review
 
-**If you changed code**, commit the fixes on the same branch, then add a revision:
+**If you changed code**, commit the fixes on the same branch, then add a revision, with the
+updated walkthrough in `"guide"` (check it as in step 2):
 
 ```bash
 curl -s -X POST $BASE/api/crs/<id>/revisions -H 'content-type: application/json' \
-  -d '{"head": "cr-branch", "note": "Round 1: renamed x, answered 2 questions"}'
+  -d '{"head": "cr-branch", "note": "Round 1: renamed x, answered 2 questions", "guide": "<markdown>"}'
 ```
 
 The owner sees each note in the description's revisions table and can view "changes since
@@ -198,6 +281,9 @@ One repo, under `$BASE`:
 | `GET /api/crs/<id>` | one CR: title, status, revisions (base, head, note, file and line counts) |
 | `GET /api/crs/<id>/description` | the description |
 | `GET /api/crs/<id>/revisions/<n>/patch` | the saved diff of revision n |
+| `GET /api/crs/<id>/guide` | the walkthrough (markdown) |
+| `PUT /api/crs/<id>/guide` | `{ "guide": "<markdown>" }` replaces it |
+| `GET /api/crs/<id>/guide/check` | the walkthrough's coverage (step 2) |
 | `POST /api/crs/<id>/ready` | back to review after replies only (step 5) |
 | `GET /api/crs/<id>/decisions` | a stream that sends the CR's approve / request changes as it happens (what `wait` uses) |
 

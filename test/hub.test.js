@@ -405,3 +405,53 @@ test('one hub, several repos: each under /r/<key>, git runs in its own repo', { 
     fs.rmSync(path.dirname(twin), { recursive: true, force: true });
   }
 });
+
+test('walkthrough: sent with the CR, coverage check, replaced, shown on the latest view only', { skip }, async () => {
+  git('switch', '-q', '-c', 'walk', 'main');
+  fs.writeFileSync(path.join(repo, 'b.txt'), 'alpha\nbeta\n');
+  git('add', 'b.txt');
+  commit('a.txt', 'one\ntwo\nthree\n', 'two files');
+  git('switch', '-q', 'main');
+  const hub = await createHub({ repos: [repo] });
+  const guide = [
+    'Why this change.',
+    '## Three comes after two',
+    'The story starts in a.txt.',
+    '```show', 'file: a.txt', 'from: two', 'to: three', '```',
+    '## Other changes',
+    '```other', 'file: b.txt', 'note: new file', '```',
+  ].join('\n');
+  const res = await call(hub, 'POST', '/api/crs', { title: 'T', description: 'D', base: 'main', head: 'walk', guide });
+  assert.equal(res.status, 201);
+  assert.equal(await (await call(hub, 'GET', '/api/crs/001/guide')).text(), guide);
+
+  const check = async () => (await call(hub, 'GET', '/api/crs/001/guide/check')).json();
+  assert.deepEqual(await check(), { revision: 1, steps: 1, other: 1, uncovered: 0, notCovered: [], errors: [] });
+
+  // Leave b.txt out and point a block at text that isn't there.
+  const partial = guide.replace(/## Other changes[\s\S]*$/, '## Missing\n```show\nfile: a.txt\nfrom: nowhere\n```\n');
+  assert.equal((await call(hub, 'PUT', '/api/crs/001/guide', { guide: partial })).status, 200);
+  const c = await check();
+  assert.equal(c.uncovered, 2);
+  assert.deepEqual(c.notCovered, [{ file: 'b.txt', lines: ['+alpha', '+beta'] }]);
+  assert.deepEqual(c.errors, ['"Missing": a.txt: no line containing "nowhere"']);
+
+  // The page gets it on the latest view; older revisions say it covers the latest.
+  assert.equal(await (await call(hub, 'GET', '/cr/001/api/guide')).text(), partial);
+  git('switch', '-q', 'walk');
+  commit('a.txt', 'one\ntwo\nthree\nfour\n', 'four');
+  git('switch', '-q', 'main');
+  await call(hub, 'POST', '/api/crs/001/revisions', { head: 'walk', guide });
+  assert.equal((await call(hub, 'GET', '/cr/001/rev/1/api/guide')).status, 404);
+  assert.equal((await check()).uncovered, 1); // "four" is new and in no block
+
+  assert.equal((await call(hub, 'PUT', '/api/crs/001/guide', {})).status, 400);
+  const other = await hubWithCr2(hub);
+  assert.equal((await call(hub, 'GET', `/api/crs/${other}/guide`)).status, 404);
+  assert.equal((await call(hub, 'GET', `/api/crs/${other}/guide/check`)).status, 404);
+});
+
+async function hubWithCr2(hub) {
+  const res = await call(hub, 'POST', '/api/crs', { title: 'No guide', description: 'D', base: 'main', head: 'feature' });
+  return (await res.json()).id;
+}
