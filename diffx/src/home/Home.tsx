@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { ReviewState } from '../ui/hooks/useReview'
-import { type Cr, useCrs, useOpenThreadCounts, useRepo } from './api'
+import { type Cr, crKey, useCrs, useOpenThreadCounts } from './api'
 
 const LABEL: Record<ReviewState, string> = {
   pending: 'Not reviewed',
@@ -34,9 +34,8 @@ function initialFilter(): FilterKey {
 }
 
 export function Home() {
-  const repo = useRepo()
   const { data: crs = [], isLoading } = useCrs()
-  const openThreads = useOpenThreadCounts(crs.map((cr) => cr.id))
+  const openThreads = useOpenThreadCounts(crs)
   const [filter, setFilter] = useState<FilterKey>(initialFilter)
 
   const choose = (key: FilterKey) => {
@@ -45,7 +44,8 @@ export function Home() {
   }
 
   const match = FILTERS.find((f) => f.key === filter)!.match
-  const shown = crs.filter(match).sort((a, b) => Number(b.id) - Number(a.id))
+  const updated = (cr: Cr) => Date.parse(cr.revisions[cr.revisions.length - 1].createdAt)
+  const shown = crs.filter(match).sort((a, b) => updated(b) - updated(a))
 
   return (
     <div className="home">
@@ -87,7 +87,7 @@ export function Home() {
                 </td>
               </tr>
             ) : (
-              shown.map((cr) => <Row key={cr.id} cr={cr} repo={repo} openThreads={openThreads.get(cr.id)} />)
+              shown.map((cr) => <Row key={crKey(cr)} cr={cr} openThreads={openThreads.get(crKey(cr))} />)
             )}
           </tbody>
         </table>
@@ -96,9 +96,9 @@ export function Home() {
   )
 }
 
-function Row({ cr, repo, openThreads }: { cr: Cr; repo: string; openThreads?: number }) {
+function Row({ cr, openThreads }: { cr: Cr; openThreads?: number }) {
   const rev = cr.revisions[cr.revisions.length - 1]
-  const href = `/cr/${cr.id}/`
+  const href = `${cr.base}cr/${cr.id}/`
   return (
     <tr
       onClick={(e) => {
@@ -110,7 +110,7 @@ function Row({ cr, repo, openThreads }: { cr: Cr; repo: string; openThreads?: nu
           CR-{cr.id}
         </a>
       </td>
-      <td className="home-num">{repo}</td>
+      <td className="home-num">{cr.repo}</td>
       <td className="home-title">{cr.title}</td>
       <td>
         <span className={`home-pill ${cr.review}`}>{LABEL[cr.review]}</span>

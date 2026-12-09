@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 /*
  * Wait for the owner to approve or request changes on one CR, then exit with that decision.
- *   node bin/wait.js --cr NNN [--port N]      (port default: DEFAULT_PORT)
+ *   node bin/wait.js --cr NNN [--repo DIR] [--port N]   (defaults: current directory, DEFAULT_PORT)
  *
- * Holds one connection to the CR's /api/crs/NNN/decisions stream (no polling) and exits as soon
+ * Holds one connection to the CR's <repo>/api/crs/NNN/decisions stream (no polling) and exits as soon
  * as a decision arrives, printing e.g. "CR-017 approved (revision 2)". If the CR already has a
  * decision on its latest revision, it exits at once. Agents waiting on different CRs each run
  * their own wait.js and only hear about their CR.
@@ -11,11 +11,13 @@
  */
 import { parseArgs } from 'node:util';
 import { DEFAULT_PORT } from '../lib/config.js';
+import { repoRoot } from '../lib/git.js';
 
 const EXIT = { approved: 10, changes: 11 };
 const { values } = parseArgs({
   options: {
     cr: { type: 'string' },
+    repo: { type: 'string', default: '.' },
     port: { type: 'string', default: String(DEFAULT_PORT) },
   },
 });
@@ -29,14 +31,23 @@ if (!/^\d{3,}$/.test(values.cr ?? '')) fail('--cr NNN is required: the CR to wai
 const port = Number(values.port);
 if (!Number.isInteger(port) || port < 1 || port > 65535) fail(`--port must be a number from 1 to 65535, got "${values.port}"`);
 const hub = `http://127.0.0.1:${port}`;
-const url = `${hub}/api/crs/${values.cr}/decisions`;
+const root = await repoRoot(values.repo);
+if (!root) fail(`not inside a git repository: ${values.repo}`);
 
-let res;
-try {
-  res = await fetch(url);
-} catch (err) {
-  fail(`can't reach the hub at ${hub}: ${err.cause?.code ?? err.message}`);
+async function get(url) {
+  try {
+    return await fetch(url);
+  } catch (err) {
+    fail(`can't reach the hub at ${hub}: ${err.cause?.code ?? err.message}`);
+  }
 }
+
+const served = await (await get(`${hub}/api/repos`)).json().catch(() => []);
+const site = served.find((r) => r.path === root);
+if (!site) fail(`the hub at ${hub} doesn't serve ${root}: add it with POST /api/repos`);
+const url = `${hub}${site.url}api/crs/${values.cr}/decisions`;
+
+const res = await get(url);
 if (!res.ok) fail(`hub said ${res.status} for CR ${values.cr}: ${(await res.text().catch(() => '')).trim() || 'error'}`);
 
 let buffer = '';

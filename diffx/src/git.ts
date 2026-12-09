@@ -1,8 +1,16 @@
-import { execFileSync } from 'node:child_process'
+import { execFileSync, type ExecFileSyncOptions } from 'node:child_process'
+import { AsyncLocalStorage } from 'node:async_hooks'
 import { basename, join, resolve } from 'node:path'
 import { readFileSync, lstatSync, readlinkSync } from 'node:fs'
 import { isSafePath } from './path.js'
 import { parseSync as parseEditorConfig, type ProcessedFileConfig } from 'editorconfig'
+
+// The repo git runs in: set per request by createApp's `cwd` option, else the process's cwd.
+export const repoDir = new AsyncLocalStorage<string>()
+
+function git(args: string[], options: ExecFileSyncOptions = {}): any {
+  return execFileSync('git', args, { cwd: repoDir.getStore(), ...options })
+}
 
 const IMAGE_EXTENSIONS = new Set([
   '.png', '.jpg', '.jpeg', '.gif', '.webp', '.bmp', '.svg', '.ico', '.avif',
@@ -41,7 +49,7 @@ export function getFileContent(filePath: string, version: 'old' | 'new'): Buffer
   }
   // old version: try staged first, then HEAD
   try {
-    return execFileSync('git', ['show', `HEAD:${filePath}`], { stdio: 'pipe', maxBuffer: 50 * 1024 * 1024 })
+    return git(['show', `HEAD:${filePath}`], { stdio: 'pipe', maxBuffer: 50 * 1024 * 1024 })
   } catch {
     return null
   }
@@ -54,7 +62,7 @@ export function getBlobContent(oid: string): string | null {
     return null
   }
   try {
-    return execFileSync('git', ['cat-file', 'blob', oid], { encoding: 'utf-8', stdio: 'pipe', maxBuffer: 50 * 1024 * 1024 })
+    return git(['cat-file', 'blob', oid], { encoding: 'utf-8', stdio: 'pipe', maxBuffer: 50 * 1024 * 1024 })
   } catch {
     return null
   }
@@ -85,7 +93,7 @@ export function getWorktreeFileContent(filePath: string): string | null {
 
 export function isGitRepo(): boolean {
   try {
-    execFileSync('git', ['rev-parse', '--is-inside-work-tree'], { stdio: 'pipe' })
+    git(['rev-parse', '--is-inside-work-tree'], { stdio: 'pipe' })
     return true
   } catch {
     return false
@@ -93,7 +101,7 @@ export function isGitRepo(): boolean {
 }
 
 export function getRepoRoot(): string {
-  return execFileSync('git', ['rev-parse', '--show-toplevel'], {
+  return git(['rev-parse', '--show-toplevel'], {
     encoding: 'utf-8',
   }).trim()
 }
@@ -104,7 +112,7 @@ export function getRepoName(): string {
 
 export function getBranchName(): string {
   try {
-    return execFileSync('git', ['rev-parse', '--abbrev-ref', 'HEAD'], { stdio: 'pipe', encoding: 'utf-8' }).trim()
+    return git(['rev-parse', '--abbrev-ref', 'HEAD'], { stdio: 'pipe', encoding: 'utf-8' }).trim()
   } catch {
     return ''
   }
@@ -115,19 +123,19 @@ export function getBranchName(): string {
 const DIFF_FLAGS = ['--no-ext-diff', '--no-color'] as const
 
 export function getCustomGitDiff(args: string[]): string {
-  return execFileSync('git', ['diff', ...DIFF_FLAGS, ...args], { encoding: 'utf-8', maxBuffer: 50 * 1024 * 1024 })
+  return git(['diff', ...DIFF_FLAGS, ...args], { encoding: 'utf-8', maxBuffer: 50 * 1024 * 1024 })
 }
 
 export function getGitDiff(options: { staged?: boolean; untracked?: boolean } = {}): string {
   const parts: string[] = []
 
   // unstaged changes (always included as the base)
-  const unstaged = execFileSync('git', ['diff', ...DIFF_FLAGS], { encoding: 'utf-8', maxBuffer: 50 * 1024 * 1024 })
+  const unstaged = git(['diff', ...DIFF_FLAGS], { encoding: 'utf-8', maxBuffer: 50 * 1024 * 1024 })
   if (unstaged) parts.push(unstaged)
 
   // staged changes
   if (options.staged) {
-    const staged = execFileSync('git', ['diff', ...DIFF_FLAGS, '--staged'], { encoding: 'utf-8', maxBuffer: 50 * 1024 * 1024 })
+    const staged = git(['diff', ...DIFF_FLAGS, '--staged'], { encoding: 'utf-8', maxBuffer: 50 * 1024 * 1024 })
     if (staged) parts.push(staged)
   }
 
@@ -160,7 +168,7 @@ export function getTabSizeForFiles(filePaths: string[]): Record<string, number> 
 }
 
 export function getUntrackedFilePaths(): string[] {
-  const output = execFileSync('git', ['ls-files', '--others', '--exclude-standard'], {
+  const output = git(['ls-files', '--others', '--exclude-standard'], {
     encoding: 'utf-8',
     maxBuffer: 50 * 1024 * 1024,
   }).trim()
@@ -169,7 +177,7 @@ export function getUntrackedFilePaths(): string[] {
 
 function getUntrackedFilesDiff(): string {
   const root = getRepoRoot()
-  const output = execFileSync('git', ['ls-files', '--others', '--exclude-standard'], {
+  const output = git(['ls-files', '--others', '--exclude-standard'], {
     encoding: 'utf-8',
     maxBuffer: 50 * 1024 * 1024,
   }).trim()

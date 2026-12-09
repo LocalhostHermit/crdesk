@@ -25,16 +25,29 @@ PORT=$(node -p "require('$HUB/lib/config.js').DEFAULT_PORT")   # or the --port y
 
 The first time only, build it: `npm --prefix "$HUB" run build:diffx`.
 
-## 1. Start the hub for the repo under review
+## 1. Start the hub, add the repo under review
 
-One hub per repo. Start it as a long-running background process (it keeps running until stopped):
+One hub serves every repo, on one port. If none is running, start it as a long-running
+background process (it keeps running until stopped):
 
 ```bash
 node "$HUB/bin/serve.js" --repo <repo> --port $PORT
 ```
 
-It prints `<name> for <repo> at http://127.0.0.1:<port>/`. If the port is taken it exits with
-an error; it never picks another port. If a hub for this repo is already running, reuse it.
+It prints the hub's address and each repo's. If the port is taken it exits with an error; it
+never picks another port. If a hub is already running (`curl -s http://127.0.0.1:$PORT/api/repos`
+answers), don't start another: add the repo to it (adding one that is already there is fine):
+
+```bash
+curl -s -X POST http://127.0.0.1:$PORT/api/repos -H 'content-type: application/json' -d '{"path": "<repo>"}'
+```
+
+Both give the repo a key (its folder name) and a URL prefix, `/r/<key>/`. Everything for that
+repo is under it:
+
+```bash
+BASE=http://127.0.0.1:$PORT/r/<key>
+```
 
 The hub keeps its data (CRs, patches, comments) in `.review-hub/` inside the repo. Make git
 ignore it locally, so it is never committed (this writes to `.git/`, not to `.gitignore`):
@@ -56,7 +69,7 @@ Commit the change on a branch first. `base` is what it builds on (`main`, or the
 branch when CRs are stacked); `head` is the branch or commit with the change.
 
 ```bash
-curl -s -X POST http://127.0.0.1:$PORT/api/crs -H 'content-type: application/json' \
+curl -s -X POST $BASE/api/crs -H 'content-type: application/json' \
   -d @- <<'EOF'
 {"id": "012", "title": "Short title", "description": "<markdown>", "base": "main", "head": "cr-012-slug"}
 EOF
@@ -74,14 +87,14 @@ The description is what the owner reads first. Include: summary, files changed, 
 testing done, what is **not** verified, and **Outside the diff** (anything you changed that the
 diff can't show: git config, files in ignored folders, installed tools).
 
-Then give the owner the link: `http://<tailnet hostname>:$PORT/cr/<id>/` (find the hostname with
+Then give the owner the link: `http://<tailnet hostname>:$PORT/r/<key>/cr/<id>/` (find the hostname with
 `tailscale status --self --json`, field `DNSName`, without the trailing dot).
 Then wait for the owner (step 4).
 
 ## 3. Read the owner's comments
 
 ```bash
-curl -s http://127.0.0.1:$PORT/cr/<id>/api/comments
+curl -s $BASE/cr/<id>/api/comments
 ```
 
 Each comment has `id`, `filePath`, `side` (`additions` | `deletions`), `lineNumber`,
@@ -98,7 +111,7 @@ Read the whole thread before answering.
 - **Unclear:** reply asking. Don't guess.
 
 ```bash
-curl -s -X POST http://127.0.0.1:$PORT/cr/<id>/api/comments/<comment id>/replies \
+curl -s -X POST $BASE/cr/<id>/api/comments/<comment id>/replies \
   -H 'content-type: application/json' -d '{"author": "agent", "body": "Done in abc1234: renamed x to parsedToken."}'
 ```
 
@@ -110,7 +123,7 @@ threads with the page's buttons.
 After handing over a CR (or a revision), wait for the owner instead of asking them to tell you:
 
 ```bash
-node "$HUB/bin/wait.js" --cr <id> --port $PORT
+node "$HUB/bin/wait.js" --cr <id> --repo <repo> --port $PORT
 ```
 
 It holds one connection to that CR's decision stream and exits the moment the owner clicks
@@ -133,7 +146,7 @@ foreground.
 **If you changed code**, commit the fixes on the same branch, then add a revision:
 
 ```bash
-curl -s -X POST http://127.0.0.1:$PORT/api/crs/<id>/revisions -H 'content-type: application/json' \
+curl -s -X POST $BASE/api/crs/<id>/revisions -H 'content-type: application/json' \
   -d '{"head": "cr-branch", "note": "Round 1: renamed x, answered 2 questions"}'
 ```
 
@@ -147,7 +160,7 @@ Pass `"base"` too if the base moved (an earlier CR in the stack changed). Option
 the hub the CR is ready for review again:
 
 ```bash
-curl -s -X POST http://127.0.0.1:$PORT/api/crs/<id>/ready
+curl -s -X POST $BASE/api/crs/<id>/ready
 ```
 
 Either way the CR goes from `changes` back to `pending`. `ready` is refused (409) until you have
@@ -156,7 +169,7 @@ approved in the meantime, the CR stays approved. Then wait again (step 4) straig
 
 ## 6. Approval and push
 
-The home page (`http://<tailnet hostname>:$PORT/`) lists every CR with its state; the owner
+The home page (`http://<tailnet hostname>:$PORT/`) lists every repo's CRs with their state; the owner
 approves or requests changes on each CR's page. Each CR has a `review` state, pinned to a revision:
 
 | `review` | Meaning |
@@ -176,6 +189,15 @@ git log <range> --format='%ae %ce' | grep -v users.noreply.github.com   # must p
 
 ## Other API calls
 
+Hub level, under `http://127.0.0.1:$PORT`:
+
+| Call | Returns |
+|---|---|
+| `GET /api/repos` | the repos the hub serves: `[{ key, path, url }]` |
+| `POST /api/repos` | `{ "path": "<repo>" }` adds a repo (step 1) |
+
+One repo, under `$BASE`:
+
 | Call | Returns |
 |---|---|
 | `GET /api/crs` | all CRs, each with its `review` state |
@@ -187,5 +209,6 @@ git log <range> --format='%ae %ce' | grep -v users.noreply.github.com   # must p
 
 ## Stopping
 
-Stop the hub process (a running `wait.js` then exits with 1), then `tailscale serve --http=$PORT off`.
+Stopping the hub stops it for every repo it serves, so only do it when the owner asks. Stop the
+process (a running `wait.js` then exits with 1), then `tailscale serve --http=$PORT off`.
 

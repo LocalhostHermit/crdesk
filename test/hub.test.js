@@ -33,15 +33,19 @@ afterEach(() => {
   fs.rmSync(repo, { recursive: true, force: true });
 });
 
+// The repo's prefix on the hub (/r/<folder name>); paths for one repo get it added.
+const base = () => `/r/${path.basename(repo)}`;
+const at = (url) => (/^\/(api\/crs|cr\/)/.test(url) ? base() + url : url);
+
 const call = (hub, method, url, body) =>
-  hub(new Request(`http://127.0.0.1${url}`, {
+  hub(new Request(`http://127.0.0.1${at(url)}`, {
     method,
     headers: body === undefined ? {} : { 'content-type': 'application/json' },
     body: body === undefined ? undefined : JSON.stringify(body),
   }));
 
 async function hubWithCr() {
-  const hub = await createHub({ repo });
+  const hub = await createHub({ repos: [repo] });
   const res = await call(hub, 'POST', '/api/crs', { title: 'T', description: 'D', base: 'main', head: 'feature' });
   assert.equal(res.status, 201);
   return hub;
@@ -57,7 +61,7 @@ test('a CR is served under /cr/NNN/: its diff, the page and the assets', { skip 
 
   const redirect = await call(hub, 'GET', '/cr/001');
   assert.equal(redirect.status, 301);
-  assert.equal(redirect.headers.get('location'), '/cr/001/');
+  assert.equal(redirect.headers.get('location'), `${base()}/cr/001/`);
 
   const page = await (await call(hub, 'GET', '/cr/001/')).text();
   assert.match(page, /<title>diffx - Code Review<\/title>/);
@@ -75,7 +79,7 @@ test('comments are saved to disk and survive a new hub', { skip }, async () => {
   const file = path.join(repo, DATA_DIR, 'crs/001/comments.json');
   assert.equal(JSON.parse(fs.readFileSync(file, 'utf8'))[0].id, created.id);
 
-  const again = await createHub({ repo });
+  const again = await createHub({ repos: [repo] });
   const [saved] = await (await call(again, 'GET', '/cr/001/api/comments')).json();
   assert.equal(saved.id, created.id);
   assert.equal(saved.body, 'why?');
@@ -123,7 +127,7 @@ test('over real HTTP: 127.0.0.1 only, bodies work, a taken port is refused', { s
   try {
     const { address, port } = server.address();
     assert.equal(address, '127.0.0.1');
-    const base = `http://127.0.0.1:${port}`;
+    const base = `http://127.0.0.1:${port}/r/${path.basename(repo)}`;
 
     const res = await fetch(`${base}/cr/001/api/comments`, {
       method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(comment),
@@ -185,11 +189,11 @@ test('revisions: views, changes since, read-only older revision, notes in the de
 
   const views = await (await call(hub, 'GET', '/cr/001/api/views')).json();
   assert.deepEqual(views.map((v) => [v.label, v.href, v.current, v.comments]), [
-    ['Revision 2 (latest)', '/cr/001/', true, true],
-    ['Changes since revision 1', '/cr/001/since/1/', false, true],
-    ['Revision 1', '/cr/001/rev/1/', false, false],
+    ['Revision 2 (latest)', `${base()}/cr/001/`, true, true],
+    ['Changes since revision 1', `${base()}/cr/001/since/1/`, false, true],
+    ['Revision 1', `${base()}/cr/001/rev/1/`, false, false],
   ]);
-  assert.equal((await (await call(hub, 'GET', '/cr/001/since/1/api/views')).json()).find((v) => v.current).href, '/cr/001/since/1/');
+  assert.equal((await (await call(hub, 'GET', '/cr/001/since/1/api/views')).json()).find((v) => v.current).href, `${base()}/cr/001/since/1/`);
 
   const since = (await (await call(hub, 'GET', '/cr/001/since/1/api/diff')).json()).patch;
   assert.match(since, /\+three/);
@@ -207,7 +211,7 @@ test('revisions: views, changes since, read-only older revision, notes in the de
   assert.equal((await (await call(hub, 'GET', '/cr/001/api/comments')).json()).length, 1);
 
   assert.match(await (await call(hub, 'GET', '/cr/001/rev/1/api/description')).text(), /## Revisions[\s\S]*\| 2 \| `[0-9a-f]{7}` \| .* \| Round 1: added three \|/);
-  assert.equal((await call(hub, 'GET', '/cr/001/rev/1')).headers.get('location'), '/cr/001/rev/1/');
+  assert.equal((await call(hub, 'GET', '/cr/001/rev/1')).headers.get('location'), `${base()}/cr/001/rev/1/`);
   for (const url of ['/cr/001/rev/2/', '/cr/001/since/2/', '/cr/001/rev/9/']) {
     assert.equal((await call(hub, 'GET', url)).status, 404, url);
   }
@@ -225,10 +229,10 @@ test('home page, and decisions on the CR page: pinned to the revision, same-orig
   for (const url of ['/assets/../lib/hub.js', '/assets/missing.js', '/assets/x.txt']) {
     assert.equal((await call(hub, 'GET', url)).status, 404, url);
   }
-  assert.deepEqual(await (await call(hub, 'GET', '/api/info')).json(), { repo: path.basename(repo) });
+  assert.deepEqual(await (await call(hub, 'GET', '/api/repos')).json(), [{ key: path.basename(repo), path: repo, url: `${base()}/` }]);
 
   const decide = (body, headers = { origin: 'http://127.0.0.1', host: '127.0.0.1' }, view = '') =>
-    hub(new Request(`http://127.0.0.1/cr/001/${view}api/review`, {
+    hub(new Request(`http://127.0.0.1${base()}/cr/001/${view}api/review`, {
       method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body),
     }));
   const review = async (view = '') => (await call(hub, 'GET', `/cr/001/${view}api/review`)).json();
@@ -267,7 +271,7 @@ test('ready: back to review after replies only, never over an approval', { skip 
   const hub = await hubWithCr();
   const ready = () => call(hub, 'POST', '/api/crs/001/ready');
   const state = async () => (await (await call(hub, 'GET', '/api/crs/001')).json()).review;
-  const decide = (decision) => hub(new Request('http://127.0.0.1/cr/001/api/review', {
+  const decide = (decision) => hub(new Request(`http://127.0.0.1${base()}/cr/001/api/review`, {
     method: 'POST', headers: { 'content-type': 'application/json', origin: 'http://127.0.0.1', host: '127.0.0.1' },
     body: JSON.stringify({ decision, revision: 1 }),
   }));
@@ -307,13 +311,13 @@ test('bin/wait.js exits as soon as the owner decides: 10 approved, 11 changes re
   const server = await listen(hub, { port: 0 });
   const port = String(server.address().port);
   const run = (...args) => {
-    const child = spawn(process.execPath, [new URL('../bin/wait.js', import.meta.url).pathname, '--port', port, ...args]);
+    const child = spawn(process.execPath, [new URL('../bin/wait.js', import.meta.url).pathname, '--port', port, '--repo', repo, ...args]);
     let out = '';
     child.stdout.on('data', (d) => { out += d; });
     child.stderr.on('data', (d) => { out += d; });
     return new Promise((resolve) => child.on('close', (code) => resolve({ code, out })));
   };
-  const decide = (decision, id = '001') => hub(new Request(`http://127.0.0.1/cr/${id}/api/review`, {
+  const decide = (decision, id = '001') => hub(new Request(`http://127.0.0.1${base()}/cr/${id}/api/review`, {
     method: 'POST', headers: { 'content-type': 'application/json', origin: 'http://127.0.0.1', host: '127.0.0.1' },
     body: JSON.stringify({ decision, revision: 1 }),
   }));
@@ -354,5 +358,50 @@ test('bin/wait.js exits as soon as the owner decides: 10 approved, 11 changes re
     assert.equal((await run('--cr', '001', '--port', '1')).code, 1);
   } finally {
     server.close();
+  }
+});
+
+test('one hub, several repos: each under /r/<key>, git runs in its own repo', { skip }, async () => {
+  const hub = await hubWithCr();
+  const other = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'hub-test-')));
+  const twin = path.join(fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'hub-test-'))), path.basename(repo));
+  try {
+    for (const dir of [other, twin]) {
+      fs.mkdirSync(dir, { recursive: true });
+      const g = (...args) => execFileSync('git', ['-C', dir, ...args], { encoding: 'utf8' });
+      g('init', '-q', '-b', 'main');
+      fs.writeFileSync(path.join(dir, 'z.txt'), 'zero\n');
+      g('add', '.');
+      g('-c', 'user.name=t', '-c', 'user.email=t@example.invalid', 'commit', '-q', '-m', 'base');
+      fs.writeFileSync(path.join(dir, 'z.txt'), 'zero\nother repo\n');
+      g('-c', 'user.name=t', '-c', 'user.email=t@example.invalid', 'commit', '-q', '-am', 'change');
+    }
+    fs.mkdirSync(path.join(other, 'sub'));
+
+    // Adding: any folder inside the repo; again is a no-op; not a repo is refused; same name gets -2.
+    const added = await call(hub, 'POST', '/api/repos', { path: path.join(other, 'sub') });
+    assert.equal(added.status, 201);
+    const o = await added.json();
+    assert.deepEqual(o, { key: path.basename(other), path: other, url: `/r/${path.basename(other)}/` });
+    assert.equal((await call(hub, 'POST', '/api/repos', { path: other })).status, 200);
+    assert.equal((await call(hub, 'POST', '/api/repos', { path: os.tmpdir() })).status, 400);
+    const t = await (await call(hub, 'POST', '/api/repos', { path: twin })).json();
+    assert.equal(t.key, `${path.basename(repo)}-2`);
+    assert.equal((await (await call(hub, 'GET', '/api/repos')).json()).length, 3);
+
+    // Same CR number in two repos, each with its own diff and data.
+    const created = await call(hub, 'POST', `${o.url}api/crs`, { title: 'O', description: 'D', base: 'main~1', head: 'main' });
+    assert.equal((await created.json()).id, '001');
+    const diff = async (url) => (await (await call(hub, 'GET', `${url}cr/001/api/diff`)).json()).patch;
+    assert.match(await diff(o.url), /\+other repo/);
+    assert.match(await diff(`${base()}/`), /\+two/);
+    assert.doesNotMatch(await diff(`${base()}/`), /other repo/);
+    assert.ok(fs.existsSync(path.join(other, DATA_DIR, 'crs', '001', 'cr.json')));
+
+    assert.equal((await call(hub, 'GET', '/r/nope/cr/001/')).status, 404);
+    assert.equal((await call(hub, 'GET', `${o.url.slice(0, -1)}`)).headers.get('location'), o.url);
+  } finally {
+    fs.rmSync(other, { recursive: true, force: true });
+    fs.rmSync(path.dirname(twin), { recursive: true, force: true });
   }
 });

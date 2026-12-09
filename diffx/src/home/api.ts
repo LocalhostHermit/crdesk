@@ -16,6 +16,14 @@ export interface Cr {
   title: string
   review: ReviewState
   revisions: Revision[]
+  /** Added here: the repo it belongs to and its base URL, e.g. "/r/app/". */
+  repo: string
+  base: string
+}
+
+interface Repo {
+  key: string
+  url: string
 }
 
 const REFRESH = 15000
@@ -26,26 +34,35 @@ async function getJson<T>(url: string): Promise<T> {
   return res.json()
 }
 
-export function useRepo() {
-  return useQuery({ queryKey: ['info'], queryFn: () => getJson<{ repo: string }>('/api/info') }).data?.repo ?? ''
-}
-
+/** Every CR of every repo the hub serves. */
 export function useCrs() {
-  return useQuery({ queryKey: ['crs'], queryFn: () => getJson<Cr[]>('/api/crs'), refetchInterval: REFRESH })
+  return useQuery({
+    queryKey: ['crs'],
+    queryFn: async () => {
+      const repos = await getJson<Repo[]>('/api/repos')
+      const lists = await Promise.all(repos.map(async (repo) =>
+        (await getJson<Omit<Cr, 'repo' | 'base'>[]>(`${repo.url}api/crs`)).map((cr) => ({ ...cr, repo: repo.key, base: repo.url }))))
+      return lists.flat()
+    },
+    refetchInterval: REFRESH,
+  })
 }
 
-/** Number of open (not resolved) threads per CR id. */
-export function useOpenThreadCounts(ids: string[]): Map<string, number> {
+/** A CR's key across repos, for maps and React keys. */
+export const crKey = (cr: Cr) => `${cr.repo}/${cr.id}`
+
+/** Number of open (not resolved) threads per CR, by crKey. */
+export function useOpenThreadCounts(crs: Cr[]): Map<string, number> {
   const results = useQueries({
-    queries: ids.map((id) => ({
-      queryKey: ['comments', id],
-      queryFn: () => getJson<ReviewComment[]>(`/cr/${id}/api/comments`),
+    queries: crs.map((cr) => ({
+      queryKey: ['comments', crKey(cr)],
+      queryFn: () => getJson<ReviewComment[]>(`${cr.base}cr/${cr.id}/api/comments`),
       refetchInterval: REFRESH,
     })),
   })
   const counts = new Map<string, number>()
   results.forEach((r, i) => {
-    if (r.data) counts.set(ids[i], r.data.filter((c) => c.status !== 'resolved').length)
+    if (r.data) counts.set(crKey(crs[i]), r.data.filter((c) => c.status !== 'resolved').length)
   })
   return counts
 }
