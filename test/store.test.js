@@ -118,16 +118,16 @@ test('API: create, read, revise, and errors', async () => {
   assert.equal((await res.json()).id, '001');
 
   assert.equal((await (await call('GET', '/api/crs')).json()).length, 1);
-  assert.equal((await call('GET', '/api/crs/001')).status, 200);
-  assert.equal(await (await call('GET', '/api/crs/001/description')).text(), 'D');
-  assert.match(await (await call('GET', '/api/crs/001/revisions/1/patch')).text(), /^diff --git/);
+  assert.equal((await call('GET', '/cr/001/api/cr')).status, 200);
+  assert.equal((await call('GET', '/api/crs/001')).status, 404); // per-CR calls live under /cr/NNN/api/
+  assert.match(await (await call('GET', '/cr/001/api/revisions/1/patch')).text(), /^diff --git/);
 
-  assert.equal((await call('GET', '/api/crs/002')).status, 404);
-  assert.equal((await call('GET', '/api/crs/001/revisions/7/patch')).status, 404);
-  assert.equal((await call('DELETE', '/api/crs/001')).status, 405);
+  assert.equal((await call('GET', '/cr/002/api/cr')).status, 404);
+  assert.equal((await call('GET', '/cr/001/api/revisions/7/patch')).status, 404);
+  assert.equal((await call('DELETE', '/cr/001/api/cr')).status, 405);
   assert.equal((await call('POST', '/api/crs', 'not json')).status, 400);
   assert.equal((await call('POST', '/api/crs', '{}', 'text/plain')).status, 415);
-  assert.equal((await call('POST', '/api/crs/001/revisions', { head: 'feature' })).status, 409);
+  assert.equal((await call('POST', '/cr/001/api/revisions', { head: 'feature' })).status, 409);
   assert.equal(await call('GET', '/somewhere/else'), null);
 });
 
