@@ -218,6 +218,13 @@ test('home page, and decisions on the CR page: pinned to the revision, same-orig
   const page = await call(hub, 'GET', '/');
   assert.equal(page.status, 200);
   assert.match(page.headers.get('content-type'), /text\/html/);
+  const script = (await page.text()).match(/src="\.?(\/assets\/[^"]+\.js)"/)[1];
+  const asset = await call(hub, 'GET', script);
+  assert.equal(asset.status, 200);
+  assert.match(asset.headers.get('content-type'), /javascript/);
+  for (const url of ['/assets/../lib/hub.js', '/assets/missing.js', '/assets/x.txt']) {
+    assert.equal((await call(hub, 'GET', url)).status, 404, url);
+  }
   assert.deepEqual(await (await call(hub, 'GET', '/api/info')).json(), { repo: path.basename(repo) });
 
   const decide = (body, headers = { origin: 'http://127.0.0.1', host: '127.0.0.1' }, view = '') =>

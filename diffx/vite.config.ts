@@ -11,6 +11,9 @@ export default defineConfig({
   build: {
     outDir: 'dist/client',
     emptyOutDir: true,
+    rollupOptions: {
+      input: { index: 'index.html', home: 'home.html' },
+    },
   },
   server: {
     proxy: {
