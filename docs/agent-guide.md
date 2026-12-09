@@ -95,7 +95,8 @@ Then wait for the owner (step 4).
 ## 2b. Write the walkthrough
 
 Every CR gets a walkthrough: the change explained in the order a reviewer should understand it,
-with the code shown inline, so the owner can read it instead of scrolling the diff file by file.
+with the code shown inline. The CR page opens on it (the Guide view); the owner reads it instead
+of scrolling the diff file by file.
 
 **Order by the logic, not by file.**
 - Start where the change starts making sense: the entry point, the data that flows, or the
@@ -122,9 +123,9 @@ user and what doesn't.
 - Steps cover the changes that carry the logic.
 - `## Other changes`, last, lists the insignificant ones (imports, renames, formatting, comment
   tweaks, version bumps, generated files, test boilerplate): a file, or a snippet in a file, with
-  a short note if useful.
-- Any changed line in neither is "not covered". The walkthrough isn't done until the check
-  (step 2) says `"uncovered": 0`.
+  a short note if useful. The page shows it collapsed; the owner expands an entry to see its diff.
+- Any changed line in neither is listed under "Not covered", also collapsed. The walkthrough isn't
+  done until the check (step 2) says `"uncovered": 0`.
 
 **Keep it current.** When a revision changes code, send the updated walkthrough with it
 (`"guide"` in step 5). It always describes the latest revision.

@@ -29,6 +29,8 @@ interface ToolbarProps {
   views: View[] | null
   review: Review | null
   onDecide: (decision: Decision) => void
+  mode: 'guide' | 'diff' | null
+  onModeChange: (mode: 'guide' | 'diff') => void
 }
 
 export function Toolbar({
@@ -55,6 +57,8 @@ export function Toolbar({
   views,
   review,
   onDecide,
+  mode,
+  onModeChange,
 }: ToolbarProps) {
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle')
   const [settingsOpen, setSettingsOpen] = useState(false)
@@ -105,6 +109,16 @@ export function Toolbar({
         </span>
       </div>
       <div className="toolbar-right">
+        {mode !== null && (
+          <div className="toolbar-toggle">
+            <button className={`btn btn-sm ${mode === 'guide' ? 'btn-active' : ''}`} onClick={() => onModeChange('guide')}>
+              Guide
+            </button>
+            <button className={`btn btn-sm ${mode === 'diff' ? 'btn-active' : ''}`} onClick={() => onModeChange('diff')}>
+              Diff
+            </button>
+          </div>
+        )}
         <div className="toolbar-toggle">
           <button
             className={`btn btn-sm ${diffStyle === 'split' ? 'btn-active' : ''}`}

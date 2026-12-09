@@ -14,6 +14,8 @@ import { DiffViewer } from './components/DiffViewer'
 import { FileTree } from './components/FileTree'
 import { CommentTracker } from './components/CommentTracker'
 import { DescriptionPanel } from './components/DescriptionPanel'
+import { GuideView } from './components/GuideView'
+import { useGuide } from './hooks/useGuide'
 import { useDescription } from './hooks/useDescription'
 import { useViews } from './hooks/useViews'
 import { useReview } from './hooks/useReview'
@@ -45,6 +47,13 @@ export function App() {
   const views = useViews()
   const { review, decide } = useReview()
   const readOnly = views?.find((v) => v.current)?.comments === false
+  const guide = useGuide()
+  const [mode, setMode] = useState<'guide' | 'diff'>(() => (localStorage.getItem('diffx-mode') === 'diff' ? 'diff' : 'guide'))
+  const changeMode = useCallback((next: 'guide' | 'diff') => {
+    localStorage.setItem('diffx-mode', next)
+    setMode(next)
+  }, [])
+  const showGuide = guide !== null && mode === 'guide'
   const [descriptionOpen, setDescriptionOpen] = useState(() => localStorage.getItem('diffx-description-open') !== 'false')
   const toggleDescription = useCallback(() => {
     setDescriptionOpen((open) => {
@@ -221,6 +230,8 @@ export function App() {
         views={views}
         review={review}
         onDecide={decide}
+        mode={guide === null ? null : mode}
+        onModeChange={changeMode}
       />
       <div className="app-body">
         {sidebar.collapsed ? (
@@ -245,6 +256,11 @@ export function App() {
           </Resizable>
         )}
         <main className="main">
+          {showGuide ? (
+            <div className="main-scroll">
+              <GuideView patch={patch ?? ''} markdown={guide!} />
+            </div>
+          ) : (
           <Virtualizer className="main-scroll" contentClassName="main-content">
             {readOnly && (
               <div className="read-only-banner">Older revision, read-only: comments go on the latest revision.</div>
@@ -267,6 +283,7 @@ export function App() {
               onReopenComment={reopenComment}
             />
           </Virtualizer>
+          )}
         </main>
         {description !== null && descriptionOpen && (
           <DescriptionPanel description={description} onClose={toggleDescription} />

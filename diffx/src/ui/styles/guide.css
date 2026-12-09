@@ -1,0 +1,146 @@
+.guide {
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: 20px 24px 80px;
+    font-size: 14px;
+}
+
+.guide-intro {
+    margin-bottom: 20px;
+}
+
+.guide-step {
+    margin: 28px 0;
+}
+
+.guide-step-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 17px;
+    margin-bottom: 8px;
+}
+
+.guide-step-number {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 24px;
+    height: 24px;
+    border-radius: 12px;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    font-size: 12px;
+    color: var(--text-secondary);
+}
+
+.guide .markdown {
+    margin: 6px 0 10px;
+}
+
+.guide-slice {
+    margin: 10px 0 14px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+}
+
+.guide-slice-file {
+    padding: 6px 10px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px;
+    background: var(--bg-secondary);
+    border-bottom: 1px solid var(--border);
+}
+
+.guide-slice table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px;
+    line-height: 20px;
+}
+
+.guide-slice td {
+    padding: 0 8px;
+    vertical-align: top;
+}
+
+.guide-num {
+    width: 1%;
+    color: var(--text-secondary);
+    text-align: right;
+    user-select: none;
+    white-space: nowrap;
+}
+
+.guide-sign {
+    width: 1%;
+    user-select: none;
+}
+
+.guide-code {
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+.guide-row-add {
+    background: rgba(46, 160, 67, 0.15);
+}
+
+.guide-row-del {
+    background: rgba(248, 81, 73, 0.15);
+}
+
+.guide-row-hunk td {
+    color: var(--text-secondary);
+    background: var(--bg-secondary);
+    text-align: center;
+}
+
+.guide-more {
+    margin-top: 16px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 12px;
+}
+
+.guide-more > summary {
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.guide-uncovered {
+    color: var(--danger);
+}
+
+.guide-other {
+    margin: 8px 0 0 12px;
+}
+
+.guide-other > summary {
+    cursor: pointer;
+}
+
+.guide-note {
+    margin-left: 8px;
+    color: var(--text-secondary);
+}
+
+.guide-empty {
+    margin: 8px 0 0;
+    color: var(--text-secondary);
+}
+
+.guide-errors,
+.guide-slice-error {
+    margin: 10px 0;
+    padding: 8px 12px;
+    border: 1px solid var(--danger);
+    border-radius: 6px;
+    color: var(--danger);
+}
+
+.guide-errors ul {
+    margin: 4px 0 0 18px;
+}
