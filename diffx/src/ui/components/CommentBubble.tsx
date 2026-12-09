@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { UserCircle, CheckCircle2, Bot } from 'lucide-react'
 import type { ReviewComment } from '../../types'
 import { TimeAgo } from './TimeAgo'
+import { lineRange } from '../utils'
 import { CommentForm } from './CommentForm'
 
 interface CommentBubbleProps {
@@ -27,6 +28,9 @@ export function CommentBubble({ comment, onDelete, onReply, onResolve, onReopen 
       <div className="comment-bubble-header">
         <UserCircle size={18} className="comment-bubble-avatar" />
         <TimeAgo className="comment-bubble-time" timestamp={comment.createdAt} />
+        {comment.startLineNumber && (
+          <span className="comment-bubble-time">lines {lineRange(comment)}</span>
+        )}
         {isResolved && (
           <span className="comment-bubble-resolved">
             <CheckCircle2 size={14} />

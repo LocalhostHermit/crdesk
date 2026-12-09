@@ -13,7 +13,7 @@ export interface SliceContext {
   tabSize: (file: string) => number
   softWrap: boolean
   readOnly: boolean
-  onAddComment: (filePath: string, side: AnnotationSide, lineNumber: number, lineContent: string, body: string) => void
+  onAddComment: (filePath: string, side: AnnotationSide, lineNumber: number, lineContent: string, body: string, startLineNumber?: number, startSide?: AnnotationSide) => void
   onDeleteComment: (id: string) => void
   onReplyComment: (id: string, body: string) => void
   onResolveComment: (id: string) => void

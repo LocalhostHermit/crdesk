@@ -2,7 +2,7 @@ import { useCallback, useMemo } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import type { DiffLineAnnotation } from '@pierre/diffs'
 import type { ReviewComment } from '../../types'
-import { copyText } from '../utils'
+import { copyText, lineRange } from '../utils'
 
 const COMMENTS_KEY = ['comments']
 
@@ -16,7 +16,7 @@ export function useComments() {
   const { data: comments = [] } = useQuery({ queryKey: COMMENTS_KEY, queryFn: fetchComments, refetchInterval: 3000 })
 
   const addMutation = useMutation({
-    mutationFn: async (params: { filePath: string; side: 'deletions' | 'additions'; lineNumber: number; lineContent: string; body: string }) => {
+    mutationFn: async (params: { filePath: string; side: 'deletions' | 'additions'; lineNumber: number; startLineNumber?: number; startSide?: 'deletions' | 'additions'; lineContent: string; body: string }) => {
       const res = await fetch('api/comments', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -72,8 +72,8 @@ export function useComments() {
   })
 
   const addComment = useCallback(
-    (filePath: string, side: 'deletions' | 'additions', lineNumber: number, lineContent: string, body: string) => {
-      addMutation.mutate({ filePath, side, lineNumber, lineContent, body })
+    (filePath: string, side: 'deletions' | 'additions', lineNumber: number, lineContent: string, body: string, startLineNumber?: number, startSide?: 'deletions' | 'additions') => {
+      addMutation.mutate({ filePath, side, lineNumber, startLineNumber, startSide, lineContent, body })
     },
     [addMutation],
   )
@@ -127,9 +127,11 @@ export function useComments() {
     for (const [filePath, fileComments] of grouped) {
       lines.push(`<file path="${filePath}">`)
       for (const comment of fileComments) {
-        lines.push(`<comment line="${comment.lineNumber}">`)
-        const prefix = comment.side === 'additions' ? '+' : '-'
-        lines.push(`<code>${prefix} ${comment.lineContent}</code>`)
+        const range = lineRange(comment, '-')
+        lines.push(`<comment line="${range}">`)
+        // A block spanning removed and added lines already marks each line with - / + / space.
+        const prefix = comment.side === 'additions' ? '+ ' : '- '
+        lines.push(`<code>${comment.startSide ? comment.lineContent : comment.lineContent.split('\n').map((l) => prefix + l).join('\n')}</code>`)
         lines.push(comment.body)
         lines.push('</comment>')
       }

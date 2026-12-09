@@ -56,3 +56,11 @@ export async function copyText(text: string): Promise<void> {
   textarea.remove()
   if (!ok) throw new Error('copy failed')
 }
+
+/** A comment's lines: "12", "10–12", or "−10–+12" for a block that starts on a removed line. */
+export function lineRange(comment: ReviewComment, dash = '–'): string {
+  if (!comment.startLineNumber) return `${comment.lineNumber}`
+  if (!comment.startSide) return `${comment.startLineNumber}${dash}${comment.lineNumber}`
+  const sign = (side: ReviewComment['side']) => (side === 'deletions' ? '−' : '+')
+  return `${sign(comment.startSide)}${comment.startLineNumber}${dash}${sign(comment.side)}${comment.lineNumber}`
+}

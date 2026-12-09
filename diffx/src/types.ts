@@ -10,6 +10,8 @@ export interface ReviewComment {
   filePath: string
   side: 'deletions' | 'additions'
   lineNumber: number
+  startLineNumber?: number
+  startSide?: 'deletions' | 'additions'
   lineContent: string
   body: string
   status: 'open' | 'resolved'

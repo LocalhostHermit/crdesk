@@ -175,7 +175,11 @@ curl -s $BASE/cr/<id>/api/comments
 ```
 
 Each comment has `id`, `filePath`, `side` (`additions` | `deletions`), `lineNumber`,
-`lineContent`, `body`, `status`, `replies`. Each reply has `body`, `createdAt` and `author`
+`lineContent`, `body`, `status`, `replies`. A comment on a block of lines also has
+`startLineNumber`: it covers `startLineNumber` to `lineNumber`, and `lineContent` holds all of
+those lines. A block that starts on a removed line and ends on an added one also has `startSide`
+(the side of `startLineNumber`); its `lineContent` lists every row in between, each starting with
+`-`, `+` or a space. Each reply has `body`, `createdAt` and `author`
 (`user` or `agent`; a reply without `author` is the agent's). Comments are saved on disk by the
 hub; they survive restarts.
 

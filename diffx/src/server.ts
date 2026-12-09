@@ -207,6 +207,12 @@ export function createApp(clientDir: string, customDiffArgs?: string[], commentS
       filePath: body.filePath,
       side: body.side,
       lineNumber: body.lineNumber,
+      ...(Number.isInteger(body.startLineNumber) && body.startLineNumber > 0 &&
+        (body.startSide === 'deletions' || body.startSide === 'additions') && body.startSide !== body.side
+        ? { startLineNumber: body.startLineNumber, startSide: body.startSide }
+        : Number.isInteger(body.startLineNumber) && body.startLineNumber < body.lineNumber
+          ? { startLineNumber: body.startLineNumber }
+          : {}),
       lineContent: body.lineContent,
       body: body.body,
       status: 'open' as const,

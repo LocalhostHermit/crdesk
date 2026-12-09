@@ -1,6 +1,6 @@
 import { useState, memo } from 'react'
 import { FileDiff } from '@pierre/diffs/react'
-import type { DiffLineAnnotation, FileDiffMetadata, AnnotationSide } from '@pierre/diffs'
+import type { DiffLineAnnotation, FileDiffMetadata, AnnotationSide, SelectedLineRange } from '@pierre/diffs'
 import type { ReviewComment } from '../../types'
 import { CommentForm } from './CommentForm'
 import { CommentBubble } from './CommentBubble'
@@ -9,6 +9,40 @@ import { useTheme } from '../theme'
 interface PendingComment {
   side: AnnotationSide
   lineNumber: number
+  startLineNumber?: number
+  startSide?: AnnotationSide
+}
+
+interface Row {
+  deletions?: number
+  additions?: number
+  text: string
+  mark: string
+}
+
+/** The diff's lines in unified order, each with its old and/or new line number. */
+function unifiedRows(fileDiff: FileDiffMetadata): Row[] {
+  const rows: Row[] = []
+  const text = (lines: string[], i: number) => (lines[i] ?? '').replace(/\n$/, '')
+  for (const hunk of fileDiff.hunks) {
+    let deletion = hunk.deletionStart
+    let addition = hunk.additionStart
+    for (const block of hunk.hunkContent) {
+      if (block.type === 'context') {
+        for (let i = 0; i < block.lines; i++) {
+          rows.push({ deletions: deletion++, additions: addition++, text: text(fileDiff.additionLines, block.additionLineIndex + i), mark: ' ' })
+        }
+      } else {
+        for (let i = 0; i < block.deletions; i++) {
+          rows.push({ deletions: deletion++, text: text(fileDiff.deletionLines, block.deletionLineIndex + i), mark: '-' })
+        }
+        for (let i = 0; i < block.additions; i++) {
+          rows.push({ additions: addition++, text: text(fileDiff.additionLines, block.additionLineIndex + i), mark: '+' })
+        }
+      }
+    }
+  }
+  return rows
 }
 
 interface FileDiffCardProps {
@@ -21,7 +55,7 @@ interface FileDiffCardProps {
   softWrap: boolean
   viewed: boolean
   onViewedChange: (filePath: string, viewed: boolean) => void
-  onAddComment: (filePath: string, side: AnnotationSide, lineNumber: number, lineContent: string, body: string) => void
+  onAddComment: (filePath: string, side: AnnotationSide, lineNumber: number, lineContent: string, body: string, startLineNumber?: number, startSide?: AnnotationSide) => void
   onDeleteComment: (id: string) => void
   onReplyComment: (id: string, body: string) => void
   onResolveComment: (id: string) => void
@@ -51,6 +85,7 @@ export const FileDiffCard = memo(function FileDiffCard({
 }: FileDiffCardProps) {
   const theme = useTheme()
   const [pending, setPending] = useState<PendingComment | null>(null)
+  const [dragRange, setDragRange] = useState<SelectedLineRange | null>(null)
 
   const getLineContent = (side: AnnotationSide, lineNumber: number): string => {
     const lines = side === 'additions' ? fileDiff.additionLines : fileDiff.deletionLines
@@ -113,8 +148,33 @@ export const FileDiffCard = memo(function FileDiffCard({
               themeType: theme,
               overflow: softWrap ? 'wrap' : 'scroll',
               unsafeCSS: `:host { --diffs-tab-size: ${tabSize}; }`,
+              // Dragging across line numbers selects a block; releasing on more than one line opens
+              // the comment form for the whole block. A block may start on a removed line and end
+              // on an added one; the comment sits under its last line.
+              enableLineSelection: !readOnly,
+              // The page controls the highlighted lines, so it follows the drag as it moves.
+              onLineSelectionStart: setDragRange,
+              onLineSelectionChange: setDragRange,
+              onLineSelectionEnd: (range) => {
+                setDragRange(null)
+                if (!range) return
+                const side = range.side ?? 'additions'
+                const endSide = range.endSide ?? side
+                if (endSide === side) {
+                  if (range.start === range.end) return
+                  setPending({ side, lineNumber: Math.max(range.start, range.end), startLineNumber: Math.min(range.start, range.end) })
+                  return
+                }
+                const rows = unifiedRows(fileDiff)
+                const a = rows.findIndex((r) => r[side] === range.start)
+                const b = rows.findIndex((r) => r[endSide] === range.end)
+                if (a < 0 || b < 0) return
+                const [first, last] = a < b ? [{ side, line: range.start }, { side: endSide, line: range.end }] : [{ side: endSide, line: range.end }, { side, line: range.start }]
+                setPending({ side: last.side, lineNumber: last.line, startSide: first.side, startLineNumber: first.line })
+              },
             }}
             lineAnnotations={allAnnotations}
+            selectedLines={dragRange ?? (pending?.startLineNumber ? { start: pending.startLineNumber, side: pending.startSide ?? pending.side, end: pending.lineNumber, endSide: pending.side } : null)}
             renderHeaderMetadata={() => hideViewed ? null : (
               <label className="viewed-label" onClick={(e) => e.stopPropagation()}>
                 <input
@@ -130,8 +190,19 @@ export const FileDiffCard = memo(function FileDiffCard({
                 return (
                   <CommentForm
                     onSubmit={(body) => {
-                      const lineContent = getLineContent(pending!.side, pending!.lineNumber)
-                      onAddComment(filePath, pending!.side, pending!.lineNumber, lineContent, body)
+                      const { side, lineNumber, startLineNumber, startSide } = pending!
+                      let lineContent: string
+                      if (startSide && startLineNumber) {
+                        // Every row from the first line to the last, marked - / + / space.
+                        const rows = unifiedRows(fileDiff)
+                        const a = rows.findIndex((r) => r[startSide] === startLineNumber)
+                        const b = rows.findIndex((r) => r[side] === lineNumber)
+                        lineContent = rows.slice(a, b + 1).map((r) => `${r.mark} ${r.text}`).join('\n')
+                      } else {
+                        const first = startLineNumber ?? lineNumber
+                        lineContent = Array.from({ length: lineNumber - first + 1 }, (_, i) => getLineContent(side, first + i).replace(/\n$/, '')).join('\n')
+                      }
+                      onAddComment(filePath, side, lineNumber, lineContent, body, startLineNumber, startSide)
                       setPending(null)
                     }}
                     onCancel={() => setPending(null)}
