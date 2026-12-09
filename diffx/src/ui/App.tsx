@@ -184,6 +184,28 @@ export function App() {
     setViewed(filePath, viewed)
   }, [setViewed])
 
+  // The diff is drawn lazily: a comment's element only exists once its file has been rendered.
+  // So scroll to the file first (switching to the Diff view if the Guide doesn't show the
+  // comment), then wait for the comment to appear and centre it.
+  const jumpToComment = useCallback((comment: ReviewComment) => {
+    const id = `comment-${comment.id}`
+    if (!document.getElementById(id)) {
+      if (mode === 'guide') changeMode('diff')
+      if (narrow) setNarrowSidebarOpen(false)
+    }
+    const started = performance.now()
+    const step = () => {
+      const el = document.getElementById(id)
+      if (el) {
+        el.scrollIntoView({ block: 'center' })
+        return
+      }
+      document.getElementById(`file-${comment.filePath}`)?.scrollIntoView({ block: 'start' })
+      if (performance.now() - started < 3000) requestAnimationFrame(step)
+    }
+    requestAnimationFrame(step)
+  }, [mode, changeMode, narrow])
+
   const sidebarContent = (
     <div className="sidebar-content">
       <FileTree
@@ -196,7 +218,7 @@ export function App() {
         collapsed={sidebarCollapsed}
         onToggleCollapse={handleToggleCollapse}
       />
-      {!sidebarCollapsed && <CommentTracker comments={comments} />}
+      {!sidebarCollapsed && <CommentTracker comments={comments} onSelect={jumpToComment} />}
     </div>
   )
 
