@@ -10,11 +10,30 @@ small CRs. One review page shows a tab per CR with:
 
 Only approved CRs go to `main`. GitHub only ever sees finished commits.
 
-## Status
-Early development. Nothing runs yet.
-
 ## Requirements
 Node 22+, git.
+
+## Install
+Once, in this folder:
+
+```bash
+npm link
+```
+
+This puts the command named in `package.json` (`bin`) on your PATH, linked to this folder (it
+runs whatever is checked out here). `npm unlink -g` with that name removes it. Without it, use
+`node <this folder>/bin/main.js` instead of the command.
+
+## Use
+In the repo you want reviewed:
+
+```bash
+<command> up [--tailnet]   # start the hub (or add this repo to it) and print the links
+<command> status           # links, or "not running"
+<command> down             # stop serving this repo; down --all stops the hub
+```
+
+Coding agents follow [docs/agent-guide.md](docs/agent-guide.md).
 
 ## Credits
 Built on a fork of [diffx](https://github.com/wong2/diffx) by wong2 (MIT), kept in `diffx/` with its license.

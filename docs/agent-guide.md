@@ -30,7 +30,9 @@ From inside the repo under review:
 node "$HUB/bin/main.js" up
 ```
 
-(or `up --repo <repo>` from elsewhere). One hub serves every repo on one port: if it isn't
+(or `up --repo <repo>` from elsewhere). If the owner has installed the command (`npm link` in
+`$HUB`, once), the command named in `$HUB/package.json` under `bin` is the same as
+`node "$HUB/bin/main.js"`, from any folder. One hub serves every repo on one port: if it isn't
 running, `up` builds it if needed and starts it in the background (it keeps running after your
 session ends); if it is, `up` adds this repo to it. It also makes git ignore the repo's review
 data folder (in `.git/info/exclude`, never committed), and prints the links:
