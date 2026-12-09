@@ -27,6 +27,8 @@ interface FileDiffCardProps {
   onResolveComment: (id: string) => void
   onReopenComment: (id: string) => void
   readOnly?: boolean
+  /** Without the Viewed checkbox (for slices in the Guide view). */
+  hideViewed?: boolean
 }
 
 export const FileDiffCard = memo(function FileDiffCard({
@@ -45,6 +47,7 @@ export const FileDiffCard = memo(function FileDiffCard({
   onResolveComment,
   onReopenComment,
   readOnly = false,
+  hideViewed = false,
 }: FileDiffCardProps) {
   const theme = useTheme()
   const [pending, setPending] = useState<PendingComment | null>(null)
@@ -112,7 +115,7 @@ export const FileDiffCard = memo(function FileDiffCard({
               unsafeCSS: `:host { --diffs-tab-size: ${tabSize}; }`,
             }}
             lineAnnotations={allAnnotations}
-            renderHeaderMetadata={() => (
+            renderHeaderMetadata={() => hideViewed ? null : (
               <label className="viewed-label" onClick={(e) => e.stopPropagation()}>
                 <input
                   type="checkbox"

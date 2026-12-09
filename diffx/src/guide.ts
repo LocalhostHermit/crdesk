@@ -26,6 +26,8 @@ export interface Row {
   t: RowType
   o?: number
   n?: number
+  /** For an added line, the old line it comes after; for a deleted line, the new one. */
+  at?: number
   s: string
 }
 
@@ -82,8 +84,8 @@ export function parseDiff(patch: string): Map<string, Row[]> {
     if (line.startsWith('+++ ') || line.startsWith('--- ')) continue
     const c = line[0]
     const s = line.slice(1)
-    if (c === '+') rows.push({ t: 'add', n: n++, s })
-    else if (c === '-') rows.push({ t: 'del', o: o++, s })
+    if (c === '+') rows.push({ t: 'add', n: n++, at: o - 1, s })
+    else if (c === '-') rows.push({ t: 'del', o: o++, at: n - 1, s })
     else if (c === ' ') rows.push({ t: 'ctx', o: o++, n: n++, s })
   }
   return files
@@ -210,6 +212,29 @@ export function buildGuide(patch: string, markdown: string): Guide {
   }
 
   return { intro, steps, other, notCovered, errors }
+}
+
+/**
+ * A slice as a unified diff of its own (one hunk per contiguous run of rows), so the page can
+ * render it with the same diff renderer as the Diff view.
+ */
+export function slicePatch(slice: Slice): string {
+  const hunks: Row[][] = [[]]
+  for (const r of slice.rows) {
+    if (r.t === 'hunk') hunks.push([])
+    else hunks[hunks.length - 1].push(r)
+  }
+  const out = [`diff --git a/${slice.file} b/${slice.file}`, `--- a/${slice.file}`, `+++ b/${slice.file}`]
+  for (const rows of hunks.filter((h) => h.length)) {
+    const old = rows.filter((r) => r.t !== 'add')
+    const neu = rows.filter((r) => r.t !== 'del')
+    // A side with no lines (a new or deleted file, or a pure insertion) names the line before: 0 at the top.
+    const oStart = old.length ? old[0].o! : Math.max(0, rows[0].at ?? 0)
+    const nStart = neu.length ? neu[0].n! : Math.max(0, rows[0].at ?? 0)
+    out.push(`@@ -${oStart},${old.length} +${nStart},${neu.length} @@`)
+    for (const r of rows) out.push(`${r.t === 'add' ? '+' : r.t === 'del' ? '-' : ' '}${r.s}`)
+  }
+  return out.join('\n') + '\n'
 }
 
 /** Changed lines of the diff that the guide doesn't account for. */

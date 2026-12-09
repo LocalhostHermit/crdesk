@@ -1,18 +1,39 @@
-import { useMemo } from 'react'
-import { buildGuide, uncoveredLines, type Row, type Slice } from '../../guide'
+import { createContext, useContext, useMemo } from 'react'
+import { parsePatchFiles, type AnnotationSide, type DiffLineAnnotation } from '@pierre/diffs'
+import { buildGuide, slicePatch, uncoveredLines, type Slice } from '../../guide'
+import type { ReviewComment } from '../../types'
 import { renderMarkdown } from '../markdown'
+import { FileDiffCard } from './FileDiffCard'
 import '../styles/guide.css'
+
+/** What a slice needs to render like the Diff view: comments, their actions and display settings. */
+export interface SliceContext {
+  annotations: Map<string, DiffLineAnnotation<ReviewComment>[]>
+  diffStyle: 'split' | 'unified'
+  tabSize: (file: string) => number
+  softWrap: boolean
+  readOnly: boolean
+  onAddComment: (filePath: string, side: AnnotationSide, lineNumber: number, lineContent: string, body: string) => void
+  onDeleteComment: (id: string) => void
+  onReplyComment: (id: string, body: string) => void
+  onResolveComment: (id: string) => void
+  onReopenComment: (id: string) => void
+}
+
+const Slices = createContext<SliceContext | null>(null)
 
 interface GuideViewProps {
   patch: string
   markdown: string
+  slices: SliceContext
 }
 
-export function GuideView({ patch, markdown }: GuideViewProps) {
+export function GuideView({ patch, markdown, slices }: GuideViewProps) {
   const guide = useMemo(() => buildGuide(patch, markdown), [patch, markdown])
   const uncovered = uncoveredLines(guide)
 
   return (
+    <Slices.Provider value={slices}>
     <div className="guide">
       {guide.intro && <div className="markdown guide-intro">{renderMarkdown(guide.intro)}</div>}
       {guide.errors.length > 0 && (
@@ -53,32 +74,44 @@ export function GuideView({ patch, markdown }: GuideViewProps) {
         {guide.notCovered.map((s, i) => <DiffSlice key={i} slice={s} />)}
       </details>
     </div>
+    </Slices.Provider>
   )
 }
 
-const SIGN: Record<Row['t'], string> = { add: '+', del: '-', ctx: ' ', hunk: '' }
-
+/** A slice rendered by the Diff view's renderer: highlighting, and the comments on its lines. */
 function DiffSlice({ slice }: { slice: Slice }) {
+  const ctx = useContext(Slices)!
+  const fileDiff = useMemo(() => (slice.error ? null : parsePatchFiles(slicePatch(slice))[0]?.files[0] ?? null), [slice])
+  const annotations = useMemo(() => {
+    const shown = { additions: new Set<number>(), deletions: new Set<number>() }
+    for (const r of slice.rows) {
+      if (r.n !== undefined) shown.additions.add(r.n)
+      if (r.o !== undefined) shown.deletions.add(r.o)
+    }
+    return (ctx.annotations.get(slice.file) ?? []).filter((a) => shown[a.side].has(a.lineNumber))
+  }, [ctx.annotations, slice])
+
   if (slice.error) return <div className="guide-slice-error"><code>{slice.file}</code> {slice.error}</div>
+  if (!fileDiff) return null
   return (
     <div className="guide-slice">
-      <div className="guide-slice-file">{slice.file}</div>
-      <table>
-        <tbody>
-          {slice.rows.map((r, i) =>
-            r.t === 'hunk'
-              ? <tr className="guide-row-hunk" key={i}><td colSpan={4}>⋯</td></tr>
-              : (
-                <tr className={`guide-row-${r.t}`} key={i}>
-                  <td className="guide-num">{r.o ?? ''}</td>
-                  <td className="guide-num">{r.n ?? ''}</td>
-                  <td className="guide-sign">{SIGN[r.t]}</td>
-                  <td className="guide-code">{r.s}</td>
-                </tr>
-              ),
-          )}
-        </tbody>
-      </table>
+      <FileDiffCard
+        fileDiff={fileDiff}
+        filePath={slice.file}
+        annotations={annotations}
+        diffStyle={ctx.diffStyle}
+        tabSize={ctx.tabSize(slice.file)}
+        softWrap={ctx.softWrap}
+        viewed={false}
+        onViewedChange={() => {}}
+        onAddComment={ctx.onAddComment}
+        onDeleteComment={ctx.onDeleteComment}
+        onReplyComment={ctx.onReplyComment}
+        onResolveComment={ctx.onResolveComment}
+        onReopenComment={ctx.onReopenComment}
+        readOnly={ctx.readOnly}
+        hideViewed
+      />
     </div>
   )
 }

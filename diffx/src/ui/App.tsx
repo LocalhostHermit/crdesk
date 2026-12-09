@@ -272,7 +272,22 @@ export function App() {
           />
           {showGuide ? (
             <div className="main-scroll">
-              <GuideView patch={patch ?? ''} markdown={guide!} />
+              <GuideView
+                patch={patch ?? ''}
+                markdown={guide!}
+                slices={{
+                  annotations: fileAnnotationsMap,
+                  diffStyle,
+                  tabSize: (file) => tabSizeMap[file] ?? settings.defaultTabSize,
+                  softWrap: settings.softWrap,
+                  readOnly,
+                  onAddComment: addComment,
+                  onDeleteComment: removeComment,
+                  onReplyComment: replyToComment,
+                  onResolveComment: resolveComment,
+                  onReopenComment: reopenComment,
+                }}
+              />
             </div>
           ) : (
           <Virtualizer className="main-scroll" contentClassName="main-content">
