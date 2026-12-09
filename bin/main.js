@@ -7,6 +7,8 @@
  *   down   [--repo DIR]                          stop serving the repo; the hub stops when none is left
  *   down   --all                                 stop the hub
  *   status                                       is it running, where, which repos
+ *   wait   --cr NNN [--repo DIR] [--port N]      wait for the owner to approve (exit 10) or request
+ *                                                changes (exit 11) on CR NNN of the repo; 1 on error
  *
  * State, outside any repo, in STATE_DIR: hub.json (pid, port, tailnet), hub.log, repos.json (the
  * repos to serve, so a restarted hub serves them all again).
@@ -32,6 +34,7 @@ const { values, positionals } = parseArgs({
     port: { type: 'string' },
     tailnet: { type: 'boolean', default: false },
     all: { type: 'boolean', default: false },
+    cr: { type: 'string' },
   },
 });
 
@@ -196,7 +199,56 @@ async function status() {
   printLinks(hub);
 }
 
-const commands = { up, down, status };
+/**
+ * Holds one connection to the CR's decision stream (no polling) and exits as soon as a decision
+ * arrives, printing e.g. "CR-017 approved (revision 2)". If the CR already has a decision on its
+ * latest revision, it exits at once. Agents waiting on different CRs each run their own and only
+ * hear about their CR.
+ */
+async function wait() {
+  const EXIT = { approved: 10, changes: 11 };
+  if (!/^\d{3,}$/.test(values.cr ?? '')) fail('--cr NNN is required: the CR to wait for, like 017');
+  const repo = await targetRepo();
+  const port = values.port ?? readJsonFile(STATE, null)?.port ?? DEFAULT_PORT;
+  const hub = `http://127.0.0.1:${port}`;
+  const get = async (url) => {
+    try {
+      return await fetch(url);
+    } catch (err) {
+      fail(`can't reach the hub at ${hub}: ${err.cause?.code ?? err.message}`);
+    }
+  };
+
+  const site = (await (await get(`${hub}/api/repos`)).json().catch(() => [])).find((r) => r.path === repo);
+  if (!site) fail(`the hub at ${hub} doesn't serve ${repo}: run "up" in it first`);
+  const res = await get(`${hub}${site.url}api/crs/${values.cr}/decisions`);
+  if (!res.ok) fail(`hub said ${res.status} for CR ${values.cr}: ${(await res.text().catch(() => '')).trim() || 'error'}`);
+
+  let buffer = '';
+  const decoder = new TextDecoder();
+  try {
+    for await (const chunk of res.body) {
+      buffer += decoder.decode(chunk, { stream: true });
+      let end;
+      while ((end = buffer.indexOf('\n\n')) !== -1) {
+        const message = buffer.slice(0, end);
+        buffer = buffer.slice(end + 2);
+        const data = message.split('\n').filter((l) => l.startsWith('data: ')).map((l) => l.slice(6)).join('\n');
+        if (!data) continue;
+        const { cr, state, revision } = JSON.parse(data);
+        console.log(`CR-${cr} ${state === 'approved' ? 'approved' : 'changes requested'} (revision ${revision})`);
+        process.exit(EXIT[state]);
+      }
+    }
+  } catch (err) {
+    fail(`lost the connection to the hub: ${err.message}`);
+  }
+  fail('the hub closed the connection');
+}
+
+const commands = { up, down, status, wait };
 const command = commands[positionals[0]];
-if (!command || positionals.length > 1) fail('usage: up [--repo DIR] [--port N] [--tailnet] | down [--repo DIR] | down --all | status');
+if (!command || positionals.length > 1) {
+  fail('usage: up [--repo DIR] [--port N] [--tailnet] | down [--repo DIR] | down --all | status | wait --cr NNN [--repo DIR]');
+}
 await command();

@@ -16,5 +16,5 @@ HUB=$(realpath "<this skill's base directory>/../..")
 Read `$HUB/docs/agent-guide.md` and follow it.
 
 In Claude Code: after handing over a CR or a revision, run
-`node "$HUB/bin/wait.js" --cr <id> --repo <repo>` with `run_in_background: true`, so you
+`node "$HUB/bin/main.js" wait --cr <id>` (from the repo under review) with `run_in_background: true`, so you
 are woken the moment the owner approves (exit 10) or requests changes (exit 11).

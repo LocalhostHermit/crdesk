@@ -302,7 +302,7 @@ test('ready: back to review after replies only, never over an approval', { skip 
   assert.equal((await call(hub, 'POST', '/api/crs/009/ready')).status, 404);
 });
 
-test('bin/wait.js exits as soon as the owner decides: 10 approved, 11 changes requested', { skip }, async () => {
+test('wait exits as soon as the owner decides: 10 approved, 11 changes requested', { skip }, async () => {
   const hub = await hubWithCr();
   git('switch', '-q', '-c', 'second');
   commit('b.txt', 'b\n', 'second change');
@@ -311,7 +311,7 @@ test('bin/wait.js exits as soon as the owner decides: 10 approved, 11 changes re
   const server = await listen(hub, { port: 0 });
   const port = String(server.address().port);
   const run = (...args) => {
-    const child = spawn(process.execPath, [new URL('../bin/wait.js', import.meta.url).pathname, '--port', port, '--repo', repo, ...args]);
+    const child = spawn(process.execPath, [new URL('../bin/main.js', import.meta.url).pathname, 'wait', '--port', port, '--repo', repo, ...args]);
     let out = '';
     child.stdout.on('data', (d) => { out += d; });
     child.stderr.on('data', (d) => { out += d; });

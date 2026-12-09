@@ -114,8 +114,10 @@ threads with the page's buttons.
 After handing over a CR (or a revision), wait for the owner instead of asking them to tell you:
 
 ```bash
-node "$HUB/bin/wait.js" --cr <id> --repo <repo>
+node "$HUB/bin/main.js" wait --cr <id>
 ```
+
+Run it from the repo under review (or add `--repo <repo>`).
 
 It holds one connection to that CR's decision stream and exits the moment the owner clicks
 **Approve** or **Request changes** on it, printing e.g. `CR-017 changes requested (revision 2)`.
@@ -197,10 +199,10 @@ One repo, under `$BASE`:
 | `GET /api/crs/<id>/description` | the description |
 | `GET /api/crs/<id>/revisions/<n>/patch` | the saved diff of revision n |
 | `POST /api/crs/<id>/ready` | back to review after replies only (step 5) |
-| `GET /api/crs/<id>/decisions` | a stream that sends the CR's approve / request changes as it happens (what `wait.js` uses) |
+| `GET /api/crs/<id>/decisions` | a stream that sends the CR's approve / request changes as it happens (what `wait` uses) |
 
 ## Stopping
 
 Only when the owner asks. `node "$HUB/bin/main.js" down` (inside the repo, or `--repo <repo>`)
 stops serving that repo; its data stays. The hub stops when its last repo goes down, or with
-`down --all`, which also removes the tailnet entry. A running `wait.js` then exits with 1.
+`down --all`, which also removes the tailnet entry. A running `wait` then exits with 1.
