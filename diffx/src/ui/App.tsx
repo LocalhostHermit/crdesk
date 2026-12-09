@@ -15,6 +15,7 @@ import { FileTree } from './components/FileTree'
 import { CommentTracker } from './components/CommentTracker'
 import { DescriptionPanel } from './components/DescriptionPanel'
 import { GuideView } from './components/GuideView'
+import { ViewControls } from './components/ViewControls'
 import { useGuide } from './hooks/useGuide'
 import { useDescription } from './hooks/useDescription'
 import { useViews } from './hooks/useViews'
@@ -213,25 +214,10 @@ export function App() {
         additions={diffStats.additions}
         deletions={diffStats.deletions}
         commentCount={comments.length}
-        diffStyle={settings.diffStyle}
-        diffOptions={{ staged: settings.staged, untracked: settings.untracked }}
-        defaultTabSize={settings.defaultTabSize}
-        softWrap={settings.softWrap}
-        browser={settings.browser}
-        customMode={customMode}
-        onDiffStyleChange={(style) => updateSettings({ diffStyle: style })}
-        onDiffOptionsChange={(options) => updateSettings(options)}
-        onDefaultTabSizeChange={(size) => updateSettings({ defaultTabSize: size })}
-        onSoftWrapChange={(softWrap) => updateSettings({ softWrap })}
-        onBrowserChange={(browser) => updateSettings({ browser })}
         onCopyComments={copyAllComments}
-        descriptionOpen={description === null ? null : descriptionOpen}
-        onToggleDescription={toggleDescription}
         views={views}
         review={review}
         onDecide={decide}
-        mode={guide === null ? null : mode}
-        onModeChange={changeMode}
       />
       <div className="app-body">
         {sidebar.collapsed ? (
@@ -256,6 +242,23 @@ export function App() {
           </Resizable>
         )}
         <main className="main">
+          <ViewControls
+            mode={guide === null ? null : mode}
+            onModeChange={changeMode}
+            diffStyle={settings.diffStyle}
+            diffOptions={{ staged: settings.staged, untracked: settings.untracked }}
+            defaultTabSize={settings.defaultTabSize}
+            softWrap={settings.softWrap}
+            browser={settings.browser}
+            customMode={customMode}
+            onDiffStyleChange={(style) => updateSettings({ diffStyle: style })}
+            onDiffOptionsChange={(options) => updateSettings(options)}
+            onDefaultTabSizeChange={(size) => updateSettings({ defaultTabSize: size })}
+            onSoftWrapChange={(softWrap) => updateSettings({ softWrap })}
+            onBrowserChange={(browser) => updateSettings({ browser })}
+            descriptionOpen={description === null ? null : descriptionOpen}
+            onToggleDescription={toggleDescription}
+          />
           {showGuide ? (
             <div className="main-scroll">
               <GuideView patch={patch ?? ''} markdown={guide!} />

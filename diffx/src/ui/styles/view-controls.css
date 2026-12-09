@@ -1,0 +1,117 @@
+/* Floating view controls, top right of the main area */
+.main {
+    position: relative;
+}
+
+.view-controls {
+    position: absolute;
+    top: 12px;
+    right: 20px;
+    z-index: 50;
+    width: 144px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 6px;
+    background: color-mix(in srgb, var(--bg-secondary) 88%, transparent);
+    backdrop-filter: blur(6px);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18);
+}
+
+.vc-seg {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2px;
+    padding: 2px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+}
+
+.vc-seg button,
+.vc-btn {
+    height: 24px;
+    font: 500 12px/1 inherit;
+    font-family: inherit;
+    color: var(--text-secondary);
+    background: transparent;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+}
+
+.vc-seg button:hover,
+.vc-btn:hover {
+    color: var(--text);
+}
+
+.vc-seg button.on,
+.vc-btn.on {
+    color: var(--primary);
+    background: color-mix(in srgb, var(--primary) 16%, transparent);
+}
+
+.vc-btn {
+    width: 100%;
+    height: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+}
+
+.vc-settings {
+    position: relative;
+}
+
+.view-controls .settings-menu {
+    top: 0;
+    right: calc(100% + 14px);
+    left: auto;
+    margin-top: 0;
+}
+
+.vc-hide {
+    height: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-secondary);
+    background: transparent;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+}
+
+.vc-hide:hover {
+    color: var(--text);
+    background: var(--bg);
+}
+
+.view-controls-open {
+    position: absolute;
+    top: 12px;
+    right: 20px;
+    z-index: 50;
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-secondary);
+    background: color-mix(in srgb, var(--bg-secondary) 88%, transparent);
+    backdrop-filter: blur(6px);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18);
+    cursor: pointer;
+}
+
+.view-controls-open:hover {
+    color: var(--text);
+}
