@@ -158,7 +158,8 @@ note: comment lists the new script
 ```
 ````
 
-- `file:` the path as in the diff (the new path). Alone, it means the file's whole diff.
+- `file:` the path as in the diff (the new path). Alone, it means the file's whole diff; with
+  only `to:` or `until:`, the range starts at the top of the file's diff.
 - `from:` the first line containing this text (deleted lines aren't matched, but the deleted
   lines just before it are included).
 - `to:` through the next line containing this text; or `until:` up to the line before it.

@@ -31,3 +31,12 @@ test('slicePatch: a slice as its own patch, with real line numbers', { skip }, a
   assert.equal(slicePatch(whole).split('\n')[3], '@@ -0,0 +1,2 @@');
   assert.equal(slicePatch(part).split('\n').slice(3).join('\n'), '@@ -3,0 +4,1 @@\n+added\n');
 });
+
+test('to / until without from start at the top of the file', { skip }, async () => {
+  const { buildGuide } = await import(dist.href);
+  const lines = (md) => buildGuide(patch, md).steps[0].parts.map((p) => p.error ?? p.rows.filter((r) => r.t !== 'hunk').map((r) => r.s).join(','));
+  assert.deepEqual(lines('## s\n```show\nfile: old.txt\nuntil: keep too\n```\n'), ['keep,added']);
+  assert.deepEqual(lines('## s\n```show\nfile: old.txt\nto: added\n```\n'), ['keep,added']);
+  assert.deepEqual(lines('## s\n```show\nfile: new.txt\nuntil: one\n```\n'), ['new.txt: nothing before the line containing "one"']);
+});
+

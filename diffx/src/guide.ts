@@ -7,7 +7,8 @@
  *   text, then a slice:
  *   ```show
  *   file: lib/hub.js
- *   from: const match =           first line containing this (deleted lines are skipped)
+ *   from: const match =           first line containing this (deleted lines are skipped);
+ *                                 without it, the top of the file's diff
  *   to: return site.handle(       ... through the next line containing this; or
  *   until: export                 ... up to the line before; neither: to the end of the hunk
  *   ```
@@ -122,16 +123,22 @@ function resolve(files: Map<string, Row[]>, sel: Selector): { file: string; a: n
   const rows = files.get(file)
   if (!file) return { file, error: 'missing "file:"' }
   if (!rows) return { file, error: `${file} is not in this CR's diff` }
-  if (!sel.from) return { file, rows, a: 0, b: rows.length - 1 }
-  let a = findRow(rows, 0, sel.from)
-  if (a < 0) return { file, error: `${file}: no line containing ${JSON.stringify(sel.from)}` }
+  if (!sel.from && !sel.to && !sel.until) return { file, rows, a: 0, b: rows.length - 1 }
+  // Without "from", the range starts at the file's first line.
+  let a = Math.max(0, rows.findIndex((r) => r.t !== 'hunk'))
+  if (sel.from) {
+    a = findRow(rows, 0, sel.from)
+    if (a < 0) return { file, error: `${file}: no line containing ${JSON.stringify(sel.from)}` }
+  }
+  const after = sel.from ? ' after "from"' : ''
   let b: number
   if (sel.to) {
     b = findRow(rows, a, sel.to)
-    if (b < 0) return { file, error: `${file}: no line containing ${JSON.stringify(sel.to)} after "from"` }
+    if (b < 0) return { file, error: `${file}: no line containing ${JSON.stringify(sel.to)}${after}` }
   } else if (sel.until) {
-    const u = findRow(rows, a + 1, sel.until)
-    if (u < 0) return { file, error: `${file}: no line containing ${JSON.stringify(sel.until)} after "from"` }
+    const u = findRow(rows, sel.from ? a + 1 : 0, sel.until)
+    if (u < 0) return { file, error: `${file}: no line containing ${JSON.stringify(sel.until)}${after}` }
+    if (u <= a) return { file, error: `${file}: nothing before the line containing ${JSON.stringify(sel.until)}` }
     b = u - 1
     while (b > a && rows[b].t === 'hunk') b--
   } else {
