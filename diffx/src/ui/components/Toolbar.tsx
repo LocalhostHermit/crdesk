@@ -3,6 +3,7 @@ import { ArrowLeft, ChevronDown, GitBranch } from 'lucide-react'
 import type { View } from '../hooks/useViews'
 import type { Decision, Review } from '../hooks/useReview'
 import { ReviewControls } from './ReviewControls'
+import { ThemeToggle } from './ThemeToggle'
 
 interface ToolbarProps {
   repoName: string
@@ -87,6 +88,7 @@ export function Toolbar({
           {copyState === 'copied' ? 'Copied!' : copyState === 'failed' ? 'Copy failed' : `Copy comments (${commentCount})`}
         </button>
         {review && <ReviewControls review={review} onDecide={onDecide} />}
+        <ThemeToggle />
       </div>
     </div>
   )

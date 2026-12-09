@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { ReviewState } from '../ui/hooks/useReview'
 import { type Cr, crKey, useCrs, useOpenThreadCounts } from './api'
+import { ThemeToggle } from '../ui/components/ThemeToggle'
 
 const LABEL: Record<ReviewState, string> = {
   pending: 'Not reviewed',
@@ -51,6 +52,7 @@ export function Home() {
     <div className="home">
       <header className="home-header">
         <h1>Code reviews</h1>
+        <ThemeToggle />
       </header>
       <main className="home-main">
         <div className="home-filters">

@@ -4,6 +4,7 @@ import type { DiffLineAnnotation, FileDiffMetadata, AnnotationSide } from '@pier
 import type { ReviewComment } from '../../types'
 import { CommentForm } from './CommentForm'
 import { CommentBubble } from './CommentBubble'
+import { useTheme } from '../theme'
 
 interface PendingComment {
   side: AnnotationSide
@@ -45,6 +46,7 @@ export const FileDiffCard = memo(function FileDiffCard({
   onReopenComment,
   readOnly = false,
 }: FileDiffCardProps) {
+  const theme = useTheme()
   const [pending, setPending] = useState<PendingComment | null>(null)
 
   const getLineContent = (side: AnnotationSide, lineNumber: number): string => {
@@ -105,7 +107,7 @@ export const FileDiffCard = memo(function FileDiffCard({
               expansionLineCount: 20,
               enableGutterUtility: !readOnly,
               theme: { dark: 'github-dark', light: 'github-light' },
-              themeType: 'system',
+              themeType: theme,
               overflow: softWrap ? 'wrap' : 'scroll',
               unsafeCSS: `:host { --diffs-tab-size: ${tabSize}; }`,
             }}
