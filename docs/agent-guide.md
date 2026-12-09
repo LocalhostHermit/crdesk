@@ -55,17 +55,19 @@ shows the same links at any time (exit 3 if the hub isn't running).
 
 ## 2. Create a CR
 
-Commit the change on a branch first. `base` is what it builds on (`main`, or the previous CR's
-branch when CRs are stacked); `head` is the branch or commit with the change.
+Commit the change first, on any branch. A CR is a commit range: `base` is what it builds on and
+`head` is the commit with the change. Both can be branch names, tags or commit ids. For stacked
+CRs, either give each CR its own branch, or put them on one branch as consecutive commits: CR-1 is
+`main..c1`, CR-2 is `c1..c2`, and so on.
 
 ```bash
 curl -s -X POST $BASE/api/crs -H 'content-type: application/json' \
   -d @- <<'EOF'
-{"id": "012", "title": "Short title", "description": "<markdown>", "guide": "<markdown>", "base": "main", "head": "cr-012-slug"}
+{"id": "012", "title": "Short title", "description": "<markdown>", "guide": "<markdown>", "base": "main", "head": "a1b2c3d"}
 EOF
 ```
 
-Add `"id": "012"` to give the CR the same number as its branch (`cr-012-...`); without it the
+Add `"id": "012"` to choose the CR's number (e.g. to match a branch name); without it the
 hub takes the next free number. A taken id is refused (409).
 
 Build the JSON with a tool that escapes it (e.g. `python3 -c 'import json; ...'`) when the
@@ -220,12 +222,13 @@ foreground.
 
 ## 5. Send it back for review
 
-**If you changed code**, commit the fixes on the same branch, then add a revision, with the
+**If you changed code**, commit the fixes, then add a revision with the new `head` (and `base`, if
+it moved), with the
 updated walkthrough in `"guide"` (check it as in step 2):
 
 ```bash
 curl -s -X POST $BASE/api/crs/<id>/revisions -H 'content-type: application/json' \
-  -d '{"head": "cr-branch", "note": "Round 1: renamed x, answered 2 questions", "guide": "<markdown>"}'
+  -d '{"head": "e4f5a6b", "note": "Round 1: renamed x, answered 2 questions", "guide": "<markdown>"}'
 ```
 
 The owner sees each note in the description's revisions table and can view "changes since

@@ -7,8 +7,11 @@ Local code review on top of diffx: a home page listing every change request (CR)
 page per CR with its diff, description, comments and Approve / Request changes. No GitHub PRs.
 
 ## Review workflow (required)
-- Every change is a small local branch `cr-NNN-slug`, based on `main` or on the previous open CR.
-  Never commit on `main`. Don't push review branches.
+- Work on a local branch with any name; never commit on `main`, and don't push review branches.
+- Every change is a small CR: a commit range (base, head). Stacked CRs can be consecutive
+  commits on one branch: CR-1 is `main..c1`, CR-2 is `c1..c2`, and so on. A fix to an earlier CR
+  means rewriting that branch (fix the commit, rebase the rest) and adding a revision to each CR
+  whose commits changed.
 - The owner reviews and approves each CR. Never mark a comment resolved; the owner does that.
 - Push to `main` only when the owner says "push", and only CRs that are approved (not stale), in order.
 - **Never open GitHub pull requests, not even drafts.**
