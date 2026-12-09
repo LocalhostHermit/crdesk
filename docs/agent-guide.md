@@ -104,48 +104,28 @@ curl -s -X POST http://127.0.0.1:39700/cr/<id>/api/comments/<comment id>/replies
 Never change a comment's `status` (no `PUT` with `status`): the owner resolves and reopens
 threads with the page's buttons.
 
-## 4. Wait for the owner
+## 4. Wait for the owner's decision
 
-After handing over a CR (or a revision), wait for the owner to act instead of asking them to
-tell you:
+After handing over a CR (or a revision), wait for the owner instead of asking them to tell you:
 
 ```bash
-node "$HUB/bin/wait.js" --after <cursor>
+node "$HUB/bin/wait.js" --cr <id>
 ```
 
-It waits until the owner does something on the hub (comments, replies, resolves or reopens a
-thread, approves or requests changes), prints one line per event and a last line `cursor N`,
-then exits. Always pass the cursor from the previous run as `--after`, so nothing that happened
-in between is missed. The first time, run it without `--after`: it starts from now.
+It holds one connection to the hub and exits the moment the owner clicks **Approve** or
+**Request changes** on that CR, printing e.g. `CR-017 changes requested (revision 2)`. If the CR
+already has a decision on its latest revision, it exits at once. Without `--cr` it waits for a
+decision on any CR.
 
-| Exit | Meaning |
-|---|---|
-| 0 | events printed; act on them, then wait again with the new cursor |
-| 2 | `--timeout` reached, nothing happened (`nothing yet`); wait again with the printed cursor |
-| 1 | error (e.g. the hub isn't running) |
+| Exit | Meaning | Do |
+|---|---|---|
+| 10 | approved | nothing; push only when the owner says "push" |
+| 11 | changes requested | step 3: read the CR's open threads and fix, then step 5 |
+| 1 | error (hub not running, connection lost) | check the hub, run it again |
 
-How to run it depends on what your agent can do:
-- **Can run a command in the background and be told when it exits** (e.g. Claude Code's
-  `run_in_background`): run it in the background without `--timeout`, and carry on or end your
-  turn. When it exits, act on what it printed.
-- **Can only run commands in the foreground:** run it with `--timeout 600` (or whatever your
-  tool's limit allows) and run it again on exit 2.
-
-Other options: `--cr NNN` (one CR only), `--json` (`{ cursor, events }`), `--all` (include your
-own events), `--hub URL` (default `http://127.0.0.1:39700`).
-
-What to do with each event:
-
-| Event line | Do |
-|---|---|
-| `owner commented ...`, `owner replied ...` | step 3: handle that thread |
-| `owner requested changes` | step 3: read the CR's open threads, fix, then step 5 |
-| `owner approved` | nothing to do; push only when the owner says "push" |
-| `owner reopened ...` | the thread is open again: read it (step 3) |
-| `owner resolved ...`, `owner cleared the decision` | nothing to do |
-
-The same events are available over HTTP: `GET /api/events?after=N&wait=S` (S up to 60 seconds;
-optional `cr=NNN`, `by=user|agent`) returns `{ cursor, events }`.
+Run it so that you notice when it exits: if your agent can run a command in the background and
+be told when it ends (e.g. Claude Code's `run_in_background`), do that; otherwise run it in the
+foreground.
 
 ## 5. Add a revision after fixing
 
@@ -191,15 +171,9 @@ git log <range> --format='%ae %ce' | grep -v users.noreply.github.com   # must p
 | `GET /api/crs/<id>` | one CR: title, status, revisions (base, head, note, file and line counts) |
 | `GET /api/crs/<id>/description` | the description |
 | `GET /api/crs/<id>/revisions/<n>/patch` | the saved diff of revision n |
-| `GET /api/events?after=<cursor>` | what happened since the cursor (see step 4) |
+| `GET /api/decisions?cr=<id>` | a stream that sends each approve / request changes as it happens (what `wait.js` uses) |
 
 ## Stopping
 
-Stop the hub process (and any running `wait.js`), then `tailscale serve --http=39700 off`.
+Stop the hub process (a running `wait.js` then exits with 1), then `tailscale serve --http=39700 off`.
 
-## For the owner: a command on every event
-
-When no agent session is open, the hub itself can run a command for each event the owner causes:
-`node "$HUB/bin/serve.js" --repo <repo> --on-event "<command>"`. The command gets the event as
-JSON on stdin, one at a time (e.g. to start an agent headless, or send a phone notification).
-The agent's own events never run it.
