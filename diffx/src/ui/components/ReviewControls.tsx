@@ -11,8 +11,9 @@ export function ReviewControls({ review, onDecide }: ReviewControlsProps) {
   const { state, decision, latest } = review
   const text = state === 'stale'
     ? `Approved rev ${decision!.revision}, now rev ${latest}`
-    : `${LABEL[state]} · rev ${decision?.revision ?? latest}`
-  const title = decision ? `${decision.head.slice(0, 7)} · ${new Date(decision.at).toLocaleString()}` : undefined
+    : `${LABEL[state]} · rev ${latest}`
+  const decided = state === 'approved' || state === 'changes' || state === 'stale'
+  const title = decided && decision ? `${decision.head.slice(0, 7)} · ${new Date(decision.at).toLocaleString()}` : undefined
 
   return (
     <div className="review-controls">
@@ -25,7 +26,7 @@ export function ReviewControls({ review, onDecide }: ReviewControlsProps) {
           {state !== 'changes' && (
             <button className="btn btn-sm review-changes" onClick={() => onDecide('changes')}>Request changes</button>
           )}
-          {decision && (
+          {decided && (
             <button className="btn btn-sm" onClick={() => onDecide('clear')}>Undo</button>
           )}
         </>
