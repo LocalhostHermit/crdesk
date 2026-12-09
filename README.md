@@ -2,13 +2,30 @@
 
 Review code changes on your own machine instead of in GitHub pull requests.
 
-Work is split into change requests (CRs), one local branch each: a single CR, or a stack of
-small CRs. One review page shows a tab per CR with:
-- a **Guide** view: a written walkthrough with the diff inline, checked to cover every changed line;
-- a **Diff** view: [diffx](https://github.com/wong2/diffx), where you leave inline comments;
-- **Approve / Request changes** buttons. An approval pins the commit; new commits make it stale.
+A coding agent puts its work up as change requests (CRs): a pair of commits (base and head) with
+a description and a walkthrough. One CR, or a stack of small ones. You review them in your
+browser, comment, and approve or request changes; the agent picks up your decision, fixes, and
+sends a new revision. Only approved CRs go to `main`, so GitHub only ever sees finished commits.
 
-Only approved CRs go to `main`. GitHub only ever sees finished commits.
+## What you get
+- **One hub for all your repos**, on one port: a home page listing every CR with its state
+  (not reviewed, changes requested, approved, changed since approval), filterable.
+- **A page per CR** with:
+  - a **Guide** view: the agent's walkthrough of the change in story order, with code from any
+    file inline, highlighted, and commentable. Small changes are listed under "Other changes"; a
+    check makes sure no changed line is left out ("Not covered");
+  - a **Diff** view: [diffx](https://github.com/wong2/diffx), where you comment on any line;
+  - comment threads: reply to the agent, resolve and reopen;
+  - the CR's **description** next to it;
+  - **revisions**: each round of fixes is a new revision; view "changes since revision N" or an
+    older revision;
+  - **Approve / Request changes**, pinned to the revision you saw.
+- **The agent waits for you**: `wait` exits the moment you click Approve or Request changes, so
+  the agent picks up your decision without you telling it. Works with any coding agent.
+- **Light / dark / system** theme, and a layout for **phones**.
+- **Your other devices** through `tailscale serve` (tailnet only). The hub itself only listens on
+  `127.0.0.1`.
+- **Your data stays local**: each repo's review data lives in a git-ignored folder inside it.
 
 ## Requirements
 Node 22+, git.
