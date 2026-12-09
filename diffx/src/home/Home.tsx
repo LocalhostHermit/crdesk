@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { ReviewState } from '../ui/hooks/useReview'
-import { type Cr, useCrs, useOpenThreads, useRepo } from './api'
+import { type Cr, useCrs, useOpenThreadCounts, useRepo } from './api'
 
 const LABEL: Record<ReviewState, string> = {
   pending: 'Not reviewed',
@@ -36,7 +36,7 @@ function initialFilter(): FilterKey {
 export function Home() {
   const repo = useRepo()
   const { data: crs = [], isLoading } = useCrs()
-  const threads = useOpenThreads(crs.map((cr) => cr.id))
+  const openThreads = useOpenThreadCounts(crs.map((cr) => cr.id))
   const [filter, setFilter] = useState<FilterKey>(initialFilter)
 
   const choose = (key: FilterKey) => {
@@ -87,7 +87,7 @@ export function Home() {
                 </td>
               </tr>
             ) : (
-              shown.map((cr) => <Row key={cr.id} cr={cr} repo={repo} threads={threads.get(cr.id)} />)
+              shown.map((cr) => <Row key={cr.id} cr={cr} repo={repo} openThreads={openThreads.get(cr.id)} />)
             )}
           </tbody>
         </table>
@@ -96,7 +96,7 @@ export function Home() {
   )
 }
 
-function Row({ cr, repo, threads }: { cr: Cr; repo: string; threads?: number }) {
+function Row({ cr, repo, openThreads }: { cr: Cr; repo: string; openThreads?: number }) {
   const rev = cr.revisions[cr.revisions.length - 1]
   const href = `/cr/${cr.id}/`
   return (
@@ -120,7 +120,7 @@ function Row({ cr, repo, threads }: { cr: Cr; repo: string; threads?: number }) 
         {rev.files} file{rev.files === 1 ? '' : 's'} <span className="home-add">+{rev.additions}</span>{' '}
         <span className="home-del">-{rev.deletions}</span>
       </td>
-      <td className="home-num">{threads ?? ''}</td>
+      <td className="home-num">{openThreads ?? ''}</td>
       <td className="home-num" title={new Date(rev.createdAt).toLocaleString()}>
         {ago(rev.createdAt)}
       </td>

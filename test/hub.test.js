@@ -251,6 +251,13 @@ test('home page, and decisions on the CR page: pinned to the revision, same-orig
   assert.equal((await decide({ decision: 'approved', revision: 1 })).status, 409);
   assert.equal((await decide({ decision: 'changes', revision: 2 }, undefined, 'since/1/')).status, 200);
   assert.equal(await state(), 'changes');
+
+  git('switch', '-q', 'feature');
+  commit('a.txt', 'one\ntwo\nthree\nfour\n', 'second fix');
+  git('switch', '-q', 'main');
+  await call(hub, 'POST', '/api/crs/001/revisions', { head: 'feature' });
+  assert.equal(await state(), 'pending');
+  assert.equal((await decide({ decision: 'changes', revision: 3 })).status, 200);
   assert.equal((await decide({ decision: 'clear' })).status, 200);
   assert.equal(await state(), 'pending');
   assert.equal((await call(hub, 'POST', '/api/crs/001/decision', {})).status, 404);

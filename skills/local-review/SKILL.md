@@ -131,7 +131,7 @@ approves or requests changes on each CR's page. Each CR has a `review` state, pi
 | `pending` | not decided yet |
 | `approved` | approved at the latest revision |
 | `stale` | approved an older revision; the latest needs approval again |
-| `changes` | the owner requested changes |
+| `changes` | the owner requested changes on the latest revision; adding a revision makes it `pending` again |
 
 Never make or change a decision yourself (`POST /cr/<id>/api/review` is the owner's).
 Push only when the owner says "push", only CRs whose `review` is `approved`, in stack order.

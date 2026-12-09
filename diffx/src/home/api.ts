@@ -34,8 +34,8 @@ export function useCrs() {
   return useQuery({ queryKey: ['crs'], queryFn: () => getJson<Cr[]>('/api/crs'), refetchInterval: REFRESH })
 }
 
-/** Open (not resolved) threads per CR id. */
-export function useOpenThreads(ids: string[]): Map<string, number> {
+/** Number of open (not resolved) threads per CR id. */
+export function useOpenThreadCounts(ids: string[]): Map<string, number> {
   const results = useQueries({
     queries: ids.map((id) => ({
       queryKey: ['comments', id],
