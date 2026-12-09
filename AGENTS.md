@@ -1,0 +1,40 @@
+> **Here to use this hub to review work in another repo or project?** Follow
+> [docs/agent-guide.md](docs/agent-guide.md). The rest of this file is for working *on* the hub.
+
+# Developing the local review hub (name TBD)
+
+Local code review on top of diffx: a home page listing every change request (CR) of a repo, one
+page per CR with its diff, description, comments and Approve / Request changes. No GitHub PRs.
+
+## Review workflow (required)
+- Every change is a small local branch `cr-NNN-slug`, based on `main` or on the previous open CR.
+  Never commit on `main`. Don't push review branches.
+- The owner reviews and approves each CR. Never mark a comment resolved; the owner does that.
+- Push to `main` only when the owner says "push", and only CRs that are approved (not stale), in order.
+- **Never open GitHub pull requests, not even drafts.**
+- Before any push: `git log <range> --format='%ae %ce' | grep -v users.noreply.github.com` must print nothing.
+
+## diffx fork (`diffx/`)
+- `diffx/` is our fork of wong2/diffx (MIT), imported with `git subtree --squash`. Keep its
+  `LICENSE` and copyright notice.
+- We don't send changes upstream. Keep fork changes small and don't reformat or restructure
+  upstream code, so `git subtree pull` merges stay easy. A CR may change the fork and our code together.
+- Take upstream updates as their own CR: `git subtree pull --prefix=diffx diffx-upstream main --squash`.
+  `diffx-upstream` is fetch-only; never push to it, never open PRs there.
+- Build it with `npm run build:diffx` (pnpm through npx, `--frozen-lockfile`). Its dependencies
+  are pinned by `diffx/pnpm-lock.yaml`; don't add or bump any without asking.
+- Our code outside `diffx/`: Node built-ins only, plus the fork.
+
+## Rules for the code
+- Servers bind to `127.0.0.1` only. Remote access is `tailscale serve --http` (tailnet only),
+  never `tailscale funnel`, never `0.0.0.0`.
+- Must work for any git repo and for a single CR, not only for stacks.
+- The project name is undecided: it appears only in `lib/name.js`, `package.json`, `.gitignore`
+  and the data folder name in `docs/agent-guide.md`.
+- Code comments describe what the code does now, not future plans.
+
+## Agent guide (`docs/agent-guide.md`)
+- It tells any coding agent how to use the hub: start it, create CRs, read comments, reply, wait
+  for the owner, add revisions. `skills/local-review/SKILL.md` only points Claude Code to it.
+- Any CR that changes how an agent uses the hub (API, commands, URLs, rules) updates the guide in
+  the same CR. The guide describes only what works at that commit.

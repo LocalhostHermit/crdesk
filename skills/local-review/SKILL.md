@@ -1,155 +1,20 @@
 ---
 name: local-review
-description: "Local code review without GitHub PRs: start the hub for a repo, create a change request (CR) from commits, read the owner's comments, reply, and add revisions. Use when the user asks to put changes up for review, to start a review, to check or answer review comments, or invokes /local-review."
+description: "Local code review without GitHub PRs: start the hub for a repo, create a change request (CR) from commits, read the owner's comments, reply, add revisions, and wait for the owner's next action. Use when the user asks to put changes up for review, to start a review, to check or answer review comments, or invokes /local-review."
 user_invocable: true
 ---
 
 # Local review
 
-The owner reviews changes locally, one change request (CR) at a time. A CR is a pair of
-commits (base, head) that the hub saves with a description. The owner comments in the browser;
-you reply and fix. Rules that always hold:
-
-- **Never** open GitHub pull requests, not even drafts.
-- **Never** mark a comment resolved. Only the owner resolves.
-- **Never** push to `main` unless the owner says "push", and only CRs they approved.
-- Servers listen on `127.0.0.1` only. Remote access is `tailscale serve --http` (tailnet only),
-  never `tailscale funnel`, never `0.0.0.0`.
-
-## Where the hub is
-
-This skill's folder lives inside the hub's repo. Find the hub's code from the skill's base
-directory (it is usually a symlink, so resolve it):
+The instructions live in one agent-neutral guide in the hub's repo. This skill's folder is
+inside that repo; find it from the skill's base directory (usually a symlink, so resolve it):
 
 ```bash
 HUB=$(realpath "<this skill's base directory>/../..")
 ```
 
-The first time only, build the diffx fork: `npm --prefix "$HUB" run build:diffx`.
+Read `$HUB/docs/agent-guide.md` and follow it.
 
-## 1. Start the hub for the repo under review
-
-One hub per repo. Run it in the background (Bash `run_in_background: true`):
-
-```bash
-node "$HUB/bin/serve.js" --repo <repo> --port 39700
-```
-
-It prints `<name> for <repo> at http://127.0.0.1:39700/`. If the port is taken it exits with
-an error; it never picks another port. If a hub for this repo is already running, reuse it.
-
-The hub keeps its data (CRs, patches, comments) in `.review-hub/` inside the repo. Make git
-ignore it locally, so it is never committed (this writes to `.git/`, not to `.gitignore`):
-
-```bash
-EXCLUDE=$(git -C <repo> rev-parse --git-path info/exclude)
-grep -qxF '.review-hub/' "$EXCLUDE" 2>/dev/null || echo '.review-hub/' >> "$EXCLUDE"
-```
-
-For the owner's other devices, expose it to the tailnet:
-
-```bash
-tailscale serve --bg --http=39700 http://127.0.0.1:39700
-```
-
-## 2. Create a CR
-
-Commit the change on a branch first. `base` is what it builds on (`main`, or the previous CR's
-branch when CRs are stacked); `head` is the branch or commit with the change.
-
-```bash
-curl -s -X POST http://127.0.0.1:39700/api/crs -H 'content-type: application/json' \
-  -d @- <<'EOF'
-{"id": "012", "title": "Short title", "description": "<markdown>", "base": "main", "head": "cr-012-slug"}
-EOF
-```
-
-Add `"id": "012"` to give the CR the same number as its branch (`cr-012-...`); without it the
-hub takes the next free number. A taken id is refused (409).
-
-Build the JSON with a tool that escapes it (e.g. `python3 -c 'import json; ...'`) when the
-description has quotes or newlines. The response has the CR's `id` (`001`, `002`, ...).
-Errors come back as `{"error": "..."}`: base and head must be commits, base must be an ancestor
-of head, and the diff must not be empty.
-
-The description is what the owner reads first. Include: summary, files changed, behaviour,
-testing done, what is **not** verified, and **Outside the diff** (anything you changed that the
-diff can't show: git config, files in ignored folders, installed tools).
-
-Then give the owner the link: `http://<tailnet hostname>:39700/cr/<id>/` (find the hostname with
-`tailscale status --self --json`, field `DNSName`, without the trailing dot).
-
-## 3. Read the owner's comments
-
-```bash
-curl -s http://127.0.0.1:39700/cr/<id>/api/comments
-```
-
-Each comment has `id`, `filePath`, `side` (`additions` | `deletions`), `lineNumber`,
-`lineContent`, `body`, `status`, `replies`. Each reply has `body`, `createdAt` and `author`
-(`user` or `agent`; a reply without `author` is the agent's). Comments are saved on disk by the
-hub; they survive restarts.
-
-A comment is a thread: the owner can reply to your replies. Handle a comment when its `status`
-is `open` **and the owner wrote last**: it has no replies, or its last reply's `author` is `user`.
-Read the whole thread before answering.
-
-- **Change request:** make the change, then reply with what you did (and the commit).
-- **Question:** answer in a reply. Don't change code.
-- **Unclear:** reply asking. Don't guess.
-
-```bash
-curl -s -X POST http://127.0.0.1:39700/cr/<id>/api/comments/<comment id>/replies \
-  -H 'content-type: application/json' -d '{"author": "agent", "body": "Done in abc1234: renamed x to parsedToken."}'
-```
-
-Never change a comment's `status` (no `PUT` with `status`): the owner resolves and reopens
-threads with the page's buttons.
-
-## 4. Add a revision after fixing
-
-Commit the fixes on the same branch, then:
-
-```bash
-curl -s -X POST http://127.0.0.1:39700/api/crs/<id>/revisions -H 'content-type: application/json' \
-  -d '{"head": "cr-branch", "note": "Round 1: renamed x, answered 2 questions"}'
-```
-
-The owner sees each note in the description's revisions table and can view "changes since
-revision N", so say what changed in this revision.
-
-Pass `"base"` too if the base moved (an earlier CR in the stack changed). Optional
-`"description"` replaces the description. The page shows the new revision on reload; comments stay.
-
-## 5. Approval and push
-
-The home page (`http://<tailnet hostname>:39700/`) lists every CR with its state; the owner
-approves or requests changes on each CR's page. Each CR has a `review` state, pinned to a revision:
-
-| `review` | Meaning |
-|---|---|
-| `pending` | not decided yet |
-| `approved` | approved at the latest revision |
-| `stale` | approved an older revision; the latest needs approval again |
-| `changes` | the owner requested changes on the latest revision; adding a revision makes it `pending` again |
-
-Never make or change a decision yourself (`POST /cr/<id>/api/review` is the owner's).
-Push only when the owner says "push", only CRs whose `review` is `approved`, in stack order.
-Before pushing, check no commit carries a personal email:
-
-```bash
-git log <range> --format='%ae %ce' | grep -v users.noreply.github.com   # must print nothing
-```
-
-## Other API calls
-
-| Call | Returns |
-|---|---|
-| `GET /api/crs` | all CRs, each with its `review` state |
-| `GET /api/crs/<id>` | one CR: title, status, revisions (base, head, note, file and line counts) |
-| `GET /api/crs/<id>/description` | the description |
-| `GET /api/crs/<id>/revisions/<n>/patch` | the saved diff of revision n |
-
-## Stopping
-
-Stop the hub process, then `tailscale serve --http=39700 off`.
+In Claude Code: start the hub with `run_in_background: true`, and after handing over a CR or a
+revision run `node "$HUB/bin/wait.js" --after <cursor>` with `run_in_background: true` too, so
+you are woken when the owner acts.

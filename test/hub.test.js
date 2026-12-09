@@ -1,6 +1,6 @@
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -261,4 +261,97 @@ test('home page, and decisions on the CR page: pinned to the revision, same-orig
   assert.equal((await decide({ decision: 'clear' })).status, 200);
   assert.equal(await state(), 'pending');
   assert.equal((await call(hub, 'POST', '/api/crs/001/decision', {})).status, 404);
+});
+
+test('events: cursor, filters, waiting, and what each action records', { skip }, async () => {
+  const seen = [];
+  const hub = await createHub({ repo, onEvent: (e) => seen.push(e.type) });
+  const events = async (query) => (await call(hub, 'GET', `/api/events?${query}`)).json();
+
+  assert.deepEqual(await events(''), { cursor: 0, events: [] });
+  await call(hub, 'POST', '/api/crs', { title: 'T', description: 'D', base: 'main', head: 'feature' });
+  const { cursor: start } = await events('');
+  assert.equal(start, 1);
+
+  const added = await (await call(hub, 'POST', '/cr/001/api/comments', comment)).json();
+  await call(hub, 'POST', `/cr/001/api/comments/${added.id}/replies`, { body: 'because', author: 'agent' });
+  await call(hub, 'POST', `/cr/001/api/comments/${added.id}/replies`, { body: 'ok', author: 'user' });
+  await call(hub, 'PUT', `/cr/001/api/comments/${added.id}`, { status: 'resolved' });
+  const decide = (body) => hub(new Request('http://127.0.0.1/cr/001/api/review', {
+    method: 'POST', headers: { 'content-type': 'application/json', origin: 'http://127.0.0.1', host: '127.0.0.1' },
+    body: JSON.stringify(body),
+  }));
+  await decide({ decision: 'approved', revision: 1 });
+
+  const all = await events('after=0');
+  assert.deepEqual(all.events.map((e) => [e.seq, e.type, e.by, e.cr]), [
+    [1, 'cr.created', 'agent', '001'],
+    [2, 'comment.added', 'user', '001'],
+    [3, 'comment.replied', 'agent', '001'],
+    [4, 'comment.replied', 'user', '001'],
+    [5, 'comment.resolved', 'user', '001'],
+    [6, 'decision', 'user', '001'],
+  ]);
+  assert.equal(all.cursor, 6);
+  assert.deepEqual(seen, all.events.map((e) => e.type));
+  assert.equal(all.events[1].body, 'why?');
+  assert.equal(all.events[5].decision, 'approved');
+
+  const mine = await events(`after=${start}&by=user`);
+  assert.deepEqual(mine.events.map((e) => e.seq), [2, 4, 5, 6]);
+  assert.equal(mine.cursor, 6);
+  assert.deepEqual((await events('after=0&cr=002')).events, []);
+
+  // Waiting: nothing new returns after the wait, with the same cursor ...
+  const t0 = Date.now();
+  assert.deepEqual(await events('after=6&wait=1'), { cursor: 6, events: [] });
+  assert.ok(Date.now() - t0 >= 900);
+  // ... and an event during the wait returns at once. The agent's own events don't wake by=user.
+  const waiting = events('after=6&wait=30&by=user');
+  await call(hub, 'POST', `/cr/001/api/comments/${added.id}/replies`, { body: 'noted', author: 'agent' });
+  await call(hub, 'PUT', `/cr/001/api/comments/${added.id}`, { status: 'open' });
+  const woke = await waiting;
+  assert.deepEqual(woke.events.map((e) => e.type), ['comment.reopened']);
+  assert.equal(woke.cursor, 8);
+
+  for (const q of ['after=-1', 'after=x', 'after=0&wait=61', 'after=0&by=bot', 'after=0&cr=1']) {
+    assert.equal((await call(hub, 'GET', `/api/events?${q}`)).status, 400, q);
+  }
+
+  // The log survives a new hub.
+  const again = await createHub({ repo });
+  assert.equal((await (await call(again, 'GET', '/api/events')).json()).cursor, 8);
+});
+
+test('bin/wait.js prints the owner\'s events and the next cursor', { skip }, async () => {
+  const hub = await hubWithCr();
+  const server = await listen(hub, { port: 0 });
+  const url = `http://127.0.0.1:${server.address().port}`;
+  const run = (...args) => new Promise((resolve) => {
+    const child = spawn(process.execPath, [new URL('../bin/wait.js', import.meta.url).pathname, '--hub', url, ...args]);
+    let out = '';
+    child.stdout.on('data', (d) => { out += d; });
+    child.stderr.on('data', (d) => { out += d; });
+    child.on('close', (code) => resolve({ code, out }));
+  });
+  try {
+    const timedOut = await run('--timeout', '1');
+    assert.equal(timedOut.code, 2);
+    assert.match(timedOut.out, /nothing yet\ncursor 1\n$/);
+
+    const waiting = run('--after', '1');
+    await new Promise((r) => setTimeout(r, 300));
+    await call(hub, 'POST', '/cr/001/api/comments', comment);
+    const got = await waiting;
+    assert.equal(got.code, 0);
+    assert.match(got.out, /^CR-001: owner commented on a\.txt:2 \[thread [\w-]+\]: why\?\ncursor 2\n$/);
+
+    const json = await run('--after', '0', '--all', '--json');
+    assert.deepEqual(JSON.parse(json.out).events.map((e) => e.type), ['cr.created', 'comment.added']);
+
+    const bad = await run('--hub', 'http://127.0.0.1:1', '--timeout', '1');
+    assert.equal(bad.code, 1);
+  } finally {
+    server.close();
+  }
 });
