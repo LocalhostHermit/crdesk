@@ -265,47 +265,58 @@ test('home page, and decisions on the CR page: pinned to the revision, same-orig
 
 test('bin/wait.js exits as soon as the owner decides: 10 approved, 11 changes requested', { skip }, async () => {
   const hub = await hubWithCr();
+  git('switch', '-q', '-c', 'second');
+  commit('b.txt', 'b\n', 'second change');
+  git('switch', '-q', 'main');
+  assert.equal((await call(hub, 'POST', '/api/crs', { title: 'T2', description: 'D', base: 'main', head: 'second' })).status, 201);
   const server = await listen(hub, { port: 0 });
-  const url = `http://127.0.0.1:${server.address().port}`;
+  const port = String(server.address().port);
   const run = (...args) => {
-    const child = spawn(process.execPath, [new URL('../bin/wait.js', import.meta.url).pathname, '--hub', url, ...args]);
+    const child = spawn(process.execPath, [new URL('../bin/wait.js', import.meta.url).pathname, '--port', port, ...args]);
     let out = '';
     child.stdout.on('data', (d) => { out += d; });
     child.stderr.on('data', (d) => { out += d; });
     return new Promise((resolve) => child.on('close', (code) => resolve({ code, out })));
   };
-  const decide = (decision) => hub(new Request('http://127.0.0.1/cr/001/api/review', {
+  const decide = (decision, id = '001') => hub(new Request(`http://127.0.0.1/cr/${id}/api/review`, {
     method: 'POST', headers: { 'content-type': 'application/json', origin: 'http://127.0.0.1', host: '127.0.0.1' },
     body: JSON.stringify({ decision, revision: 1 }),
   }));
   const settle = () => new Promise((r) => setTimeout(r, 300));
   try {
-    const waiting = run();
-    const waitingOther = run('--cr', '002');
+    // Two agents, two CRs: each hears only its own.
+    const first = run('--cr', '001');
+    const second = run('--cr', '002');
     await settle();
     const t0 = Date.now();
-    await decide('approved');
-    const approved = await waiting;
-    assert.equal(approved.code, 10);
-    assert.equal(approved.out, 'CR-001 approved (revision 1)\n');
+    await decide('approved', '001');
+    assert.deepEqual(await first, { code: 10, out: 'CR-001 approved (revision 1)\n' });
     assert.ok(Date.now() - t0 < 1000);
-
-    const changes = run();
     await settle();
-    await decide('clear'); // not a decision to wake on
-    await decide('changes');
-    assert.deepEqual(await changes, { code: 11, out: 'CR-001 changes requested (revision 1)\n' });
+    await decide('changes', '002');
+    assert.deepEqual(await second, { code: 11, out: 'CR-002 changes requested (revision 1)\n' });
 
-    // With --cr, a decision that's already there returns at once.
+    // Undo isn't a decision to wake on; an existing decision returns at once.
+    await decide('clear', '001');
+    const waiting = run('--cr', '001');
+    await settle();
+    await decide('clear', '001');
+    await decide('changes', '001');
+    assert.deepEqual(await waiting, { code: 11, out: 'CR-001 changes requested (revision 1)\n' });
     assert.deepEqual(await run('--cr', '001'), { code: 11, out: 'CR-001 changes requested (revision 1)\n' });
 
+    assert.equal((await run()).code, 1);
     assert.equal((await run('--cr', 'x')).code, 1);
+    assert.match((await run('--cr', '009')).out, /404/);
 
-    // Other CRs' waiters keep waiting; closing the hub ends them with an error.
+    // A stopped hub ends a waiter with an error.
+    await decide('clear', '002');
+    const orphan = run('--cr', '002');
+    await settle();
     server.closeAllConnections();
     server.close();
-    assert.equal((await waitingOther).code, 1);
-    assert.equal((await run('--hub', 'http://127.0.0.1:1')).code, 1);
+    assert.equal((await orphan).code, 1);
+    assert.equal((await run('--cr', '001', '--port', '1')).code, 1);
   } finally {
     server.close();
   }

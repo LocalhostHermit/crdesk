@@ -1,18 +1,19 @@
 #!/usr/bin/env node
 /*
  * Serve one repo's hub on 127.0.0.1.
- *   node bin/serve.js [--repo DIR] [--port N]     (defaults: current directory, 39700)
+ *   node bin/serve.js [--repo DIR] [--port N]     (defaults: current directory, DEFAULT_PORT)
  */
 import { execFileSync } from 'node:child_process';
 import { parseArgs } from 'node:util';
 import { createHub } from '../lib/hub.js';
 import { listen } from '../lib/http.js';
 import { NAME } from '../lib/name.js';
+import { DEFAULT_PORT } from '../lib/config.js';
 
 const { values } = parseArgs({
   options: {
     repo: { type: 'string', default: '.' },
-    port: { type: 'string', default: '39700' },
+    port: { type: 'string', default: String(DEFAULT_PORT) },
   },
 });
 
