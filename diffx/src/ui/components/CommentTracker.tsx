@@ -5,7 +5,8 @@ import {
   Circle,
 } from 'lucide-react'
 import type { ReviewComment } from '../../types'
-import { timeAgo, truncate, fileName, getCommentStatus, type CommentStatus } from '../utils'
+import { TimeAgo } from './TimeAgo'
+import { truncate, fileName, getCommentStatus, type CommentStatus } from '../utils'
 
 interface CommentTrackerProps {
   comments: ReviewComment[]
@@ -70,7 +71,7 @@ export function CommentTracker({ comments }: CommentTrackerProps) {
                   <span className="ct-item-file" title={comment.filePath}>
                     {fileName(comment.filePath)}:{comment.lineNumber}
                   </span>
-                  <span className="ct-item-time">{timeAgo(comment.createdAt)}</span>
+                  <TimeAgo className="ct-item-time" timestamp={comment.createdAt} />
                 </div>
                 <div className="ct-item-body">{truncate(comment.body, 80)}</div>
               </a>
