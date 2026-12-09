@@ -94,7 +94,7 @@ test('a new revision changes the diff and keeps the comments', { skip }, async (
   git('switch', '-q', 'feature');
   commit('a.txt', 'one\ntwo\nthree\n', 'review fix');
   git('switch', '-q', 'main');
-  assert.equal((await call(hub, 'POST', '/cr/001/api/revisions', { head: 'feature' })).status, 201);
+  assert.equal((await call(hub, 'POST', '/api/crs/001/revisions', { head: 'feature' })).status, 201);
 
   assert.match((await (await call(hub, 'GET', '/cr/001/api/diff')).json()).patch, /\+three/);
   assert.equal((await (await call(hub, 'GET', '/cr/001/api/comments')).json()).length, 1);
@@ -181,7 +181,7 @@ test('revisions: views, changes since, read-only older revision, notes in the de
   git('switch', '-q', 'feature');
   commit('a.txt', 'one\ntwo\nthree\n', 'review fix');
   git('switch', '-q', 'main');
-  await call(hub, 'POST', '/cr/001/api/revisions', { head: 'feature', note: 'Round 1: added three' });
+  await call(hub, 'POST', '/api/crs/001/revisions', { head: 'feature', note: 'Round 1: added three' });
 
   const views = await (await call(hub, 'GET', '/cr/001/api/views')).json();
   assert.deepEqual(views.map((v) => [v.label, v.href, v.current, v.comments]), [
@@ -232,7 +232,7 @@ test('home page, and decisions on the CR page: pinned to the revision, same-orig
       method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body),
     }));
   const review = async (view = '') => (await call(hub, 'GET', `/cr/001/${view}api/review`)).json();
-  const state = async () => (await (await call(hub, 'GET', '/cr/001/api/cr')).json()).review;
+  const state = async () => (await (await call(hub, 'GET', '/api/crs/001')).json()).review;
 
   assert.deepEqual(await review(), { state: 'pending', latest: 1, decision: null, canDecide: true, home: '/' });
   assert.equal((await decide({ decision: 'approved', revision: 1 }, {})).status, 403);
@@ -244,7 +244,7 @@ test('home page, and decisions on the CR page: pinned to the revision, same-orig
   git('switch', '-q', 'feature');
   commit('a.txt', 'one\ntwo\nthree\n', 'review fix');
   git('switch', '-q', 'main');
-  await call(hub, 'POST', '/cr/001/api/revisions', { head: 'feature' });
+  await call(hub, 'POST', '/api/crs/001/revisions', { head: 'feature' });
   assert.equal(await state(), 'stale');
   assert.equal((await review('rev/1/')).canDecide, false);
   assert.equal((await decide({ decision: 'approved', revision: 2 }, undefined, 'rev/1/')).status, 403);
@@ -255,12 +255,12 @@ test('home page, and decisions on the CR page: pinned to the revision, same-orig
   git('switch', '-q', 'feature');
   commit('a.txt', 'one\ntwo\nthree\nfour\n', 'second fix');
   git('switch', '-q', 'main');
-  await call(hub, 'POST', '/cr/001/api/revisions', { head: 'feature' });
+  await call(hub, 'POST', '/api/crs/001/revisions', { head: 'feature' });
   assert.equal(await state(), 'pending');
   assert.equal((await decide({ decision: 'changes', revision: 3 })).status, 200);
   assert.equal((await decide({ decision: 'clear' })).status, 200);
   assert.equal(await state(), 'pending');
-  assert.equal((await call(hub, 'POST', '/cr/001/api/decision', {})).status, 404);
+  assert.equal((await call(hub, 'POST', '/api/crs/001/decision', {})).status, 404);
 });
 
 test('bin/wait.js exits as soon as the owner decides: 10 approved, 11 changes requested', { skip }, async () => {

@@ -3,7 +3,7 @@
  * Wait for the owner to approve or request changes on one CR, then exit with that decision.
  *   node bin/wait.js --cr NNN [--port N]      (port default: DEFAULT_PORT)
  *
- * Holds one connection to the CR's /cr/NNN/api/decisions stream (no polling) and exits as soon
+ * Holds one connection to the CR's /api/crs/NNN/decisions stream (no polling) and exits as soon
  * as a decision arrives, printing e.g. "CR-017 approved (revision 2)". If the CR already has a
  * decision on its latest revision, it exits at once. Agents waiting on different CRs each run
  * their own wait.js and only hear about their CR.
@@ -29,7 +29,7 @@ if (!/^\d{3,}$/.test(values.cr ?? '')) fail('--cr NNN is required: the CR to wai
 const port = Number(values.port);
 if (!Number.isInteger(port) || port < 1 || port > 65535) fail(`--port must be a number from 1 to 65535, got "${values.port}"`);
 const hub = `http://127.0.0.1:${port}`;
-const url = `${hub}/cr/${values.cr}/api/decisions`;
+const url = `${hub}/api/crs/${values.cr}/decisions`;
 
 let res;
 try {

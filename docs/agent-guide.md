@@ -133,7 +133,7 @@ foreground.
 Commit the fixes on the same branch, then:
 
 ```bash
-curl -s -X POST http://127.0.0.1:$PORT/cr/<id>/api/revisions -H 'content-type: application/json' \
+curl -s -X POST http://127.0.0.1:$PORT/api/crs/<id>/revisions -H 'content-type: application/json' \
   -d '{"head": "cr-branch", "note": "Round 1: renamed x, answered 2 questions"}'
 ```
 
@@ -166,15 +166,13 @@ git log <range> --format='%ae %ce' | grep -v users.noreply.github.com   # must p
 
 ## Other API calls
 
-Repo-level calls are under `/api/`; everything about one CR is under its `/cr/<id>/api/`.
-
 | Call | Returns |
 |---|---|
 | `GET /api/crs` | all CRs, each with its `review` state |
-| `GET /cr/<id>/api/cr` | one CR: title, status, review, revisions (base, head, note, file and line counts) |
-| `GET /cr/<id>/api/description` | the description, plus a revisions table |
-| `GET /cr/<id>/api/revisions/<n>/patch` | the saved diff of revision n |
-| `GET /cr/<id>/api/decisions` | a stream that sends the CR's approve / request changes as it happens (what `wait.js` uses) |
+| `GET /api/crs/<id>` | one CR: title, status, revisions (base, head, note, file and line counts) |
+| `GET /api/crs/<id>/description` | the description |
+| `GET /api/crs/<id>/revisions/<n>/patch` | the saved diff of revision n |
+| `GET /api/crs/<id>/decisions` | a stream that sends the CR's approve / request changes as it happens (what `wait.js` uses) |
 
 ## Stopping
 
