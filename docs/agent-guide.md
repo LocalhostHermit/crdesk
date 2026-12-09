@@ -121,16 +121,16 @@ its own CR, so several agents can work on different CRs of the same hub at the s
 | Exit | Meaning | Do |
 |---|---|---|
 | 10 | approved | nothing; push only when the owner says "push" |
-| 11 | changes requested | step 3: read the CR's open threads and fix, then step 5 |
+| 11 | changes requested | step 3: read the CR's open threads and answer them, then step 5 |
 | 1 | error (hub not running, connection lost) | check the hub, run it again |
 
 Run it so that you notice when it exits: if your agent can run a command in the background and
 be told when it ends (e.g. Claude Code's `run_in_background`), do that; otherwise run it in the
 foreground.
 
-## 5. Add a revision after fixing
+## 5. Send it back for review
 
-Commit the fixes on the same branch, then:
+**If you changed code**, commit the fixes on the same branch, then add a revision:
 
 ```bash
 curl -s -X POST http://127.0.0.1:$PORT/api/crs/<id>/revisions -H 'content-type: application/json' \
@@ -139,10 +139,20 @@ curl -s -X POST http://127.0.0.1:$PORT/api/crs/<id>/revisions -H 'content-type: 
 
 The owner sees each note in the description's revisions table and can view "changes since
 revision N", so say what changed in this revision.
-Then wait for the owner again (step 4).
 
 Pass `"base"` too if the base moved (an earlier CR in the stack changed). Optional
 `"description"` replaces the description. The page shows the new revision on reload; comments stay.
+
+**If you only replied** (answered questions, no code change), there is no new revision, so tell
+the hub the CR is ready for review again:
+
+```bash
+curl -s -X POST http://127.0.0.1:$PORT/api/crs/<id>/ready
+```
+
+Either way the CR goes from `changes` back to `pending`. `ready` is refused (409) until you have
+replied to a thread since the owner requested changes. It never touches an approval: if the owner
+approved in the meantime, the CR stays approved. Then wait again (step 4) straight away.
 
 ## 6. Approval and push
 
@@ -154,7 +164,7 @@ approves or requests changes on each CR's page. Each CR has a `review` state, pi
 | `pending` | not decided yet |
 | `approved` | approved at the latest revision |
 | `stale` | approved an older revision; the latest needs approval again |
-| `changes` | the owner requested changes on the latest revision; adding a revision makes it `pending` again |
+| `changes` | the owner requested changes on the latest revision; a new revision or `ready` (step 5) makes it `pending` again |
 
 Never make or change a decision yourself (`POST /cr/<id>/api/review` is the owner's).
 Push only when the owner says "push", only CRs whose `review` is `approved`, in stack order.
@@ -172,6 +182,7 @@ git log <range> --format='%ae %ce' | grep -v users.noreply.github.com   # must p
 | `GET /api/crs/<id>` | one CR: title, status, revisions (base, head, note, file and line counts) |
 | `GET /api/crs/<id>/description` | the description |
 | `GET /api/crs/<id>/revisions/<n>/patch` | the saved diff of revision n |
+| `POST /api/crs/<id>/ready` | back to review after replies only (step 5) |
 | `GET /api/crs/<id>/decisions` | a stream that sends the CR's approve / request changes as it happens (what `wait.js` uses) |
 
 ## Stopping

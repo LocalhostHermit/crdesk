@@ -263,6 +263,41 @@ test('home page, and decisions on the CR page: pinned to the revision, same-orig
   assert.equal((await call(hub, 'POST', '/api/crs/001/decision', {})).status, 404);
 });
 
+test('ready: back to review after replies only, never over an approval', { skip }, async () => {
+  const hub = await hubWithCr();
+  const ready = () => call(hub, 'POST', '/api/crs/001/ready');
+  const state = async () => (await (await call(hub, 'GET', '/api/crs/001')).json()).review;
+  const decide = (decision) => hub(new Request('http://127.0.0.1/cr/001/api/review', {
+    method: 'POST', headers: { 'content-type': 'application/json', origin: 'http://127.0.0.1', host: '127.0.0.1' },
+    body: JSON.stringify({ decision, revision: 1 }),
+  }));
+  const added = await (await call(hub, 'POST', '/cr/001/api/comments', comment)).json();
+
+  // Nothing to do while pending.
+  assert.equal((await ready()).status, 200);
+  assert.equal(await state(), 'pending');
+
+  // Changes requested: refused until the agent has replied since.
+  await call(hub, 'POST', `/cr/001/api/comments/${added.id}/replies`, { body: 'old answer', author: 'agent' });
+  await new Promise((r) => setTimeout(r, 5));
+  await decide('changes');
+  await call(hub, 'POST', `/cr/001/api/comments/${added.id}/replies`, { body: 'owner again', author: 'user' });
+  assert.equal((await ready()).status, 409);
+  assert.equal(await state(), 'changes');
+  await call(hub, 'POST', `/cr/001/api/comments/${added.id}/replies`, { body: 'answered', author: 'agent' });
+  const res = await ready();
+  assert.equal(res.status, 200);
+  assert.equal((await res.json()).review, 'pending');
+
+  // An approval made before the agent says ready stays.
+  await decide('approved');
+  assert.equal((await ready()).status, 200);
+  assert.equal(await state(), 'approved');
+
+  assert.equal((await call(hub, 'GET', '/api/crs/001/ready')).status, 405);
+  assert.equal((await call(hub, 'POST', '/api/crs/009/ready')).status, 404);
+});
+
 test('bin/wait.js exits as soon as the owner decides: 10 approved, 11 changes requested', { skip }, async () => {
   const hub = await hubWithCr();
   git('switch', '-q', '-c', 'second');
