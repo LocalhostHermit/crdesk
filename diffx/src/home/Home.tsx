@@ -107,23 +107,26 @@ function Row({ cr, openThreads }: { cr: Cr; openThreads?: number }) {
         if (!(e.target as HTMLElement).closest('a')) location.href = href
       }}
     >
-      <td>
+      <td className="home-c-cr">
         <a className="home-cr" href={href}>
           CR-{cr.id}
         </a>
       </td>
-      <td className="home-num">{cr.repo}</td>
+      <td className="home-num home-c-meta">{cr.repo}</td>
       <td className="home-title">{cr.title}</td>
-      <td>
+      <td className="home-c-status">
         <span className={`home-pill ${cr.review}`}>{LABEL[cr.review]}</span>
       </td>
-      <td className="home-num">rev {rev.n}</td>
-      <td className="home-num">
+      <td className="home-num home-c-meta">rev {rev.n}</td>
+      <td className="home-num home-c-meta">
         {rev.files} file{rev.files === 1 ? '' : 's'} <span className="home-add">+{rev.additions}</span>{' '}
         <span className="home-del">-{rev.deletions}</span>
       </td>
-      <td className="home-num">{openThreads ?? ''}</td>
-      <td className="home-num" title={new Date(rev.createdAt).toLocaleString()}>
+      <td className={`home-num home-c-meta home-c-threads${openThreads ? '' : ' home-c-none'}`}>
+        {openThreads ? <span className="home-threads-label">open threads </span> : null}
+        {openThreads ?? ''}
+      </td>
+      <td className="home-num home-c-meta" title={new Date(rev.createdAt).toLocaleString()}>
         {ago(rev.createdAt)}
       </td>
     </tr>

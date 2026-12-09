@@ -115,3 +115,80 @@
     color: var(--text-secondary);
     text-align: center;
 }
+
+.home-threads-label {
+    display: none;
+}
+
+/* Phones: each CR is a card instead of a table row */
+@media (max-width: 768px) {
+    .home-header {
+        padding: 12px 16px;
+    }
+
+    .home-main {
+        padding: 14px 12px 40px;
+    }
+
+    .home-table,
+    .home-table tbody {
+        display: block;
+        border: none;
+    }
+
+    .home-table thead {
+        display: none;
+    }
+
+    .home-table tbody tr {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px 12px;
+        margin-bottom: 10px;
+        padding: 12px 14px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+    }
+
+    .home-table td {
+        display: block;
+        padding: 0;
+        border: none;
+    }
+
+    .home-c-cr {
+        order: 1;
+    }
+
+    .home-c-status {
+        order: 2;
+        margin-left: auto;
+    }
+
+    .home-table td.home-title {
+        order: 3;
+        flex-basis: 100%;
+        width: auto;
+        font-size: 15px;
+    }
+
+    .home-c-meta {
+        order: 4;
+        font-size: 12px;
+    }
+
+    .home-c-meta:empty,
+    .home-c-none {
+        display: none;
+    }
+
+    .home-threads-label {
+        display: inline;
+    }
+
+    .home-empty {
+        border: 1px solid var(--border) !important;
+        border-radius: 8px;
+    }
+}
