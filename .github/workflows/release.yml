@@ -1,0 +1,91 @@
+# For every published release (vX.Y.Z):
+#   1. builds crdesk-X.Y.Z.tar.gz with scripts/package.sh (the repo at that tag, the built pages,
+#      and only the run-time packages) and attaches it to the release;
+#   2. points the Homebrew formula (shree-venkatesh/homebrew-tap, Formula/crdesk.rb) at that file.
+# Can also be run by hand from the Actions tab with a tag name.
+# Step 2 needs the secret HOMEBREW_TAP_TOKEN: a fine-grained token with Contents: read & write on
+# shree-venkatesh/homebrew-tap only. Without it, or before the formula exists, step 2 is skipped.
+
+name: Release file and Homebrew formula
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (e.g. v0.1.0)"
+        required: true
+
+permissions: {}
+
+concurrency:
+  group: release-${{ github.event.release.tag_name || inputs.tag }}
+  cancel-in-progress: false
+
+env:
+  TAG: ${{ github.event.release.tag_name || inputs.tag }}
+
+jobs:
+  release-file:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write   # upload the release file
+    outputs:
+      url: ${{ steps.file.outputs.url }}
+      sha: ${{ steps.file.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Build and attach crdesk-X.Y.Z.tar.gz
+        id: file
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Tag '$TAG' is not vX.Y.Z"; exit 1; }
+          version="${TAG#v}"
+          tagged="$(git show "$TAG:package.json" | node -e 'process.stdout.write(JSON.parse(require("fs").readFileSync(0, "utf8")).version)')"
+          [ "$tagged" = "$version" ] || { echo "::error::package.json at $TAG says $tagged, not $version"; exit 1; }
+          name="crdesk-$version.tar.gz"
+          scripts/package.sh "$TAG" "$version" .
+          gh release upload "$TAG" "$name" --clobber
+          sha="$(sha256sum "$name" | cut -d' ' -f1)"
+          echo "url=https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/${name}" >> "$GITHUB_OUTPUT"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+  update-formula:
+    needs: release-file
+    runs-on: ubuntu-latest
+    env:
+      URL: ${{ needs.release-file.outputs.url }}
+      SHA: ${{ needs.release-file.outputs.sha }}
+      HAS_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN != '' }}
+    steps:
+      - name: Check the token
+        run: |
+          [ "$HAS_TOKEN" = true ] || echo "::warning::No HOMEBREW_TAP_TOKEN secret: the formula was not updated"
+
+      - uses: actions/checkout@v4
+        if: env.HAS_TOKEN == 'true'
+        with:
+          repository: shree-venkatesh/homebrew-tap
+          token: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+
+      - name: Update the formula and push
+        if: env.HAS_TOKEN == 'true'
+        run: |
+          f=Formula/crdesk.rb
+          [ -f "$f" ] || { echo "::warning::$f isn't in the tap yet: add it by hand for the first release"; exit 0; }
+          sed -i -E "s|^  url \".*\"$|  url \"$URL\"|; s|^  sha256 \".*\"$|  sha256 \"$SHA\"|" "$f"
+          grep -q "$SHA" "$f" || { echo "::error::Could not update $f"; exit 1; }
+          if git diff --quiet; then echo "The formula already points at $TAG"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "crdesk ${TAG#v}"
+          git push
