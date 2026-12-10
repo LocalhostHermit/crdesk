@@ -1,34 +1,45 @@
+import { Check } from 'lucide-react'
 import type { Decision, Review } from '../hooks/useReview'
 import { fullTime } from '../utils'
 
-const LABEL = { pending: 'Not reviewed', approved: 'Approved', changes: 'Changes requested', stale: 'Changed since approval' }
+const LABEL = { pending: 'Needs review', approved: 'Approved', changes: 'Changes requested', stale: 'Changed since approval' }
 
 interface ReviewControlsProps {
   review: Review
   onDecide: (decision: Decision) => void
 }
 
+/** The CR's state as a chip, then the decisions: Approve is the one solid button. */
 export function ReviewControls({ review, onDecide }: ReviewControlsProps) {
   const { state, decision, latest } = review
-  const text = state === 'stale'
-    ? `Approved rev ${decision!.revision}, now rev ${latest}`
-    : `${LABEL[state]} · rev ${latest}`
+  const text =
+    state === 'stale' ? `Approved rev ${decision!.revision}, now rev ${latest}` : state === 'approved' ? `Approved · rev ${decision!.revision}` : LABEL[state]
   const decided = state === 'approved' || state === 'changes' || state === 'stale'
   const title = decided && decision ? `${decision.head.slice(0, 7)} · ${fullTime(Date.parse(decision.at))}` : undefined
 
   return (
     <div className="review-controls">
-      <span className={`review-pill review-pill-${state}`} title={title}>{text}</span>
+      <span className={`review-pill review-pill-${state}`} title={title}>
+        {state === 'approved' ? <Check size={13} /> : <span className="review-dot" />}
+        {text}
+      </span>
       {review.canDecide && (
         <>
-          {state !== 'approved' && (
-            <button className="btn btn-sm review-approve" onClick={() => onDecide('approved')}>Approve</button>
+          {decided && (
+            <button className="btn btn-sm btn-ghost" onClick={() => onDecide('clear')}>
+              Undo
+            </button>
           )}
           {state !== 'changes' && (
-            <button className="btn btn-sm review-changes" onClick={() => onDecide('changes')}>Request changes</button>
+            <button className="btn btn-sm review-changes" onClick={() => onDecide('changes')}>
+              Request changes
+            </button>
           )}
-          {decided && (
-            <button className="btn btn-sm" onClick={() => onDecide('clear')}>Undo</button>
+          {state !== 'approved' && (
+            <button className="btn btn-sm btn-primary review-approve" onClick={() => onDecide('approved')}>
+              <Check size={14} />
+              Approve
+            </button>
           )}
         </>
       )}

@@ -282,6 +282,7 @@ export function App() {
         repoName={repoName}
         branch={branch}
         fileCount={files.length}
+        viewedCount={viewedFiles.size}
         additions={diffStats.additions}
         deletions={diffStats.deletions}
         commentCount={comments.length}

@@ -116,7 +116,9 @@ body {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 10px 16px;
+    gap: var(--sp-3);
+    min-height: 48px;
+    padding: var(--sp-2) var(--sp-4);
     background: var(--bg-secondary);
     border-bottom: 1px solid var(--border);
 }
@@ -124,29 +126,84 @@ body {
 .toolbar-left {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: var(--sp-2);
+    min-width: 0;
 }
 
 .toolbar-title {
-    font-size: var(--fs-lg);
-    font-weight: 600;
-}
-
-.toolbar-branch {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    font-size: var(--fs-sm);
-    color: var(--primary);
-    background: var(--primary-soft);
-    padding: 2px 8px;
-    border-radius: var(--radius-md);
     font-weight: 500;
 }
 
-.toolbar-stat {
+.wordmark {
+    margin: 0 var(--sp-1);
+    font-size: var(--fs-lg);
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+}
+
+.wordmark span {
+    color: var(--primary);
+}
+
+.toolbar-sep {
+    width: 1px;
+    height: 20px;
+    background: var(--border);
+}
+
+.toolbar-viewed-count {
     font-size: var(--fs-sm);
     color: var(--text-secondary);
+    white-space: nowrap;
+}
+
+.toolbar-viewed-count b {
+    color: var(--text);
+    font-weight: 600;
+}
+
+/* Repo, branch, revision and size, as one group of chips */
+.toolbar-chips {
+    display: inline-flex;
+    align-items: stretch;
+    height: 30px;
+    min-width: 0;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--bg);
+    overflow: hidden;
+}
+
+.toolbar-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 10px;
+    font-size: var(--fs-sm);
+    color: var(--text-secondary);
+    border-right: 1px solid var(--border);
+    white-space: nowrap;
+    min-width: 0;
+}
+
+.toolbar-chip:last-child {
+    border-right: none;
+}
+
+.toolbar-chip .mono,
+.toolbar-chip .toolbar-title {
+    color: var(--text);
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.toolbar-chip .mono {
+    font-family: var(--font-mono);
+}
+
+.toolbar-stat {
+    gap: 4px;
 }
 
 .stat-additions {
@@ -200,7 +257,7 @@ body {
 .toolbar-right {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: var(--sp-2);
 }
 
 /* Settings dropdown */
@@ -320,9 +377,46 @@ body {
     background: transparent;
 }
 
+/* Quiet buttons: no border or fill until hovered */
+.btn-ghost {
+    border-color: transparent;
+    background: transparent;
+    color: var(--text-secondary);
+}
+
+.btn-ghost:hover:not(:disabled) {
+    background: var(--bg-muted);
+    color: var(--text);
+}
+
+.btn.btn-icon {
+    position: relative;
+    justify-content: center;
+    width: 30px;
+    padding: 0;
+}
+
+.btn-badge {
+    position: absolute;
+    top: -5px;
+    right: -5px;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    border-radius: 8px;
+    background: var(--primary);
+    color: var(--on-emphasis);
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 16px;
+    text-align: center;
+}
+
 .btn-sm {
-    padding: 4px 12px;
-    font-size: var(--fs-sm);
+    gap: 6px;
+    height: 30px;
+    padding: 0 12px;
+    font-size: var(--fs-md);
 }
 
 .toolbar-toggle .btn-sm {
@@ -1216,13 +1310,24 @@ body {
 
 .view-select-wrap {
     position: relative;
-    display: inline-flex;
+    padding: 0;
 }
 
 .view-select {
     appearance: none;
-    max-width: 260px;
-    padding-right: 28px;
+    height: 100%;
+    max-width: 280px;
+    padding: 0 28px 0 10px;
+    border: none;
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    font-size: var(--fs-sm);
+    cursor: pointer;
+}
+
+.view-select:hover {
+    background: var(--bg-muted);
 }
 
 .view-select-arrow {
@@ -1252,25 +1357,34 @@ body {
 .review-controls {
     display: flex;
     align-items: center;
-    gap: 8px;
-    padding-left: 8px;
+    gap: var(--sp-2);
+    padding-left: var(--sp-2);
     border-left: 1px solid var(--border);
 }
 
+/* The CR's state: a soft chip, coloured by state */
 .review-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 24px;
+    padding: 0 10px;
+    border-radius: 12px;
     font-size: var(--fs-sm);
-    padding: 2px 8px;
-    border-radius: 999px;
-    border: 1px solid var(--border);
-    color: var(--text-secondary);
+    font-weight: 600;
     white-space: nowrap;
 }
 
-.review-pill-approved { border-color: var(--success); background: var(--success); color: var(--on-emphasis); }
-.review-pill-changes { border-color: var(--attention); background: var(--attention); color: var(--on-emphasis); }
-.review-pill-stale { border-color: var(--danger); color: var(--danger); }
+.review-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+}
 
-.review-approve { border-color: var(--success); color: var(--success); }
-.review-approve:hover:not(:disabled) { background: var(--success); color: var(--on-emphasis); }
-.review-changes { border-color: var(--attention); color: var(--attention); }
-.review-changes:hover:not(:disabled) { background: var(--attention); color: var(--on-emphasis); }
+.review-pill-pending,
+.review-pill-stale { background: var(--attention-soft); color: var(--attention); }
+.review-pill-approved { background: var(--success-soft); color: var(--success); }
+.review-pill-changes { background: var(--danger-soft); color: var(--danger); }
+
+.review-approve { font-weight: 600; }

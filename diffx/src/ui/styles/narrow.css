@@ -52,17 +52,22 @@
     }
 
     .toolbar-back-label,
+    .wordmark,
+    .toolbar-sep,
     .toolbar-branch,
     .toolbar-stat,
+    .toolbar-viewed-count,
     .toolbar-copy,
     .review-pill {
         display: none;
     }
 
-    .toolbar-title {
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
+    .toolbar-chips {
+        flex: 1;
+    }
+
+    .toolbar-repo {
+        flex: 1;
     }
 
     .toolbar-right {
@@ -70,14 +75,6 @@
         gap: 8px;
     }
 
-    .toolbar-right .view-select-wrap {
-        flex: 1;
-        min-width: 0;
-    }
-
-    .toolbar-right .view-select {
-        width: 100%;
-    }
 
     .review-controls {
         margin-left: auto;
