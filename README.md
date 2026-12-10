@@ -9,9 +9,10 @@ picks up your decision, fixes, and sends a new revision. Only approved CRs go to
 only ever sees finished commits.
 
 ## What you get
-- **One hub for all your repos**, on one port. Its home page lists every CR with its repo, state
-  (not reviewed, changes requested, approved, changed since approval), revision, size, open
-  threads and last update, with filters.
+- **One hub for all your repos**, on one port. Its home page groups CRs by repo, what needs your
+  review first, with each CR's state, revision, size, open threads and last update. Tabs for
+  All, Needs review, Changes requested, Approved and Shipped (the agent marks a CR shipped once
+  it pushes it), and a search box.
 - **A page per CR** with:
   - a **Guide** view: the agent's walkthrough of the change in story order, with code from any
     file inline, highlighted, and commentable. Small changes are listed under "Other changes",

@@ -1,28 +1,30 @@
 import { useState } from 'react'
-import type { ReviewState } from '../ui/hooks/useReview'
+import { Check, ChevronDown, ChevronRight, MessageSquare, Search } from 'lucide-react'
 import { type Cr, crKey, useCrs, useOpenThreadCounts } from './api'
 import { ThemeToggle } from '../ui/components/ThemeToggle'
 import { ScrollTop } from '../ui/components/ScrollTop'
 import { fullTime } from '../ui/utils'
 import { UpdateToast } from '../ui/components/UpdateToast'
 
-const LABEL: Record<ReviewState, string> = {
-  pending: 'Not reviewed',
-  approved: 'Approved',
-  changes: 'Changes requested',
-  stale: 'Changed since approval',
-}
+type TabKey = 'all' | 'review' | 'changes' | 'approved' | 'shipped'
 
-type FilterKey = 'all' | 'review' | 'changes' | 'approved'
+const shipped = (cr: Cr) => cr.status === 'shipped'
+const waiting = (cr: Cr) => !shipped(cr) && (cr.review === 'pending' || cr.review === 'stale')
 
-const FILTERS: { key: FilterKey; label: string; match: (cr: Cr) => boolean }[] = [
-  { key: 'all', label: 'All', match: () => true },
-  { key: 'review', label: 'Needs review', match: (cr) => cr.review === 'pending' || cr.review === 'stale' },
-  { key: 'changes', label: 'Changes requested', match: (cr) => cr.review === 'changes' },
-  { key: 'approved', label: 'Approved', match: (cr) => cr.review === 'approved' },
+const TABS: { key: TabKey; label: string; match: (cr: Cr) => boolean }[] = [
+  { key: 'all', label: 'All', match: (cr) => !shipped(cr) },
+  { key: 'review', label: 'Needs review', match: waiting },
+  { key: 'changes', label: 'Changes requested', match: (cr) => !shipped(cr) && cr.review === 'changes' },
+  { key: 'approved', label: 'Approved', match: (cr) => !shipped(cr) && cr.review === 'approved' },
+  { key: 'shipped', label: 'Shipped', match: shipped },
 ]
 
-const FILTER_KEY = 'reviews-filter'
+const TAB_KEY = 'reviews-filter'
+const COLLAPSED_KEY = 'home-collapsed-repos'
+/** Approved, unshipped CRs of a repo beyond this many fold into one row. */
+const APPROVED_FOLD = 5
+/** Shipped CRs shown per repo before "show more", and how many more each click adds. */
+const SHIPPED_PAGE = 5
 
 function ago(iso: string): string {
   const s = (Date.now() - Date.parse(iso)) / 1000
@@ -32,70 +34,148 @@ function ago(iso: string): string {
   return `${Math.floor(s / 86400)}d ago`
 }
 
-function initialFilter(): FilterKey {
-  const saved = localStorage.getItem(FILTER_KEY)
-  return FILTERS.some((f) => f.key === saved) ? (saved as FilterKey) : 'all'
+function initialTab(): TabKey {
+  const saved = localStorage.getItem(TAB_KEY)
+  return TABS.some((t) => t.key === saved) ? (saved as TabKey) : 'all'
 }
 
-export function Home() {
-  const { data: crs = [], isLoading } = useCrs()
-  const openThreads = useOpenThreadCounts(crs)
-  const [filter, setFilter] = useState<FilterKey>(initialFilter)
+const latest = (cr: Cr) => cr.revisions[cr.revisions.length - 1]
+/** Waiting on you first, then changes requested, then approved; newest first within each. */
+const rank = (cr: Cr) => (waiting(cr) ? 0 : cr.review === 'changes' ? 1 : 2)
+const byAttention = (a: Cr, b: Cr) => rank(a) - rank(b) || Date.parse(latest(b).createdAt) - Date.parse(latest(a).createdAt)
+const byShipped = (a: Cr, b: Cr) => Date.parse(b.shippedAt ?? '') - Date.parse(a.shippedAt ?? '')
 
-  const choose = (key: FilterKey) => {
-    setFilter(key)
-    localStorage.setItem(FILTER_KEY, key)
+/** A home folder shown as ~. */
+const tidyPath = (p: string) => p.replace(/^(\/home|\/Users)\/[^/]+/, '~')
+
+export function Home() {
+  const { data, isLoading } = useCrs()
+  const crs = data?.crs ?? []
+  const repos = data?.repos ?? []
+  const openThreads = useOpenThreadCounts(crs.filter((cr) => !shipped(cr)))
+  const [tab, setTab] = useState<TabKey>(initialTab)
+  const [query, setQuery] = useState('')
+  const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set(JSON.parse(localStorage.getItem(COLLAPSED_KEY) ?? '[]')))
+  const [shownShipped, setShownShipped] = useState<Record<string, number>>({})
+  const [unfolded, setUnfolded] = useState<Set<string>>(new Set())
+
+  const choose = (key: TabKey) => {
+    setTab(key)
+    localStorage.setItem(TAB_KEY, key)
+  }
+  const toggle = (repo: string) => {
+    const next = new Set(collapsed)
+    if (next.has(repo)) next.delete(repo)
+    else next.add(repo)
+    setCollapsed(next)
+    localStorage.setItem(COLLAPSED_KEY, JSON.stringify([...next]))
   }
 
-  const match = FILTERS.find((f) => f.key === filter)!.match
-  const updated = (cr: Cr) => Date.parse(cr.revisions[cr.revisions.length - 1].createdAt)
-  const shown = crs.filter(match).sort((a, b) => updated(b) - updated(a))
+  const q = query.trim().toLowerCase()
+  const found = (cr: Cr) => !q || `cr-${cr.id} ${cr.id} ${cr.title} ${cr.repo}`.toLowerCase().includes(q)
+  const match = TABS.find((t) => t.key === tab)!.match
+  const inTab = crs.filter((cr) => match(cr) && found(cr))
+
+  // Repos with something waiting on you come first, then those with changes requested.
+  const need = (key: string) => {
+    const mine = crs.filter((cr) => cr.repo === key)
+    return mine.filter(waiting).length * 1000 + mine.filter((cr) => !shipped(cr) && cr.review === 'changes').length
+  }
+  const ordered = [...repos].sort((a, b) => need(b.key) - need(a.key) || a.key.localeCompare(b.key))
+  // A repo shows when it has CRs in this tab; on All, every repo shows (an empty one as one line).
+  const cards = ordered.filter((r) => inTab.some((cr) => cr.repo === r.key) || (tab === 'all' && !q))
 
   return (
     <div className="home">
       <header className="home-header">
-        <h1>Code reviews</h1>
+        <span className="wordmark">
+          cr<span>desk</span>
+        </span>
+        <label className="home-search">
+          <Search size={14} />
+          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Filter by title, CR or repo…" />
+        </label>
         <ThemeToggle />
       </header>
       <main className="home-main">
-        <div className="home-filters">
-          {FILTERS.map((f) => (
-            <button
-              key={f.key}
-              className={`btn btn-sm${f.key === filter ? ' btn-active' : ''}`}
-              aria-pressed={f.key === filter}
-              onClick={() => choose(f.key)}
-            >
-              {f.label}
-              <span className="home-count">{crs.filter(f.match).length}</span>
+        <div className="home-tabs" role="tablist">
+          {TABS.map((t) => (
+            <button key={t.key} role="tab" className={`home-tab${t.key === tab ? ' on' : ''}`} aria-selected={t.key === tab} onClick={() => choose(t.key)}>
+              {t.label}
+              <b>{crs.filter(t.match).length}</b>
             </button>
           ))}
         </div>
-        <table className="home-table">
-          <thead>
-            <tr>
-              <th>CR</th>
-              <th>Repo</th>
-              <th>Title</th>
-              <th>Status</th>
-              <th>Revision</th>
-              <th>Size</th>
-              <th>Open threads</th>
-              <th>Updated</th>
-            </tr>
-          </thead>
-          <tbody>
-            {shown.length === 0 ? (
-              <tr>
-                <td colSpan={8} className="home-empty">
-                  {isLoading ? 'Loading…' : crs.length ? 'Nothing here.' : 'No CRs yet.'}
-                </td>
-              </tr>
-            ) : (
-              shown.map((cr) => <Row key={crKey(cr)} cr={cr} openThreads={openThreads.get(crKey(cr))} />)
-            )}
-          </tbody>
-        </table>
+        <div className="home-colhead">
+          <span>State</span>
+          <span>Change request</span>
+          <span className="home-c-rev">Revision</span>
+          <span className="home-c-size">Size</span>
+          <span className="home-c-thr">Threads</span>
+          <span className="home-c-ago">{tab === 'shipped' ? 'Shipped' : 'Updated'}</span>
+        </div>
+        {cards.length === 0 && <p className="home-empty">{isLoading ? 'Loading…' : crs.length ? 'Nothing here.' : 'No CRs yet.'}</p>}
+        {cards.map((repo) => {
+          const all = crs.filter((cr) => cr.repo === repo.key)
+          let rows = inTab.filter((cr) => cr.repo === repo.key).sort(tab === 'shipped' ? byShipped : byAttention)
+          const open = rows.length > 0 && !collapsed.has(repo.key)
+          let fold = 0
+          let more = 0
+          if (tab === 'shipped') {
+            const limit = shownShipped[repo.key] ?? SHIPPED_PAGE
+            more = rows.length - limit
+            rows = rows.slice(0, limit)
+          } else if (!unfolded.has(repo.key)) {
+            const approved = rows.filter((cr) => cr.review === 'approved')
+            if (approved.length > APPROVED_FOLD) {
+              fold = approved.length
+              rows = rows.filter((cr) => cr.review !== 'approved')
+            }
+          }
+          return (
+            <section className="repo-card" key={repo.key}>
+              <button className="repo-card-h" onClick={() => rows.length && toggle(repo.key)} aria-expanded={open}>
+                {open ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                <b>{repo.key}</b>
+                <span className="repo-path" title={repo.path}>
+                  {tidyPath(repo.path)}
+                </span>
+                <Summary crs={all} onShipped={() => choose('shipped')} />
+              </button>
+              {open && (
+                <>
+                  {rows.map((cr) => (
+                    <Row key={crKey(cr)} cr={cr} openThreads={openThreads.get(crKey(cr))} />
+                  ))}
+                  {fold > 0 && (
+                    <button className="home-row home-fold" onClick={() => setUnfolded(new Set(unfolded).add(repo.key))}>
+                      <span>
+                        <span className="home-state approved">
+                          <span className="dot" />
+                          Approved
+                        </span>
+                      </span>
+                      <span>
+                        <b>{fold} approved CRs</b> not shipped yet <span className="home-link">show</span>
+                      </span>
+                    </button>
+                  )}
+                  {more > 0 && (
+                    <button
+                      className="home-row home-fold"
+                      onClick={() => setShownShipped({ ...shownShipped, [repo.key]: (shownShipped[repo.key] ?? SHIPPED_PAGE) + 20 })}
+                    >
+                      <span />
+                      <span>
+                        {more} older <span className="home-link">show more</span>
+                      </span>
+                    </button>
+                  )}
+                </>
+              )}
+            </section>
+          )
+        })}
       </main>
       <ScrollTop />
       <UpdateToast />
@@ -103,41 +183,95 @@ export function Home() {
   )
 }
 
-function Row({ cr, openThreads }: { cr: Cr; openThreads?: number }) {
-  const rev = cr.revisions[cr.revisions.length - 1]
-  const href = `${cr.base}cr/${cr.id}/`
+/** A repo's counts: to review, changes requested, approved (not shipped), shipped. */
+function Summary({ crs, onShipped }: { crs: Cr[]; onShipped: () => void }) {
+  const n = (f: (cr: Cr) => boolean) => crs.filter(f).length
+  const parts: [number, string, string][] = [
+    [n(waiting), 'attention', 'to review'],
+    [n((cr) => !shipped(cr) && cr.review === 'changes'), 'danger', 'changes requested'],
+    [n((cr) => !shipped(cr) && cr.review === 'approved'), 'success', 'approved'],
+  ]
+  const ship = n(shipped)
   return (
-    <tr
-      onClick={(e) => {
-        if (!(e.target as HTMLElement).closest('a')) location.href = href
-      }}
-    >
-      <td className="home-c-cr">
-        <a className="home-cr" href={href}>
-          CR-{cr.id}
-        </a>
-      </td>
-      <td className="home-num home-c-meta">
-        <span className="home-repo" title={cr.repo}>
-          {cr.repo}
+    <span className="repo-summary">
+      {parts
+        .filter(([k]) => k)
+        .map(([k, cls, label]) => (
+          <span key={cls} className={`repo-count ${cls}`}>
+            <span className="dot" />
+            {k} {label}
+          </span>
+        ))}
+      {ship > 0 && (
+        <span
+          className="repo-count shipped"
+          role="link"
+          onClick={(e) => {
+            e.stopPropagation()
+            onShipped()
+          }}
+        >
+          {ship} shipped
         </span>
-      </td>
-      <td className="home-title">{cr.title}</td>
-      <td className="home-c-status">
-        <span className={`home-pill ${cr.review}`}>{LABEL[cr.review]}</span>
-      </td>
-      <td className="home-num home-c-meta">rev {rev.n}</td>
-      <td className="home-num home-c-meta">
-        {rev.files} file{rev.files === 1 ? '' : 's'} <span className="home-add">+{rev.additions}</span>{' '}
-        <span className="home-del">-{rev.deletions}</span>
-      </td>
-      <td className={`home-num home-c-meta home-c-threads${openThreads ? '' : ' home-c-none'}`}>
-        {openThreads ? <span className="home-threads-label">open threads </span> : null}
-        {openThreads ?? ''}
-      </td>
-      <td className="home-num home-c-meta" title={fullTime(Date.parse(rev.createdAt))}>
-        {ago(rev.createdAt)}
-      </td>
-    </tr>
+      )}
+    </span>
   )
 }
+
+const STATE: Record<Cr['review'], [string, string]> = {
+  pending: ['attention', 'Needs review'],
+  stale: ['attention', 'Changed since approval'],
+  changes: ['danger', 'Changes requested'],
+  approved: ['approved', 'Approved'],
+}
+
+function Row({ cr, openThreads }: { cr: Cr; openThreads?: number }) {
+  const rev = latest(cr)
+  const href = `${cr.base}cr/${cr.id}/`
+  const isShipped = shipped(cr)
+  const [cls, label] = STATE[cr.review]
+  const total = rev.additions + rev.deletions
+  const when = isShipped && cr.shippedAt ? cr.shippedAt : rev.createdAt
+  return (
+    <a className={`home-row${waiting(cr) ? ' attn' : ''}`} href={href}>
+      <span>
+        {isShipped ? (
+          <span className="home-state shipped">
+            <Check size={12} />
+            Shipped
+          </span>
+        ) : (
+          <span className={`home-state ${cls}`}>
+            <span className="dot" />
+            {label}
+          </span>
+        )}
+      </span>
+      <span className="home-title">
+        <span className="home-id">CR-{cr.id}</span>
+        {cr.title}
+      </span>
+      <span className="home-c-rev">rev {rev.n}</span>
+      <span className="home-c-size" title={`${rev.files} file${rev.files === 1 ? '' : 's'}`}>
+        <span className="home-add">+{rev.additions}</span> <span className="home-del">−{rev.deletions}</span>
+        {total > 0 && (
+          <span className="home-bar" style={{ width: Math.min(60, 14 + Math.log2(total + 1) * 6) }}>
+            <i style={{ width: `${(rev.additions / total) * 100}%` }} />
+          </span>
+        )}
+      </span>
+      <span className={`home-c-thr${openThreads ? ' on' : ''}`} title={openThreads ? `${openThreads} open thread${openThreads === 1 ? '' : 's'}` : undefined}>
+        {openThreads ? (
+          <>
+            <MessageSquare size={13} />
+            {openThreads}
+          </>
+        ) : null}
+      </span>
+      <span className="home-c-ago" title={fullTime(Date.parse(when))}>
+        {ago(when)}
+      </span>
+    </a>
+  )
+}
+

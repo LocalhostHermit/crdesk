@@ -15,14 +15,17 @@ export interface Cr {
   id: string
   title: string
   review: ReviewState
+  status: 'open' | 'shipped'
+  shippedAt?: string
   revisions: Revision[]
   /** Added here: the repo it belongs to and its base URL, e.g. "/r/app/". */
   repo: string
   base: string
 }
 
-interface Repo {
+export interface Repo {
   key: string
+  path: string
   url: string
 }
 
@@ -34,7 +37,7 @@ async function getJson<T>(url: string): Promise<T> {
   return res.json()
 }
 
-/** Every CR of every repo the hub serves. */
+/** The repos the hub serves, and every CR of each. */
 export function useCrs() {
   return useQuery({
     queryKey: ['crs'],
@@ -42,7 +45,7 @@ export function useCrs() {
       const repos = await getJson<Repo[]>('/api/repos')
       const lists = await Promise.all(repos.map(async (repo) =>
         (await getJson<Omit<Cr, 'repo' | 'base'>[]>(`${repo.url}api/crs`)).map((cr) => ({ ...cr, repo: repo.key, base: repo.url }))))
-      return lists.flat()
+      return { repos, crs: lists.flat() }
     },
     refetchInterval: REFRESH,
   })
