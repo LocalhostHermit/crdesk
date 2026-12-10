@@ -1105,6 +1105,21 @@ body {
     white-space: nowrap;
 }
 
+.ct-item-gone {
+    margin-left: auto;
+    padding: 0 5px;
+    border-radius: 4px;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    font-size: 10px;
+    color: var(--text-secondary);
+    white-space: nowrap;
+}
+
+.ct-item-gone + .ct-item-time {
+    margin-left: 6px;
+}
+
 .ct-item-time {
     margin-left: auto;
     font-size: 11px;

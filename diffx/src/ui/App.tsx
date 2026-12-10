@@ -187,7 +187,29 @@ export function App() {
   }, [setViewed])
 
   // The diff is drawn lazily, so scroll down the comment's file until it's drawn, then centre it.
+  // Whether the comment's line is in the diff as drawn now: a later revision can remove it.
+  const isInDiff = useCallback(
+    (comment: ReviewComment) => {
+      const file = displayFiles.find((f) => f.name === comment.filePath)
+      if (!file) return false
+      const add = comment.side === 'additions'
+      if (!file.isPartial) return comment.lineNumber <= (add ? file.additionLines : file.deletionLines).length
+      return file.hunks.some((h) => {
+        const start = add ? h.additionStart : h.deletionStart
+        return comment.lineNumber >= start && comment.lineNumber < start + (add ? h.additionCount : h.deletionCount)
+      })
+    },
+    [displayFiles],
+  )
+
   const jumpToComment = useCallback((comment: ReviewComment) => {
+    if (!isInDiff(comment)) {
+      // nothing to find: show its file, if the diff still has it, and stop
+      if (mode === 'guide') changeMode('diff')
+      if (narrow) setNarrowSidebarOpen(false)
+      requestAnimationFrame(() => document.getElementById(`file-${comment.filePath}`)?.scrollIntoView({ block: 'start' }))
+      return
+    }
     const id = `comment-${comment.id}`
     const drawn = () => {
       const el = document.getElementById(id)
@@ -220,7 +242,7 @@ export function App() {
       requestAnimationFrame(step)
     }
     requestAnimationFrame(step)
-  }, [mode, changeMode, narrow])
+  }, [mode, changeMode, narrow, isInDiff])
 
   const sidebarContent = (
     <div className="sidebar-content">
@@ -234,7 +256,7 @@ export function App() {
         collapsed={sidebarCollapsed}
         onToggleCollapse={handleToggleCollapse}
       />
-      {!sidebarCollapsed && <CommentTracker comments={comments} hideResolved={!!settings.hideResolved} onSelect={jumpToComment} />}
+      {!sidebarCollapsed && <CommentTracker comments={comments} hideResolved={!!settings.hideResolved} onSelect={jumpToComment} isInDiff={isInDiff} />}
     </div>
   )
 

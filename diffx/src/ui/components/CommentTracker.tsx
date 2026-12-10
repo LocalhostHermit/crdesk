@@ -15,6 +15,7 @@ interface CommentTrackerProps {
   comments: ReviewComment[]
   hideResolved?: boolean
   onSelect?: (comment: ReviewComment) => void
+  isInDiff?: (comment: ReviewComment) => boolean
 }
 
 
@@ -42,7 +43,7 @@ function StatusBadge({ status }: { status: CommentStatus }) {
   }
 }
 
-function Item({ comment, onSelect }: { comment: ReviewComment; onSelect?: (comment: ReviewComment) => void }) {
+function Item({ comment, onSelect, gone }: { comment: ReviewComment; onSelect?: (comment: ReviewComment) => void; gone?: boolean }) {
   const status = getCommentStatus(comment)
   const content = (
     <>
@@ -51,6 +52,11 @@ function Item({ comment, onSelect }: { comment: ReviewComment; onSelect?: (comme
         <span className="ct-item-file" title={comment.filePath}>
           {fileName(comment.filePath)}:{lineRange(comment)}
         </span>
+        {gone && (
+          <span className="ct-item-gone" title="Its line isn't in this diff any more: a later revision changed it">
+            not in this diff
+          </span>
+        )}
         <TimeAgo className="ct-item-time" timestamp={comment.createdAt} />
       </div>
       <div className="ct-item-body">{truncate(comment.body, 80)}</div>
@@ -78,7 +84,7 @@ function Item({ comment, onSelect }: { comment: ReviewComment; onSelect?: (comme
   )
 }
 
-export function CommentTracker({ comments, hideResolved, onSelect }: CommentTrackerProps) {
+export function CommentTracker({ comments, hideResolved, onSelect, isInDiff }: CommentTrackerProps) {
   const [showResolved, setShowResolved] = useState(false)
   if (comments.length === 0) return null
 
@@ -102,7 +108,7 @@ export function CommentTracker({ comments, hideResolved, onSelect }: CommentTrac
       </div>
       <ul className="ct-list">
         {active.map((comment) => (
-          <Item key={comment.id} comment={comment} onSelect={onSelect} />
+          <Item key={comment.id} comment={comment} onSelect={onSelect} gone={isInDiff ? !isInDiff(comment) : false} />
         ))}
       </ul>
       {resolved.length > 0 && (
@@ -114,7 +120,7 @@ export function CommentTracker({ comments, hideResolved, onSelect }: CommentTrac
           {showResolved && (
             <ul className="ct-list">
               {resolved.map((comment) => (
-                <Item key={comment.id} comment={comment} onSelect={hideResolved ? undefined : onSelect} />
+                <Item key={comment.id} comment={comment} onSelect={hideResolved ? undefined : onSelect} gone={isInDiff ? !isInDiff(comment) : false} />
               ))}
             </ul>
           )}
