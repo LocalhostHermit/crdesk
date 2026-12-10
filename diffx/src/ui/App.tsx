@@ -185,24 +185,38 @@ export function App() {
     setViewed(filePath, viewed)
   }, [setViewed])
 
-  // The diff is drawn lazily: a comment's element only exists once its file has been rendered.
-  // So scroll to the file first (switching to the Diff view if the Guide doesn't show the
-  // comment), then wait for the comment to appear and centre it.
+  // The diff is drawn lazily, so scroll down the comment's file until it's drawn, then centre it.
   const jumpToComment = useCallback((comment: ReviewComment) => {
     const id = `comment-${comment.id}`
-    if (!document.getElementById(id)) {
+    const drawn = () => {
+      const el = document.getElementById(id)
+      return el && el.getClientRects().length > 0 ? el : null
+    }
+    if (!drawn()) {
       if (mode === 'guide') changeMode('diff')
       if (narrow) setNarrowSidebarOpen(false)
     }
     const started = performance.now()
+    let probe = 0
+    let centred = 0
+    let frame = 0
     const step = () => {
-      const el = document.getElementById(id)
+      if (performance.now() - started > 5000) return
+      const el = drawn()
       if (el) {
         el.scrollIntoView({ block: 'center' })
+        if (++centred < 10) requestAnimationFrame(step)
         return
       }
-      document.getElementById(`file-${comment.filePath}`)?.scrollIntoView({ block: 'start' })
-      if (performance.now() - started < 3000) requestAnimationFrame(step)
+      const file = document.getElementById(`file-${comment.filePath}`)
+      const scroller = file?.closest('.main-scroll')
+      if (file && scroller && frame++ % 3 === 0) {
+        const top = file.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop
+        if (probe > file.offsetHeight) probe = 0
+        scroller.scrollTop = top + probe
+        probe += scroller.clientHeight * 0.8
+      }
+      requestAnimationFrame(step)
     }
     requestAnimationFrame(step)
   }, [mode, changeMode, narrow])

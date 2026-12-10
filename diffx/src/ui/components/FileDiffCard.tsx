@@ -1,4 +1,4 @@
-import { useState, memo } from 'react'
+import { useEffect, useRef, useState, memo } from 'react'
 import { FileDiff } from '@pierre/diffs/react'
 import type { DiffLineAnnotation, FileDiffMetadata, AnnotationSide, SelectedLineRange } from '@pierre/diffs'
 import type { ReviewComment } from '../../types'
@@ -87,6 +87,19 @@ export const FileDiffCard = memo(function FileDiffCard({
   const [pending, setPending] = useState<PendingComment | null>(null)
   const [dragRange, setDragRange] = useState<SelectedLineRange | null>(null)
 
+  // Re-render on scrolling into view: the renderer drops comments on files it hasn't drawn.
+  const cardRef = useRef<HTMLDivElement>(null)
+  const [, setShownCount] = useState(0)
+  useEffect(() => {
+    const card = cardRef.current
+    if (!card || annotations.length === 0) return
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((e) => e.isIntersecting)) requestAnimationFrame(() => setShownCount((n) => n + 1))
+    })
+    observer.observe(card)
+    return () => observer.disconnect()
+  }, [annotations.length])
+
   const getLineContent = (side: AnnotationSide, lineNumber: number): string => {
     const lines = side === 'additions' ? fileDiff.additionLines : fileDiff.deletionLines
     // Full (non-partial) diffs carry the entire file, so any line — including
@@ -122,7 +135,7 @@ export const FileDiffCard = memo(function FileDiffCard({
   ]
 
   return (
-    <div className={`file-diff-card ${viewed ? 'file-diff-viewed' : ''}`} id={id}>
+    <div ref={cardRef} className={`file-diff-card ${viewed ? 'file-diff-viewed' : ''}`} id={id}>
       {viewed ? (
         <div className="file-diff-viewed-header">
           <span className="file-diff-viewed-name">{filePath}</span>
