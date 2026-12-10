@@ -50,6 +50,10 @@ export function App() {
   const description = useDescription()
   const views = useViews()
   const { review, decide } = useReview()
+
+  useEffect(() => {
+    document.title = review ? `CR-${review.cr} · ${review.title} · crdesk` : repoName ? `${repoName} · crdesk` : 'crdesk'
+  }, [review, repoName])
   const readOnly = views?.find((v) => v.current)?.comments === false
   const guide = useGuide()
   const [mode, setMode] = useState<'guide' | 'diff'>(() => (localStorage.getItem('diffx-mode') === 'diff' ? 'diff' : 'guide'))

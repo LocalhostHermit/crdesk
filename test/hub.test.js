@@ -64,7 +64,7 @@ test('a CR is served under /cr/NNN/: its diff, the page and the assets', { skip 
   assert.equal(redirect.headers.get('location'), `${base()}/cr/001/`);
 
   const page = await (await call(hub, 'GET', '/cr/001/')).text();
-  assert.match(page, /<title>diffx - Code Review<\/title>/);
+  assert.match(page, /<title>crdesk<\/title>/);
   const script = page.match(/src="\.\/(assets\/index-[^"]+\.js)"/)[1];
   const asset = await call(hub, 'GET', `/cr/001/${script}`);
   assert.equal(asset.status, 200);
@@ -118,7 +118,11 @@ test('CRs are separate, and unknown paths are 404', { skip }, async () => {
   for (const url of ['/cr/003/', '/cr/abc/', '/cr/../etc/passwd', '/index.html', '/api/diff']) {
     assert.equal((await call(hub, 'GET', url)).status, 404, url);
   }
-  assert.equal((await call(hub, 'GET', '/favicon.ico')).status, 204);
+  for (const icon of ['/favicon.svg', '/favicon.ico']) {
+    const res = await call(hub, 'GET', icon);
+    assert.equal(res.status, 200, icon);
+    assert.equal(res.headers.get('content-type'), 'image/svg+xml');
+  }
 });
 
 test('over real HTTP: 127.0.0.1 only, bodies work, a taken port is refused', { skip }, async () => {
