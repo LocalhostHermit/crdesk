@@ -1,14 +1,7 @@
 #!/usr/bin/env node
 /*
- * Start, stop and inspect the hub. One hub serves every repo, on one port.
- *
- *   up     [--repo DIR] [--port N] [--tailnet]   serve the repo (default: the git repo you're in, if
- *                                                any); starts the hub if it isn't running
- *   down   [--repo DIR]                          stop serving the repo; the hub stops when none is left
- *   down   --all                                 stop the hub
- *   status                                       is it running, where, which repos
- *   wait   --cr NNN [--repo DIR] [--port N]      wait for the owner to approve (exit 10) or request
- *                                                changes (exit 11) on CR NNN of the repo; 1 on error
+ * Start, stop and inspect the hub. One hub serves every repo, on one port. The commands and
+ * options are in USAGE below (printed by --help).
  *
  * State, outside any repo, in STATE_DIR: hub.json (pid, port, tailnet), hub.log, repos.json (the
  * repos to serve, so a restarted hub serves them all again).
@@ -27,20 +20,55 @@ const STATE = path.join(STATE_DIR, 'hub.json');
 const REPOS = path.join(STATE_DIR, 'repos.json');
 const LOG = path.join(STATE_DIR, 'hub.log');
 
-const { values, positionals } = parseArgs({
-  allowPositionals: true,
-  options: {
-    repo: { type: 'string' },
-    port: { type: 'string' },
-    tailnet: { type: 'boolean', default: false },
-    all: { type: 'boolean', default: false },
-    cr: { type: 'string' },
-  },
-});
+const USAGE = `Usage: ${NAME} <command> [options]
+
+Local code review: one hub on 127.0.0.1 serves the change requests (CRs) of every repo you add.
+
+Commands:
+  up       Start the hub if it isn't running, add the repo, and print the links.
+           Inside a git repo, adds that repo; elsewhere, starts the hub with the repos it
+           already serves.
+  down     Stop serving the repo (its review data stays). The hub stops when none is left.
+  status   Is the hub running, on which port, and which repos it serves.
+  wait     Wait for the owner's decision on a CR: exits 10 when approved, 11 when changes
+           are requested, 1 on error.
+  help     Show this help.
+
+Options:
+  --repo DIR   the repo (any folder inside it); default: the git repo you're in
+               (up, down, wait)
+  --port N     the hub's port; default ${DEFAULT_PORT}
+  --tailnet    also share the hub on your tailnet with tailscale serve (up)
+  --all        stop the hub and every repo (down)
+  --cr NNN     the CR to wait for, e.g. 017 (wait, required)
+  -h, --help   show this help
+
+Examples:
+  ${NAME} up --tailnet
+  ${NAME} wait --cr 017
+  ${NAME} down --all
+`;
 
 function fail(message) {
   console.error(message);
   process.exit(1);
+}
+
+let values, positionals;
+try {
+  ({ values, positionals } = parseArgs({
+    allowPositionals: true,
+    options: {
+      repo: { type: 'string' },
+      port: { type: 'string' },
+      tailnet: { type: 'boolean', default: false },
+      all: { type: 'boolean', default: false },
+      cr: { type: 'string' },
+      help: { type: 'boolean', short: 'h', default: false },
+    },
+  }));
+} catch (err) {
+  fail(`${err.message}\nRun "${NAME} --help" for usage.`);
 }
 
 const readJsonFile = (file, fallback) => {
@@ -251,9 +279,13 @@ async function wait() {
   fail('the hub closed the connection');
 }
 
+if (values.help || positionals[0] === 'help') {
+  process.stdout.write(USAGE);
+  process.exit(0);
+}
 const commands = { up, down, status, wait };
 const command = commands[positionals[0]];
 if (!command || positionals.length > 1) {
-  fail('usage: up [--repo DIR] [--port N] [--tailnet] | down [--repo DIR] | down --all | status | wait --cr NNN [--repo DIR]');
+  fail(`${positionals[0] ? `unknown command: ${positionals.join(' ')}` : 'no command given'}\n\n${USAGE}`);
 }
 await command();

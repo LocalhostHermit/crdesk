@@ -50,6 +50,7 @@ In the repo you want reviewed:
 <command> status           # links, or "not running"
 <command> down             # stop serving this repo; down --all stops the hub
 <command> wait --cr 017    # wait for Approve (exit 10) or Request changes (exit 11) on CR-017
+<command> --help           # every command and option
 ```
 
 Coding agents follow [docs/agent-guide.md](docs/agent-guide.md).

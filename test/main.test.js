@@ -49,6 +49,22 @@ const served = (port) => new Promise((resolve, reject) => {
 });
 const alive = (pid) => { try { process.kill(pid, 0); return true; } catch { return false; } };
 
+test('--help prints the usage; a bad command or option fails and points to it', () => {
+  for (const args of [['--help'], ['-h'], ['help'], ['up', '--help']]) {
+    const r = run(tmp, ...args);
+    assert.equal(r.code, 0, args.join(' '));
+    assert.match(r.out, /^Usage: \S+ <command> \[options\]/);
+    assert.match(r.out, /wait .*exits 10 when approved, 11 when changes/s);
+  }
+  const none = run(tmp);
+  assert.equal(none.code, 1);
+  assert.match(none.out, /no command given[\s\S]*Usage:/);
+  assert.match(run(tmp, 'frob').out, /unknown command: frob/);
+  const bad = run(tmp, 'up', '--nope');
+  assert.equal(bad.code, 1);
+  assert.match(bad.out, /--nope[\s\S]*--help" for usage/);
+});
+
 test('up / down / status', { skip }, async () => {
   const port = String(await freePort());
   const a = makeRepo('alpha');
