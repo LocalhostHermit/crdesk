@@ -1033,6 +1033,33 @@ body {
     background: var(--border);
 }
 
+.ct-item-static {
+    cursor: default;
+}
+
+.ct-item-static:hover {
+    background: none;
+}
+
+.ct-group {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    width: 100%;
+    padding: 8px 12px;
+    border: none;
+    border-top: 1px solid var(--border);
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 12px;
+    text-align: left;
+    cursor: pointer;
+}
+
+.ct-group:hover {
+    color: var(--text);
+}
+
 .ct-item-resolved {
     opacity: 0.55;
 }

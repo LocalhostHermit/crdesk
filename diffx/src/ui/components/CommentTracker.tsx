@@ -1,8 +1,11 @@
+import { useState } from 'react'
 import {
   MessageSquare,
   CheckCircle2,
   Reply,
   Circle,
+  ChevronRight,
+  ChevronDown,
 } from 'lucide-react'
 import type { ReviewComment } from '../../types'
 import { TimeAgo } from './TimeAgo'
@@ -39,14 +42,52 @@ function StatusBadge({ status }: { status: CommentStatus }) {
   }
 }
 
+function Item({ comment, onSelect }: { comment: ReviewComment; onSelect?: (comment: ReviewComment) => void }) {
+  const status = getCommentStatus(comment)
+  const content = (
+    <>
+      <div className="ct-item-header">
+        <StatusBadge status={status} />
+        <span className="ct-item-file" title={comment.filePath}>
+          {fileName(comment.filePath)}:{lineRange(comment)}
+        </span>
+        <TimeAgo className="ct-item-time" timestamp={comment.createdAt} />
+      </div>
+      <div className="ct-item-body">{truncate(comment.body, 80)}</div>
+    </>
+  )
+  return (
+    <li className={`ct-item ${status === 'resolved' ? 'ct-item-resolved' : ''}`}>
+      {onSelect ? (
+        <a
+          href={`#comment-${comment.id}`}
+          className="ct-item-link"
+          onClick={(e) => {
+            e.preventDefault()
+            onSelect(comment)
+          }}
+        >
+          {content}
+        </a>
+      ) : (
+        <div className="ct-item-link ct-item-static" title="Hidden in the diff: Settings → Hide resolved comments">
+          {content}
+        </div>
+      )}
+    </li>
+  )
+}
+
 export function CommentTracker({ comments, hideResolved, onSelect }: CommentTrackerProps) {
+  const [showResolved, setShowResolved] = useState(false)
   if (comments.length === 0) return null
 
   const sorted = [...comments].sort((a, b) => b.createdAt - a.createdAt)
+  const active = sorted.filter((c) => getCommentStatus(c) !== 'resolved')
+  const resolved = sorted.filter((c) => getCommentStatus(c) === 'resolved')
 
-  const openCount = sorted.filter((c) => getCommentStatus(c) === 'open').length
-  const repliedCount = sorted.filter((c) => getCommentStatus(c) === 'replied').length
-  const resolvedCount = sorted.filter((c) => getCommentStatus(c) === 'resolved').length
+  const openCount = active.filter((c) => getCommentStatus(c) === 'open').length
+  const repliedCount = active.length - openCount
 
   return (
     <div className="ct">
@@ -56,38 +97,29 @@ export function CommentTracker({ comments, hideResolved, onSelect }: CommentTrac
         <span className="ct-counts">
           {openCount > 0 && <span className="ct-count ct-count-open">{openCount} open</span>}
           {repliedCount > 0 && <span className="ct-count ct-count-replied">{repliedCount} replied</span>}
-          {resolvedCount > 0 && <span className="ct-count ct-count-resolved">{resolvedCount} resolved</span>}
+          {resolved.length > 0 && <span className="ct-count ct-count-resolved">{resolved.length} resolved</span>}
         </span>
       </div>
       <ul className="ct-list">
-        {sorted.filter((c) => !hideResolved || getCommentStatus(c) !== 'resolved').map((comment) => {
-          const status = getCommentStatus(comment)
-          return (
-            <li
-              key={comment.id}
-              className={`ct-item ${status === 'resolved' ? 'ct-item-resolved' : ''}`}
-            >
-              <a
-                href={`#comment-${comment.id}`}
-                className="ct-item-link"
-                onClick={onSelect && ((e) => {
-                  e.preventDefault()
-                  onSelect(comment)
-                })}
-              >
-                <div className="ct-item-header">
-                  <StatusBadge status={status} />
-                  <span className="ct-item-file" title={comment.filePath}>
-                    {fileName(comment.filePath)}:{lineRange(comment)}
-                  </span>
-                  <TimeAgo className="ct-item-time" timestamp={comment.createdAt} />
-                </div>
-                <div className="ct-item-body">{truncate(comment.body, 80)}</div>
-              </a>
-            </li>
-          )
-        })}
+        {active.map((comment) => (
+          <Item key={comment.id} comment={comment} onSelect={onSelect} />
+        ))}
       </ul>
+      {resolved.length > 0 && (
+        <>
+          <button className="ct-group" onClick={() => setShowResolved((v) => !v)} aria-expanded={showResolved}>
+            {showResolved ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+            Resolved ({resolved.length})
+          </button>
+          {showResolved && (
+            <ul className="ct-list">
+              {resolved.map((comment) => (
+                <Item key={comment.id} comment={comment} onSelect={hideResolved ? undefined : onSelect} />
+              ))}
+            </ul>
+          )}
+        </>
+      )}
     </div>
   )
 }
