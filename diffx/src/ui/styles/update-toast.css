@@ -1,0 +1,37 @@
+.update-toast {
+    position: fixed;
+    right: 16px;
+    bottom: 16px;
+    z-index: 160;
+    max-width: min(380px, calc(100vw - 88px));
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 10px 10px 14px;
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--text);
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18);
+}
+
+.update-toast a {
+    color: var(--accent, #0969da);
+}
+
+.update-toast-close {
+    display: flex;
+    flex-shrink: 0;
+    padding: 3px;
+    border: none;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--text-secondary);
+    cursor: pointer;
+}
+
+.update-toast-close:hover {
+    background: var(--bg);
+}

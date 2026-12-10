@@ -17,6 +17,7 @@ import { DescriptionPanel } from './components/DescriptionPanel'
 import { GuideView } from './components/GuideView'
 import { ViewControls } from './components/ViewControls'
 import { ScrollTop } from './components/ScrollTop'
+import { UpdateToast } from './components/UpdateToast'
 import { useNarrow } from './useNarrow'
 import { useGuide } from './hooks/useGuide'
 import { useDescription } from './hooks/useDescription'
@@ -354,6 +355,7 @@ export function App() {
           </Virtualizer>
           )}
           <ScrollTop />
+          <UpdateToast />
         </main>
         {description !== null && descriptionOpen && (
           <DescriptionPanel description={description} onClose={toggleDescription} />

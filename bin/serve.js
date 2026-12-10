@@ -5,8 +5,10 @@
  * More repos can be added while it runs: POST /api/repos { path }.
  */
 import { parseArgs } from 'node:util';
+import { fileURLToPath } from 'node:url';
 import { createHub } from '../lib/hub.js';
 import { listen } from '../lib/http.js';
+import { updateChecker } from '../lib/update.js';
 import { NAME } from '../lib/name.js';
 import { DEFAULT_PORT } from '../lib/config.js';
 
@@ -25,7 +27,7 @@ if (!Number.isInteger(port) || port < 1 || port > 65535) {
 
 let hub;
 try {
-  hub = await createHub({ repos: values.repo });
+  hub = await createHub({ repos: values.repo, checkUpdate: updateChecker(fileURLToPath(new URL('..', import.meta.url))) });
   await listen(hub, { port });
 } catch (err) {
   console.error(err.code === 'EADDRINUSE' ? `port ${port} is already in use` : err.message);

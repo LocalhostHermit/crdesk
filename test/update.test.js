@@ -1,0 +1,47 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { githubSlug, isNewer, updateChecker } from '../lib/update.js';
+import { createHub } from '../lib/hub.js';
+
+const built = fs.existsSync(new URL('../diffx/dist/server.mjs', import.meta.url));
+const hubDir = new URL('..', import.meta.url).pathname;
+const version = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
+
+test('isNewer compares x.y.z numerically, with or without a v', () => {
+  assert.equal(isNewer('v0.2.0', '0.1.9'), true);
+  assert.equal(isNewer('0.10.0', 'v0.9.9'), true);
+  assert.equal(isNewer('v1.0.0', '1.0.0'), false);
+  assert.equal(isNewer('v1.0.0', '2.0.0'), false);
+});
+
+test('githubSlug reads https and ssh remotes', () => {
+  assert.equal(githubSlug('https://github.com/me/hub.git\n'), 'me/hub');
+  assert.equal(githubSlug('git@github.com:me/my-hub.git'), 'me/my-hub');
+  assert.equal(githubSlug('https://gitlab.com/me/hub'), null);
+});
+
+test('updateChecker asks at most once an hour and survives failures', async () => {
+  let clock = 0;
+  let calls = 0;
+  let answer = async () => ({ tag: 'v9.0.0', url: 'https://example.invalid/r' });
+  const check = updateChecker(hubDir, { now: () => clock, fetchLatest: () => { calls++; return answer(); } });
+
+  assert.deepEqual(await check(), { current: version, latest: 'v9.0.0', url: 'https://example.invalid/r', newer: true });
+  clock += 59 * 60 * 1000;
+  await check();
+  assert.equal(calls, 1);
+
+  answer = async () => { throw new Error('gh: not logged in'); };
+  clock += 2 * 60 * 1000;
+  assert.deepEqual(await check(), { current: version, latest: null, url: null, newer: false });
+  assert.equal(calls, 2);
+});
+
+test('GET /api/update answers from the checker', { skip: !built && 'diffx is not built' }, async () => {
+  const none = await createHub({});
+  assert.deepEqual(await (await none(new Request('http://127.0.0.1/api/update'))).json(), { current: null, latest: null, url: null, newer: false });
+  const status = { current: '0.0.0', latest: 'v0.1.0', url: 'u', newer: true };
+  const hub = await createHub({ checkUpdate: async () => status });
+  assert.deepEqual(await (await hub(new Request('http://127.0.0.1/api/update'))).json(), status);
+});

@@ -26,9 +26,10 @@ sends a new revision. Only approved CRs go to `main`, so GitHub only ever sees f
 - **Your other devices** through `tailscale serve` (tailnet only). The hub itself only listens on
   `127.0.0.1`.
 - **Your data stays local**: each repo's review data lives in a git-ignored folder inside it.
+- **Update notice**: the pages show a toast when a newer release of the hub is on GitHub.
 
 ## Requirements
-Node 22+, git.
+Node 22+, git. Optional: the `gh` CLI, logged in, for the update notice.
 
 ## Install
 Once, in this folder:
@@ -52,6 +53,12 @@ In the repo you want reviewed:
 ```
 
 Coding agents follow [docs/agent-guide.md](docs/agent-guide.md).
+
+## Updates
+The hub checks the latest GitHub release of its `origin` remote, at most once an hour, through
+`gh`. A release tagged `vX.Y.Z` newer than `version` in `package.json` shows a toast with a link;
+closing it hides that release. To publish one: set `version` in `package.json`, push it to `main`,
+then `gh release create vX.Y.Z`. To update: `git pull`, then `<command> down --all` and `up`.
 
 ## Credits
 Built on a fork of [diffx](https://github.com/wong2/diffx) by wong2 (MIT), kept in `diffx/` with its license.
