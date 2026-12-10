@@ -4,6 +4,7 @@ import '../styles/update-toast.css'
 
 interface Update {
   current: string | null
+  canUpdate: boolean
   latest: string | null
   url: string | null
   newer: boolean
@@ -90,9 +91,11 @@ export function UpdateToast() {
         )}
         {progress.state === 'failed' && <span className="update-toast-error">Update failed: {progress.message}.</span>}
       </span>
-      <button className="update-toast-update" onClick={startUpdate}>
-        {progress.state === 'failed' ? 'Retry' : 'Update'}
-      </button>
+      {update.canUpdate && (
+        <button className="update-toast-update" onClick={startUpdate}>
+          {progress.state === 'failed' ? 'Retry' : 'Update'}
+        </button>
+      )}
       <button className="update-toast-close" onClick={close} title="Dismiss">
         <X size={14} />
       </button>

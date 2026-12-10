@@ -15,6 +15,7 @@ import { DEFAULT_PORT } from '../lib/config.js';
 import { repoRoot } from '../lib/git.js';
 import { migrateState } from '../lib/migrate.js';
 import { DATA_DIR, NAME, STATE_DIR } from '../lib/name.js';
+import { installKind } from '../lib/update.js';
 
 const HUB_DIR = fileURLToPath(new URL('..', import.meta.url));
 migrateState();
@@ -34,8 +35,8 @@ Commands:
   status   Is the hub running, on which port, and which repos it serves.
   wait     Wait for the owner's decision on a CR: exits 10 when approved, 11 when changes
            are requested, 1 on error.
-  update   Pull the hub's own folder (its current branch, fast-forward only), rebuild, and
-           restart the hub if it's running.
+  update   Update the hub and restart it if it's running. A git clone pulls its current
+           branch (fast-forward only) and rebuilds; a Homebrew install runs brew upgrade.
   help     Show this help.
 
 Options:
@@ -230,8 +231,11 @@ async function down() {
 const hubGit = (...args) =>
   execFileSync('git', ['-C', HUB_DIR, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
 
-// Pull the hub's own branch, rebuild, and restart the hub if "up" started it.
+// Bring the hub up to date the way it was installed, and restart it if "up" started it.
 async function update() {
+  const kind = installKind(HUB_DIR);
+  if (kind === 'homebrew') return brewUpdate();
+  if (kind === 'other') fail(`${path.resolve(HUB_DIR)} isn't a git clone or a Homebrew install: update it the way you installed it`);
   const branch = branchToPull();
   const before = hubGit('rev-parse', 'HEAD');
   pull(branch);
@@ -269,15 +273,33 @@ version and drops your local commits on ${branch}:
   }
 }
 
-// Same port, repos and tailnet sharing as before.
-async function restartHub() {
+// Homebrew: upgrade the formula, then restart the hub with the new version's command.
+async function brewUpdate() {
+  const prefix = path.resolve(HUB_DIR).split(/[\\/]Cellar[\\/]/)[0];
+  const brew = (...args) => execFileSync(path.join(prefix, 'bin', 'brew'), args, { stdio: 'inherit' });
+  const version = () => readJsonFile(path.join(prefix, 'opt', NAME, 'libexec', 'package.json'), {}).version;
+  const before = version();
+  brew('update', '--quiet');
+  brew('upgrade', NAME);
+  if (version() === before) return console.log('already up to date');
+  await restartHub(path.join(prefix, 'bin', NAME));
+}
+
+// Same port, repos and tailnet sharing as before. `command` runs the restart instead of this copy
+// of the code (Homebrew has just replaced it).
+async function restartHub(command = null) {
   const hub = await running(values.port === undefined ? undefined : Number(values.port));
   if (!hub) return console.log(`updated; ${NAME} isn't running ("${NAME} up" starts it)`);
   if (!hub.pid) return console.log(`updated; restart the hub on port ${hub.port} yourself to use it`);
   await stopHub(hub);
-  values.port = String(hub.port);
-  values.tailnet = Boolean(hub.tailnet);
-  await up({ addRepo: false });
+  if (command) {
+    // run from the state folder, outside any repo, so up adds none
+    execFileSync(command, ['up', '--port', String(hub.port), ...(hub.tailnet ? ['--tailnet'] : [])], { cwd: STATE_DIR, stdio: 'inherit' });
+  } else {
+    values.port = String(hub.port);
+    values.tailnet = Boolean(hub.tailnet);
+    await up({ addRepo: false });
+  }
   console.log('updated and restarted. Agents running "wait" lost their connection: run it again.');
 }
 

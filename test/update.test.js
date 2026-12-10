@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { githubSlug, isNewer, updateChecker, updateStarter } from '../lib/update.js';
+import { githubSlug, installKind, isNewer, updateChecker, updateStarter } from '../lib/update.js';
 import { createHub } from '../lib/hub.js';
 
 const built = fs.existsSync(new URL('../diffx/dist/server.mjs', import.meta.url));
@@ -30,14 +30,14 @@ test('updateChecker asks at most once an hour and survives failures', async () =
   let answer = async () => ({ tag: 'v9.0.0', url: 'https://example.invalid/r' });
   const check = updateChecker(hubDir, { now: () => clock, fetchLatest: () => { calls++; return answer(); } });
 
-  assert.deepEqual(await check(), { current: version, latest: 'v9.0.0', url: 'https://example.invalid/r', newer: true });
+  assert.deepEqual(await check(), { current: version, canUpdate: true, latest: 'v9.0.0', url: 'https://example.invalid/r', newer: true });
   clock += 59 * 60 * 1000;
   await check();
   assert.equal(calls, 1);
 
   answer = async () => { throw new Error('gh: not logged in'); };
   clock += 2 * 60 * 1000;
-  assert.deepEqual(await check(), { current: version, latest: null, url: null, newer: false });
+  assert.deepEqual(await check(), { current: version, canUpdate: true, latest: null, url: null, newer: false });
   assert.equal(calls, 2);
 });
 
@@ -76,5 +76,23 @@ test('updateStarter refuses with uncommitted changes or no upstream branch', () 
     assert.match(body.error, /uncommitted changes/);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('installKind tells a clone, a Homebrew install and anything else apart', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'install-kind-'));
+  try {
+    const clone = path.join(root, 'clone');
+    fs.mkdirSync(path.join(clone, '.git'), { recursive: true });
+    const keg = path.join(root, 'Cellar', 'crdesk', '0.1.0', 'libexec');
+    fs.mkdirSync(keg, { recursive: true });
+    const plain = path.join(root, 'plain');
+    fs.mkdirSync(plain);
+    assert.equal(installKind(clone), 'git');
+    assert.equal(installKind(keg), 'homebrew');
+    assert.equal(installKind(plain), 'other');
+    assert.equal(updateStarter(plain, 1, path.join(root, 'update.log'))().status, 409);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
   }
 });
