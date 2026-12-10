@@ -50,6 +50,7 @@ In the repo you want reviewed:
 <command> status           # links, or "not running"
 <command> down             # stop serving this repo; down --all stops the hub
 <command> wait --cr 017    # wait for Approve (exit 10) or Request changes (exit 11) on CR-017
+<command> update           # pull, rebuild and restart the hub
 <command> --help           # every command and option
 ```
 
@@ -59,7 +60,7 @@ Coding agents follow [docs/agent-guide.md](docs/agent-guide.md).
 The hub checks the latest GitHub release of its `origin` remote, at most once an hour, through
 `gh`. A release tagged `vX.Y.Z` newer than `version` in `package.json` shows a toast with a link;
 closing it hides that release. To publish one: set `version` in `package.json`, push it to `main`,
-then `gh release create vX.Y.Z`. To update: `git pull`, then `<command> down --all` and `up`.
+then `gh release create vX.Y.Z`. To update: `<command> update`.
 
 ## Credits
 Built on a fork of [diffx](https://github.com/wong2/diffx) by wong2 (MIT), kept in `diffx/` with its license.

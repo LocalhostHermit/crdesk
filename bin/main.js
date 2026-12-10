@@ -32,6 +32,8 @@ Commands:
   status   Is the hub running, on which port, and which repos it serves.
   wait     Wait for the owner's decision on a CR: exits 10 when approved, 11 when changes
            are requested, 1 on error.
+  update   Pull the hub's own folder (its current branch, fast-forward only), rebuild, and
+           restart the hub if it's running.
   help     Show this help.
 
 Options:
@@ -152,8 +154,8 @@ function ignoreDataDir(repo) {
   fs.appendFileSync(exclude, `${current && !current.endsWith('\n') ? '\n' : ''}${line}\n`);
 }
 
-async function up() {
-  const repo = await findRepo();
+async function up({ addRepo = true } = {}) {
+  const repo = addRepo ? await findRepo() : null;
   const port = values.port === undefined ? undefined : Number(values.port);
   if (port !== undefined && (!Number.isInteger(port) || port < 1 || port > 65535)) fail(`--port must be 1 to 65535, got "${values.port}"`);
 
@@ -223,6 +225,60 @@ async function down() {
   if (hub.repos.filter((r) => r.path !== repo).length === 0) await stopHub(hub);
 }
 
+const hubGit = (...args) =>
+  execFileSync('git', ['-C', HUB_DIR, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+
+// Pull the hub's own branch, rebuild, and restart the hub if "up" started it.
+async function update() {
+  const branch = branchToPull();
+  const before = hubGit('rev-parse', 'HEAD');
+  pull(branch);
+  const built = fs.existsSync(path.join(HUB_DIR, 'diffx', 'dist', 'server.mjs'));
+  if (hubGit('rev-parse', 'HEAD') === before && built) return console.log('already up to date');
+
+  console.log('building...');
+  execFileSync('npm', ['--prefix', HUB_DIR, 'run', 'build:diffx'], { stdio: 'inherit' });
+  await restartHub();
+}
+
+// The hub folder's branch; fails if there are local changes or no upstream to pull from.
+function branchToPull() {
+  const dir = path.resolve(HUB_DIR);
+  if (hubGit('status', '--porcelain', '--untracked-files=no')) fail(`${dir} has uncommitted changes: commit or stash them first`);
+  const branch = hubGit('rev-parse', '--abbrev-ref', 'HEAD');
+  if (branch === 'HEAD') fail(`${dir} isn't on a branch: check one out first`);
+  try {
+    hubGit('rev-parse', '@{upstream}');
+  } catch {
+    fail(`${branch} has no upstream branch to pull from. Set one, for example:
+  git -C ${dir} branch --set-upstream-to=origin/${branch}`);
+  }
+  return branch;
+}
+
+function pull(branch) {
+  console.log(`pulling ${branch}...`);
+  try {
+    execFileSync('git', ['-C', HUB_DIR, 'pull', '--ff-only'], { stdio: 'inherit' });
+  } catch {
+    fail(`git pull --ff-only failed. If ${branch} was rewritten on the remote, this takes the remote's
+version and drops your local commits on ${branch}:
+  git -C ${path.resolve(HUB_DIR)} reset --hard @{upstream}`);
+  }
+}
+
+// Same port, repos and tailnet sharing as before.
+async function restartHub() {
+  const hub = await running(values.port === undefined ? undefined : Number(values.port));
+  if (!hub) return console.log(`updated; ${NAME} isn't running ("${NAME} up" starts it)`);
+  if (!hub.pid) return console.log(`updated; restart the hub on port ${hub.port} yourself to use it`);
+  await stopHub(hub);
+  values.port = String(hub.port);
+  values.tailnet = Boolean(hub.tailnet);
+  await up({ addRepo: false });
+  console.log('updated and restarted. Agents running "wait" lost their connection: run it again.');
+}
+
 async function status() {
   const hub = await running(values.port === undefined ? undefined : Number(values.port));
   if (!hub) {
@@ -283,7 +339,7 @@ if (values.help || positionals[0] === 'help') {
   process.stdout.write(USAGE);
   process.exit(0);
 }
-const commands = { up, down, status, wait };
+const commands = { up, down, status, wait, update };
 const command = commands[positionals[0]];
 if (!command || positionals.length > 1) {
   fail(`${positionals[0] ? `unknown command: ${positionals.join(' ')}` : 'no command given'}\n\n${USAGE}`);
