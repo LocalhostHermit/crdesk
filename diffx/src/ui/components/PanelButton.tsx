@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 
-/** A full-width button in the view controls box, highlighted while what it opens is open. */
+/** An icon button in the view bar, highlighted while what it opens is open; its label shows on hover. */
 export function PanelButton({ icon, label, on, onClick }: {
   icon: ReactNode
   label: string
@@ -8,9 +8,8 @@ export function PanelButton({ icon, label, on, onClick }: {
   onClick: () => void
 }) {
   return (
-    <button className={`vc-btn ${on ? 'on' : ''}`} onClick={onClick}>
+    <button className={`vc-icon ${on ? 'on' : ''}`} onClick={onClick} title={label} aria-label={label} aria-pressed={on}>
       {icon}
-      {label}
     </button>
   )
 }

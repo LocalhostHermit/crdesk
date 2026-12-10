@@ -1,7 +1,5 @@
-import { useState } from 'react'
-import { ChevronsUp, FileText, SlidersHorizontal } from 'lucide-react'
+import { FileText } from 'lucide-react'
 import '../styles/view-controls.css'
-import { useNarrow } from '../useNarrow'
 import { PanelButton } from './PanelButton'
 import { Segmented } from './Segmented'
 import { SettingsMenu, type SettingsMenuProps } from './SettingsMenu'
@@ -16,7 +14,7 @@ interface ViewControlsProps extends SettingsMenuProps {
   onToggleDescription: () => void
 }
 
-/** Guide / Diff, Split / Unified, Settings and Description, stacked in a box floating at the top right of the main area. */
+/** Guide / Diff and Split / Unified on the left, Settings and Description on the right: a bar along the top of the main area. */
 export function ViewControls({
   mode,
   onModeChange,
@@ -27,38 +25,20 @@ export function ViewControls({
   onToggleDescription,
   ...settings
 }: ViewControlsProps) {
-  const narrow = useNarrow()
-  // On a phone the box starts hidden (it sits over the content) and that isn't saved.
-  const [collapsed, setCollapsed] = useState(() =>
-    matchMedia('(max-width: 768px)').matches || localStorage.getItem('view-controls-collapsed') === 'true')
-  const collapse = (value: boolean) => {
-    if (!narrow) localStorage.setItem('view-controls-collapsed', String(value))
-    setCollapsed(value)
-  }
-
-  if (collapsed) {
-    return (
-      <button className="view-controls-open" onClick={() => collapse(false)} title="Show view controls">
-        <SlidersHorizontal size={14} />
-      </button>
-    )
-  }
-
   return (
-    <div className="view-controls">
+    <div className="view-bar">
       {mode !== null && (
         <Segmented options={[['guide', 'Guide'], ['diff', 'Diff']]} value={mode} onChange={onModeChange} />
       )}
       {canSplit && (
         <Segmented options={[['split', 'Split'], ['unified', 'Unified']]} value={diffStyle} onChange={onDiffStyleChange} />
       )}
-      <SettingsMenu {...settings} />
-      {descriptionOpen !== null && (
-        <PanelButton icon={<FileText size={13} />} label="Description" on={descriptionOpen} onClick={onToggleDescription} />
-      )}
-      <button className="vc-hide" onClick={() => collapse(true)} title="Hide view controls">
-        <ChevronsUp size={13} />
-      </button>
+      <span className="view-bar-end">
+        <SettingsMenu {...settings} />
+        {descriptionOpen !== null && (
+          <PanelButton icon={<FileText size={15} />} label="Description" on={descriptionOpen} onClick={onToggleDescription} />
+        )}
+      </span>
     </div>
   )
 }

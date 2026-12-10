@@ -1,40 +1,58 @@
-/* Floating view controls, top right of the main area */
-.main {
-    position: relative;
-}
-
-.view-controls {
-    position: absolute;
-    top: 12px;
-    right: 20px;
-    z-index: 50;
-    width: 144px;
+/* The view bar: a thin bar along the top of the main area, above the code */
+.view-bar {
+    flex-shrink: 0;
     display: flex;
-    flex-direction: column;
-    gap: 6px;
-    padding: 6px;
-    background: color-mix(in srgb, var(--bg-secondary) 88%, transparent);
-    backdrop-filter: blur(6px);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    box-shadow: var(--shadow-md);
+    align-items: center;
+    gap: var(--sp-2);
+    padding: 6px var(--sp-3);
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
 }
 
+.view-bar-end {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: var(--sp-1);
+}
+
+/* Segmented control: the chosen option is blue, like an open panel's button */
 .vc-seg {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
+    display: inline-flex;
     gap: 2px;
+    height: 28px;
     padding: 2px;
-    background: var(--bg);
-    border: 1px solid var(--border);
+    background: var(--bg-muted);
     border-radius: var(--radius-md);
 }
 
-.vc-seg button,
-.vc-btn {
-    height: 24px;
-    font: 500 12px/1 inherit;
-    font-family: inherit;
+.vc-seg button {
+    padding: 0 10px;
+    font: inherit;
+    font-size: var(--fs-sm);
+    font-weight: 500;
+    color: var(--text-secondary);
+    background: transparent;
+    border: none;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+}
+
+.vc-seg button:hover {
+    color: var(--text);
+}
+
+.vc-seg button.on {
+    color: var(--primary);
+    background: var(--primary-soft);
+}
+
+.vc-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
     color: var(--text-secondary);
     background: transparent;
     border: none;
@@ -42,113 +60,23 @@
     cursor: pointer;
 }
 
-.vc-seg button:hover,
-.vc-btn:hover {
+.vc-icon:hover {
     color: var(--text);
+    background: var(--bg-muted);
 }
 
-.vc-seg button.on,
-.vc-btn.on {
+.vc-icon.on {
     color: var(--primary);
-    background: color-mix(in srgb, var(--primary) 16%, transparent);
-}
-
-.vc-btn {
-    width: 100%;
-    height: 28px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    background: var(--bg);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md);
+    background: var(--primary-soft);
 }
 
 .vc-settings {
     position: relative;
 }
 
-.view-controls .settings-menu {
-    top: 0;
-    right: calc(100% + 14px);
+.view-bar .settings-menu {
+    top: calc(100% + 6px);
+    right: 0;
     left: auto;
     margin-top: 0;
-}
-
-.vc-hide {
-    height: 16px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: var(--text-secondary);
-    background: transparent;
-    border: none;
-    border-radius: var(--radius-md);
-    cursor: pointer;
-}
-
-.vc-hide:hover {
-    color: var(--text);
-    background: var(--bg);
-}
-
-.view-controls-open {
-    position: absolute;
-    top: 12px;
-    right: 20px;
-    z-index: 50;
-    width: 32px;
-    height: 32px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: var(--text-secondary);
-    background: color-mix(in srgb, var(--bg-secondary) 88%, transparent);
-    backdrop-filter: blur(6px);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    box-shadow: var(--shadow-md);
-    cursor: pointer;
-}
-
-.view-controls-open:hover {
-    color: var(--text);
-}
-
-/* Phones: the box sits at the bottom right, in thumb reach; the settings menu opens above it. */
-@media (max-width: 768px) {
-    .view-controls,
-    .view-controls-open {
-        position: fixed;
-        top: auto;
-        bottom: 16px;
-        right: 16px;
-    }
-
-    .view-controls-open {
-        width: 44px;
-        height: 44px;
-        border-radius: 22px;
-    }
-
-    .vc-settings {
-        position: static;
-    }
-
-    .view-controls .settings-menu {
-        top: auto;
-        bottom: calc(100% + 8px);
-        right: 0;
-        left: auto;
-        min-width: 240px;
-    }
-}
-
-/* The branch holding the CR's commits, cut off with an ellipsis if long */
-.toolbar-cr {
-    max-width: 40vw;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
 }

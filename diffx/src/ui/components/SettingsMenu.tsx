@@ -44,7 +44,7 @@ export function SettingsMenu({
 
   return (
     <div className="vc-settings" ref={ref}>
-      <PanelButton icon={<Settings size={13} />} label="Settings" on={open} onClick={() => setOpen(!open)} />
+      <PanelButton icon={<Settings size={15} />} label="Settings" on={open} onClick={() => setOpen(!open)} />
       {open && (
         <div className="settings-menu">
           {!customMode && (
