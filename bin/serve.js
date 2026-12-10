@@ -8,6 +8,7 @@ import { parseArgs } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import { createHub } from '../lib/hub.js';
 import { listen } from '../lib/http.js';
+import { migrateCommand } from '../lib/migrate.js';
 import { updateChecker } from '../lib/update.js';
 import { NAME } from '../lib/name.js';
 import { DEFAULT_PORT } from '../lib/config.js';
@@ -27,7 +28,13 @@ if (!Number.isInteger(port) || port < 1 || port > 65535) {
 
 let hub;
 try {
-  hub = await createHub({ repos: values.repo, checkUpdate: updateChecker(fileURLToPath(new URL('..', import.meta.url))) });
+  const hubDir = fileURLToPath(new URL('..', import.meta.url));
+  try {
+    migrateCommand(hubDir);
+  } catch (err) {
+    console.error(`couldn't relink the ${NAME} command: ${err.message}`);
+  }
+  hub = await createHub({ repos: values.repo, checkUpdate: updateChecker(hubDir) });
   await listen(hub, { port });
 } catch (err) {
   console.error(err.code === 'EADDRINUSE' ? `port ${port} is already in use` : err.message);

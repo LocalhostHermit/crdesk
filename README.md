@@ -1,4 +1,4 @@
-# Local review hub (name TBD)
+# crdesk
 
 Review code changes on your own machine instead of in GitHub pull requests.
 

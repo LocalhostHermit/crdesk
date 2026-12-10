@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
-import { DATA_DIR } from '../lib/name.js';
+import { DATA_DIR, NAME } from '../lib/name.js';
 
 const built = fs.existsSync(new URL('../diffx/dist/server.mjs', import.meta.url));
 const skip = !built && 'diffx is not built: run npm run build:diffx';
@@ -38,7 +38,7 @@ const run = (cwd, ...args) => {
   const r = spawnSync(process.execPath, [MAIN, ...args], { cwd, encoding: 'utf8', env: { ...process.env, XDG_STATE_HOME: state } });
   return { code: r.status, out: r.stdout + r.stderr };
 };
-const hubPid = () => JSON.parse(fs.readFileSync(path.join(state, 'review-hub', 'hub.json'), 'utf8')).pid;
+const hubPid = () => JSON.parse(fs.readFileSync(path.join(state, NAME, 'hub.json'), 'utf8')).pid;
 // A fresh connection each time: fetch would reuse a kept-alive socket to a hub that was restarted.
 const served = (port) => new Promise((resolve, reject) => {
   http.get({ host: '127.0.0.1', port, path: '/api/repos', agent: false }, (res) => {

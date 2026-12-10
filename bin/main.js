@@ -13,9 +13,11 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { DEFAULT_PORT } from '../lib/config.js';
 import { repoRoot } from '../lib/git.js';
+import { migrateState } from '../lib/migrate.js';
 import { DATA_DIR, NAME, STATE_DIR } from '../lib/name.js';
 
 const HUB_DIR = fileURLToPath(new URL('..', import.meta.url));
+migrateState();
 const STATE = path.join(STATE_DIR, 'hub.json');
 const REPOS = path.join(STATE_DIR, 'repos.json');
 const LOG = path.join(STATE_DIR, 'hub.log');

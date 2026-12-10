@@ -1,7 +1,7 @@
 > **Here to use this hub to review work in another repo or project?** Follow
 > [docs/agent-guide.md](docs/agent-guide.md). The rest of this file is for working *on* the hub.
 
-# Developing the local review hub (name TBD)
+# Developing crdesk
 
 Local code review on top of diffx: a home page listing every change request (CR) of a repo, one
 page per CR with its diff, description, comments and Approve / Request changes. No GitHub PRs.
@@ -32,8 +32,9 @@ page per CR with its diff, description, comments and Approve / Request changes. 
 - Servers bind to `127.0.0.1` only. Remote access is `tailscale serve --http` (tailnet only),
   never `tailscale funnel`, never `0.0.0.0`.
 - Must work for any git repo and for a single CR, not only for stacks.
-- The project name is undecided: it appears only in `lib/name.js`, `package.json`, `.gitignore`
-  and the data folder name in `docs/agent-guide.md`.
+- The project is named crdesk. The name appears only in `lib/name.js`, `package.json`,
+  `package-lock.json`, `.gitignore` and the headings of README.md, AGENTS.md and CLAUDE.md. Earlier
+  names are listed in `lib/name.js`, so `lib/migrate.js` can move data saved under them.
 - Code comments describe what the code does now, not future plans.
 
 ## Agent guide (`docs/agent-guide.md`)

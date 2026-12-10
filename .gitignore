@@ -1,4 +1,4 @@
 node_modules/
 # This project's own review data (CR descriptions, guides, approvals, comments). Never committed.
-.review-hub/
+.crdesk/
 *.tmp
