@@ -1,5 +1,5 @@
-import { useState, useEffect } from 'react'
-import { UserCircle, CheckCircle2, Bot } from 'lucide-react'
+import { useState, useEffect, type ReactNode } from 'react'
+import { Bot, CheckCircle2, PencilLine, RotateCcw, Send, Trash2, User } from 'lucide-react'
 import type { ReviewComment } from '../../types'
 import { TimeAgo } from './TimeAgo'
 import { lineRange } from '../utils'
@@ -15,9 +15,64 @@ interface CommentBubbleProps {
   onEdit: (id: string, body: string, replyId?: string) => void
 }
 
+/** Who wrote a message: a tinted tile with a person (you) or a robot (the agent). */
+function Author({ agent }: { agent: boolean }) {
+  return agent ? (
+    <span className="thread-author thread-author-agent" title="Agent">
+      <Bot size={14} />
+    </span>
+  ) : (
+    <span className="thread-author thread-author-you" title="You">
+      <User size={14} />
+    </span>
+  )
+}
+
+function IconButton({ title, onClick, children }: { title: string; onClick: () => void; children: ReactNode }) {
+  return (
+    <button className="thread-icon" onClick={onClick} title={title} aria-label={title}>
+      {children}
+    </button>
+  )
+}
+
+/** A one-line reply box that grows as you type; Enter sends, Shift+Enter adds a line. */
+function ReplyBox({ onSend }: { onSend: (body: string) => void }) {
+  const [body, setBody] = useState('')
+  const send = () => {
+    const trimmed = body.trim()
+    if (!trimmed) return
+    onSend(trimmed)
+    setBody('')
+  }
+  return (
+    <div className="thread-reply">
+      <textarea
+        value={body}
+        rows={1}
+        placeholder="Reply…"
+        onChange={(e) => {
+          setBody(e.target.value)
+          e.target.style.height = 'auto'
+          e.target.style.height = `${e.target.scrollHeight}px`
+        }}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault()
+            send()
+          }
+          if (e.key === 'Escape') setBody('')
+        }}
+      />
+      <button className="thread-send" onClick={send} disabled={!body.trim()} title="Send reply" aria-label="Send reply">
+        <Send size={15} />
+      </button>
+    </div>
+  )
+}
+
 export function CommentBubble({ comment, onDelete, onReply, onResolve, onReopen, onEdit }: CommentBubbleProps) {
   const [, setTick] = useState(0)
-  const [replying, setReplying] = useState(false)
   // The comment's own id while editing it, a reply's id while editing that reply.
   const [editing, setEditing] = useState<string | null>(null)
   const isResolved = comment.status === 'resolved'
@@ -27,114 +82,71 @@ export function CommentBubble({ comment, onDelete, onReply, onResolve, onReopen,
     return () => clearInterval(timer)
   }, [])
 
-  return (
-    <div className={`comment-bubble ${isResolved ? 'comment-resolved' : ''}`} id={`comment-${comment.id}`}>
-      <div className="comment-bubble-header">
-        <UserCircle size={18} className="comment-bubble-avatar" />
-        <span className="comment-bubble-time">
-          <TimeAgo className="" timestamp={comment.createdAt} />
-          {comment.editedAt && ' · edited'}
+  const range = lineRange(comment)
+  const message = (id: string, agent: boolean, body: string, createdAt: number, edited: boolean, editable: boolean, replyId?: string) => (
+    <div className="thread-msg" key={id}>
+      <div className="thread-msg-h">
+        <Author agent={agent} />
+        <span className="thread-time">
+          <TimeAgo className="" timestamp={createdAt} />
+          {edited && ' · edited'}
         </span>
-        {comment.startLineNumber && (
-          <span className="comment-bubble-time">lines {lineRange(comment)}</span>
-        )}
-        {isResolved && (
-          <span className="comment-bubble-resolved">
-            <CheckCircle2 size={14} />
-            Resolved
+        {editable && editing === null && (
+          <span className="thread-acts">
+            <IconButton title="Edit" onClick={() => setEditing(id)}>
+              <PencilLine size={14} />
+            </IconButton>
           </span>
         )}
-        {!isResolved && (
-          <button
-            className="comment-bubble-delete"
-            onClick={() => onDelete(comment.id)}
-            title="Delete comment"
-          >
-            &times;
-          </button>
-        )}
       </div>
-      {editing === comment.id ? (
+      {editing === id ? (
         <CommentForm
-          initialBody={comment.body}
+          initialBody={body}
           submitLabel="Save"
-          onSubmit={(body) => {
-            onEdit(comment.id, body)
+          onSubmit={(text) => {
+            onEdit(comment.id, text, replyId)
             setEditing(null)
           }}
           onCancel={() => setEditing(null)}
         />
       ) : (
-        <div className="comment-bubble-body">{comment.body}</div>
+        <div className="thread-body">{body}</div>
       )}
-      {comment.replies?.length > 0 && (
-        <div className="comment-replies">
-          {comment.replies.map((reply) => (
-            <div key={reply.id} className="comment-reply">
-              <div className="comment-reply-header">
-                {reply.author === 'user' ? (
-                  <UserCircle size={16} className="comment-reply-avatar comment-reply-avatar-user" />
-                ) : (
-                  <Bot size={16} className="comment-reply-avatar" />
-                )}
-                <span className="comment-bubble-time">
-                  <TimeAgo className="" timestamp={reply.createdAt} />
-                  {reply.editedAt && ' · edited'}
-                </span>
-                {!isResolved && editing === null && canEdit(comment, reply.id) && (
-                  <button className="comment-reply-edit" onClick={() => setEditing(reply.id)}>
-                    Edit
-                  </button>
-                )}
-              </div>
-              {editing === reply.id ? (
-                <CommentForm
-                  initialBody={reply.body}
-                  submitLabel="Save"
-                  onSubmit={(body) => {
-                    onEdit(comment.id, body, reply.id)
-                    setEditing(null)
-                  }}
-                  onCancel={() => setEditing(null)}
-                />
-              ) : (
-                <div className="comment-reply-body">{reply.body}</div>
-              )}
-            </div>
-          ))}
-        </div>
-      )}
-      {isResolved ? (
-        <div className="comment-bubble-actions">
-          <button className="comment-bubble-action" onClick={() => onReopen(comment.id)}>
-            Reopen
-          </button>
-        </div>
-      ) : replying ? (
-        <CommentForm
-          placeholder="Reply..."
-          submitLabel="Reply"
-          onSubmit={(body) => {
-            onReply(comment.id, body)
-            setReplying(false)
-          }}
-          onCancel={() => setReplying(false)}
-        />
-      ) : (
-        <div className="comment-bubble-actions">
-          <button className="comment-bubble-action" onClick={() => setReplying(true)}>
-            Reply
-          </button>
-          {editing === null && canEdit(comment) && (
-            <button className="comment-bubble-action" onClick={() => setEditing(comment.id)}>
-              Edit
-            </button>
+    </div>
+  )
+
+  return (
+    <div className={`comment-bubble thread ${isResolved ? 'comment-resolved' : ''}`} id={`comment-${comment.id}`}>
+      <div className="thread-h">
+        <span>{range.includes('–') ? `Lines ${range}` : `Line ${range}`}</span>
+        <span className="thread-acts">
+          {isResolved ? (
+            <>
+              <span className="thread-resolved">
+                <CheckCircle2 size={13} />
+                Resolved
+              </span>
+              <IconButton title="Reopen" onClick={() => onReopen(comment.id)}>
+                <RotateCcw size={14} />
+              </IconButton>
+            </>
+          ) : (
+            <>
+              <IconButton title="Resolve" onClick={() => onResolve(comment.id)}>
+                <CheckCircle2 size={15} />
+              </IconButton>
+              <IconButton title="Delete" onClick={() => onDelete(comment.id)}>
+                <Trash2 size={14} />
+              </IconButton>
+            </>
           )}
-          <button className="comment-bubble-action" onClick={() => onResolve(comment.id)}>
-            Resolve
-          </button>
-        </div>
+        </span>
+      </div>
+      {message(comment.id, false, comment.body, comment.createdAt, !!comment.editedAt, !isResolved && canEdit(comment))}
+      {comment.replies?.map((reply) =>
+        message(reply.id, reply.author !== 'user', reply.body, reply.createdAt, !!reply.editedAt, !isResolved && canEdit(comment, reply.id), reply.id),
       )}
+      {!isResolved && editing === null && <ReplyBox onSend={(body) => onReply(comment.id, body)} />}
     </div>
   )
 }

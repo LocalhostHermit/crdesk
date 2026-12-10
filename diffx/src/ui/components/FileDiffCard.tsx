@@ -5,6 +5,8 @@ import type { ReviewComment } from '../../types'
 import { CommentForm } from './CommentForm'
 import { CommentBubble } from './CommentBubble'
 import { useTheme } from '../theme'
+import { copyText } from '../utils'
+import { Check, Copy, MessageSquare } from 'lucide-react'
 
 interface PendingComment {
   side: AnnotationSide
@@ -43,6 +45,35 @@ function unifiedRows(fileDiff: FileDiffMetadata): Row[] {
     }
   }
   return rows
+}
+
+const KIND: Record<FileDiffMetadata['type'], string> = {
+  change: 'Modified',
+  new: 'Added',
+  deleted: 'Deleted',
+  'rename-pure': 'Renamed',
+  'rename-changed': 'Renamed',
+}
+
+/** Copies the file's path; shows a check for a moment after. */
+function CopyPath({ path }: { path: string }) {
+  const [copied, setCopied] = useState(false)
+  return (
+    <button
+      className="file-copy-path"
+      title={copied ? 'Copied' : 'Copy path'}
+      aria-label="Copy path"
+      onClick={(e) => {
+        e.stopPropagation()
+        copyText(path).then(() => {
+          setCopied(true)
+          setTimeout(() => setCopied(false), 1500)
+        })
+      }}
+    >
+      {copied ? <Check size={13} /> : <Copy size={13} />}
+    </button>
+  )
 }
 
 interface FileDiffCardProps {
@@ -190,15 +221,27 @@ export const FileDiffCard = memo(function FileDiffCard({
             }}
             lineAnnotations={allAnnotations}
             selectedLines={dragRange ?? (pending?.startLineNumber ? { start: pending.startLineNumber, side: pending.startSide ?? pending.side, end: pending.lineNumber, endSide: pending.side } : null)}
-            renderHeaderMetadata={() => hideViewed ? null : (
-              <label className="viewed-label" onClick={(e) => e.stopPropagation()}>
-                <input
-                  type="checkbox"
-                  checked={viewed}
-                  onChange={(e) => onViewedChange(filePath, e.target.checked)}
-                />
-                Viewed
-              </label>
+            renderHeaderPrefix={() => <span className={`file-kind file-kind-${fileDiff.type}`}>{KIND[fileDiff.type]}</span>}
+            renderHeaderMetadata={() => (
+              <span className="file-meta">
+                <CopyPath path={filePath} />
+                {annotations.length > 0 && (
+                  <span className="file-comments" title={`${annotations.length} comment${annotations.length === 1 ? '' : 's'}`}>
+                    <MessageSquare size={13} />
+                    {annotations.length}
+                  </span>
+                )}
+                {!hideViewed && (
+                  <label className="viewed-label" onClick={(e) => e.stopPropagation()}>
+                    <input
+                      type="checkbox"
+                      checked={viewed}
+                      onChange={(e) => onViewedChange(filePath, e.target.checked)}
+                    />
+                    Viewed
+                  </label>
+                )}
+              </span>
             )}
             renderAnnotation={(annotation) => {
               if ('_pending' in annotation.metadata) {
