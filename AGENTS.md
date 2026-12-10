@@ -51,6 +51,6 @@ Only when the owner asks for one:
 
 `.github/workflows/release.yml` then builds `crdesk-X.Y.Z.tar.gz` with `scripts/package.sh` (the
 built pages and only the run-time packages), attaches it to the release, and points
-`Formula/crdesk.rb` in shree-venkatesh/homebrew-tap at it. That step needs the
-`HOMEBREW_TAP_TOKEN` secret on this repo (a fine-grained token with Contents read and write on the
-tap only); without it, the formula has to be updated by hand.
+`Formula/crdesk.rb` in shree-venkatesh/homebrew-tap at it, pushing with the
+`HOMEBREW_TAP_DEPLOY_KEY` secret on this repo (the private half of a deploy key with write access
+to the tap only). Without it, the formula has to be updated by hand.
