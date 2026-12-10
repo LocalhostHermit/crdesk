@@ -234,7 +234,7 @@ test('revisions: views, changes since, read-only older revision, notes in the de
   assert.match((await refused.json()).error, /read-only/);
   assert.equal((await (await call(hub, 'GET', '/cr/001/api/comments')).json()).length, 1);
 
-  assert.match(await (await call(hub, 'GET', '/cr/001/rev/1/api/description')).text(), /## Revisions[\s\S]*\| 2 \| `[0-9a-f]{7}` \| .* \| Round 1: added three \|/);
+  assert.match(await (await call(hub, 'GET', '/cr/001/rev/1/api/description')).text(), /## Revisions[\s\S]*\| 2 \| `[0-9a-f]{7}` \| \d{1,2} (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{4}, \d\d:\d\d \S+ \| Round 1: added three \|/);
   assert.equal((await call(hub, 'GET', '/cr/001/rev/1')).headers.get('location'), `${base()}/cr/001/rev/1/`);
   for (const url of ['/cr/001/rev/2/', '/cr/001/since/2/', '/cr/001/rev/9/']) {
     assert.equal((await call(hub, 'GET', url)).status, 404, url);

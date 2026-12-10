@@ -1,4 +1,5 @@
 import type { Decision, Review } from '../hooks/useReview'
+import { fullTime } from '../utils'
 
 const LABEL = { pending: 'Not reviewed', approved: 'Approved', changes: 'Changes requested', stale: 'Changed since approval' }
 
@@ -13,7 +14,7 @@ export function ReviewControls({ review, onDecide }: ReviewControlsProps) {
     ? `Approved rev ${decision!.revision}, now rev ${latest}`
     : `${LABEL[state]} · rev ${latest}`
   const decided = state === 'approved' || state === 'changes' || state === 'stale'
-  const title = decided && decision ? `${decision.head.slice(0, 7)} · ${new Date(decision.at).toLocaleString()}` : undefined
+  const title = decided && decision ? `${decision.head.slice(0, 7)} · ${fullTime(Date.parse(decision.at))}` : undefined
 
   return (
     <div className="review-controls">

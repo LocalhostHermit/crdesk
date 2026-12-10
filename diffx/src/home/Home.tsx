@@ -3,6 +3,7 @@ import type { ReviewState } from '../ui/hooks/useReview'
 import { type Cr, crKey, useCrs, useOpenThreadCounts } from './api'
 import { ThemeToggle } from '../ui/components/ThemeToggle'
 import { ScrollTop } from '../ui/components/ScrollTop'
+import { fullTime } from '../ui/utils'
 import { UpdateToast } from '../ui/components/UpdateToast'
 
 const LABEL: Record<ReviewState, string> = {
@@ -134,7 +135,7 @@ function Row({ cr, openThreads }: { cr: Cr; openThreads?: number }) {
         {openThreads ? <span className="home-threads-label">open threads </span> : null}
         {openThreads ?? ''}
       </td>
-      <td className="home-num home-c-meta" title={new Date(rev.createdAt).toLocaleString()}>
+      <td className="home-num home-c-meta" title={fullTime(Date.parse(rev.createdAt))}>
         {ago(rev.createdAt)}
       </td>
     </tr>

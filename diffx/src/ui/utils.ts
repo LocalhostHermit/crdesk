@@ -1,8 +1,13 @@
 import type { ReviewComment } from '../types'
 
-/** The full local date and time, for a tooltip on a relative time. */
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+
+/** The full local date and time with the month as text, e.g. "9 Dec 2026, 15:57 PST". */
 export function fullTime(timestamp: number): string {
-  return new Date(timestamp).toLocaleString()
+  const d = new Date(timestamp)
+  const pad = (n: number) => String(n).padStart(2, '0')
+  const zone = new Intl.DateTimeFormat('en-US', { timeZoneName: 'short' }).formatToParts(d).find((p) => p.type === 'timeZoneName')?.value
+  return `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}, ${pad(d.getHours())}:${pad(d.getMinutes())} ${zone ?? ''}`.trimEnd()
 }
 
 export function timeAgo(timestamp: number): string {
