@@ -9,7 +9,7 @@ import { parseArgs } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import { createHub } from '../lib/hub.js';
 import { listen } from '../lib/http.js';
-import { migrateCommand } from '../lib/migrate.js';
+import { migrateCommand, migrateSkill } from '../lib/migrate.js';
 import { updateChecker, updateStarter } from '../lib/update.js';
 import { NAME, STATE_DIR } from '../lib/name.js';
 import { DEFAULT_PORT } from '../lib/config.js';
@@ -30,10 +30,12 @@ if (!Number.isInteger(port) || port < 1 || port > 65535) {
 let hub;
 try {
   const hubDir = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
-  try {
-    migrateCommand(hubDir);
-  } catch (err) {
-    console.error(`couldn't relink the ${NAME} command: ${err.message}`);
+  for (const [migrate, what] of [[migrateCommand, 'command'], [migrateSkill, 'Claude Code skill']]) {
+    try {
+      migrate(hubDir);
+    } catch (err) {
+      console.error(`couldn't relink the ${NAME} ${what}: ${err.message}`);
+    }
   }
   hub = await createHub({
     repos: values.repo,

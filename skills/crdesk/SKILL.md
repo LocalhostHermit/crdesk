@@ -1,10 +1,10 @@
 ---
-name: local-review
-description: "Local code review without GitHub PRs: start the hub for a repo, create a change request (CR) from commits, read the owner's comments, reply, add revisions, and wait for the owner's approval or requested changes. Use when the user asks to put changes up for review, to start a review, to check or answer review comments, or invokes /local-review."
+name: crdesk
+description: "Local code review without GitHub PRs: start the hub for a repo, create a change request (CR) from commits, read the owner's comments, reply, add revisions, and wait for the owner's approval or requested changes. Use when the user asks to put changes up for review, to start a review, to check or answer review comments, or invokes /crdesk."
 user_invocable: true
 ---
 
-# Local review
+# crdesk
 
 The instructions live in one agent-neutral guide in the hub's repo. This skill's folder is
 inside that repo; find it from the skill's base directory (usually a symlink, so resolve it):

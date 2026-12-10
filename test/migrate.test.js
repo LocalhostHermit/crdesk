@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { migrateCommand, migrateRepo, migrateState } from '../lib/migrate.js';
+import { migrateCommand, migrateRepo, migrateSkill, migrateState } from '../lib/migrate.js';
 import { DATA_DIR, EARLIER_PLACES, REF_PREFIX } from '../lib/name.js';
 
 const [earlier] = EARLIER_PLACES;
@@ -101,6 +101,30 @@ test('migrateCommand relinks the command only when the earlier name points at th
     assert.deepEqual(calls, ['link']);
     assert.ok(!fs.existsSync(path.join(modules, earlier.name)));
     assert.throws(() => fs.lstatSync(bin));
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('migrateSkill re-points the old local-review skill link at skills/crdesk', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'migrate-skill-'));
+  try {
+    const hub = path.join(root, 'hub');
+    const skills = path.join(root, 'skills');
+    fs.mkdirSync(path.join(hub, 'skills', 'crdesk'), { recursive: true });
+    fs.mkdirSync(skills);
+    migrateSkill(hub, skills); // no link: nothing happens
+    assert.deepEqual(fs.readdirSync(skills), []);
+
+    fs.symlinkSync(path.join(root, 'elsewhere', 'skills', 'local-review'), path.join(skills, 'local-review'));
+    migrateSkill(hub, skills); // a link to another folder stays
+    assert.deepEqual(fs.readdirSync(skills), ['local-review']);
+
+    fs.unlinkSync(path.join(skills, 'local-review'));
+    fs.symlinkSync(path.join(hub, 'skills', 'local-review'), path.join(skills, 'local-review')); // dangling, as after the rename
+    migrateSkill(hub, skills);
+    assert.deepEqual(fs.readdirSync(skills), ['crdesk']);
+    assert.equal(fs.readlinkSync(path.join(skills, 'crdesk')), path.join(hub, 'skills', 'crdesk'));
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }

@@ -14,8 +14,11 @@ const MAIN = new URL('../bin/main.js', import.meta.url).pathname;
 
 const tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'main-test-')));
 const state = path.join(tmp, 'state');
+// The hubs these tests start never see the real home folder or global npm folder (the hub relinks
+// the command and the Claude Code skill there when it starts).
+const env = { ...process.env, XDG_STATE_HOME: state, HOME: path.join(tmp, 'home'), NPM_CONFIG_PREFIX: path.join(tmp, 'npm') };
 after(() => {
-  spawnSync(process.execPath, [MAIN, 'down', '--all'], { env: { ...process.env, XDG_STATE_HOME: state } });
+  spawnSync(process.execPath, [MAIN, 'down', '--all'], { env });
   fs.rmSync(tmp, { recursive: true, force: true });
 });
 
@@ -35,7 +38,7 @@ const freePort = () => new Promise((resolve) => {
 });
 
 const run = (cwd, ...args) => {
-  const r = spawnSync(process.execPath, [MAIN, ...args], { cwd, encoding: 'utf8', env: { ...process.env, XDG_STATE_HOME: state } });
+  const r = spawnSync(process.execPath, [MAIN, ...args], { cwd, encoding: 'utf8', env });
   return { code: r.status, out: r.stdout + r.stderr };
 };
 const hubPid = () => JSON.parse(fs.readFileSync(path.join(state, NAME, 'hub.json'), 'utf8')).pid;

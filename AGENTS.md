@@ -32,13 +32,25 @@ page per CR with its diff, description, comments and Approve / Request changes. 
 - Servers bind to `127.0.0.1` only. Remote access is `tailscale serve --http` (tailnet only),
   never `tailscale funnel`, never `0.0.0.0`.
 - Must work for any git repo and for a single CR, not only for stacks.
-- The project is named crdesk. The name appears only in `lib/name.js`, `package.json`,
-  `package-lock.json`, `.gitignore` and the headings of README.md, AGENTS.md and CLAUDE.md. Earlier
-  names are listed in `lib/name.js`, so `lib/migrate.js` can move data saved under them.
+- The project is named crdesk. The code reads the name from `lib/name.js` (command, data folder,
+  refs, state); `package.json`, `package-lock.json`, `.gitignore`, the Claude Code skill
+  (`skills/crdesk/`) and the docs spell it out. Earlier names are listed in `lib/name.js`, so
+  `lib/migrate.js` can move data saved under them.
 - Code comments describe what the code does now, not future plans.
 
 ## Agent guide (`docs/agent-guide.md`)
 - It tells any coding agent how to use the hub: start it, create CRs, read comments, reply, wait
-  for the owner, add revisions. `skills/local-review/SKILL.md` only points Claude Code to it.
+  for the owner, add revisions. `skills/crdesk/SKILL.md` only points Claude Code to it.
 - Any CR that changes how an agent uses the hub (API, commands, URLs, rules) updates the guide in
   the same CR. The guide describes only what works at that commit.
+
+## Releases
+Only when the owner asks for one:
+1. A CR sets `version` in `package.json` (and `package-lock.json`) to X.Y.Z; it's pushed to `main`.
+2. `gh release create vX.Y.Z` on that commit.
+
+`.github/workflows/release.yml` then builds `crdesk-X.Y.Z.tar.gz` with `scripts/package.sh` (the
+built pages and only the run-time packages), attaches it to the release, and points
+`Formula/crdesk.rb` in shree-venkatesh/homebrew-tap at it. That step needs the
+`HOMEBREW_TAP_TOKEN` secret on this repo (a fine-grained token with Contents read and write on the
+tap only); without it, the formula has to be updated by hand.
