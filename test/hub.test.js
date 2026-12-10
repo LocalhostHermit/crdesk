@@ -156,6 +156,30 @@ test('replies record who wrote them; the agent is the default', { skip }, async 
   assert.deepEqual(saved.replies.map((r) => [r.author, r.body]), [['agent', 'agent answer'], ['user', 'owner follow-up']]);
 });
 
+test('the owner edits a comment or own reply until the agent replies after it', { skip }, async () => {
+  const hub = await hubWithCr();
+  const { id } = await (await call(hub, 'POST', '/cr/001/api/comments', comment)).json();
+  const edit = (path, body) => call(hub, 'PUT', `/cr/001/api/comments/${id}${path}`, { body });
+
+  const edited = await (await edit('', 'renamed, see below')).json();
+  assert.equal(edited.body, 'renamed, see below');
+  assert.equal(typeof edited.editedAt, 'number');
+  assert.equal((await edit('', '  ')).status, 400);
+
+  const own = (await (await call(hub, 'POST', `/cr/001/api/comments/${id}/replies`, { body: 'also', author: 'user' })).json()).replies[0];
+  assert.equal((await (await edit(`/replies/${own.id}`, 'also this')).json()).replies[0].body, 'also this');
+
+  const agent = (await (await call(hub, 'POST', `/cr/001/api/comments/${id}/replies`, { body: 'done' })).json()).replies[1];
+  assert.equal((await edit('', 'too late')).status, 409);
+  assert.equal((await edit(`/replies/${own.id}`, 'too late')).status, 409);
+  assert.equal((await edit(`/replies/${agent.id}`, 'not mine')).status, 409);
+  assert.equal((await edit('/replies/nope', 'x')).status, 404);
+
+  const later = (await (await call(hub, 'POST', `/cr/001/api/comments/${id}/replies`, { body: 'thanks', author: 'user' })).json()).replies[2];
+  assert.equal((await edit(`/replies/${later.id}`, 'thanks!')).status, 200);
+  assert.equal((await call(hub, 'PUT', `/cr/001/api/comments/${id}`, { status: 'resolved' })).status, 200);
+});
+
 test('comments can be resolved and reopened; other statuses are refused', { skip }, async () => {
   const hub = await hubWithCr();
   const { id } = await (await call(hub, 'POST', '/cr/001/api/comments', comment)).json();

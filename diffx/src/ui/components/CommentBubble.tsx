@@ -4,6 +4,7 @@ import type { ReviewComment } from '../../types'
 import { TimeAgo } from './TimeAgo'
 import { lineRange } from '../utils'
 import { CommentForm } from './CommentForm'
+import { canEdit } from '../../editable'
 
 interface CommentBubbleProps {
   comment: ReviewComment
@@ -11,11 +12,14 @@ interface CommentBubbleProps {
   onReply: (id: string, body: string) => void
   onResolve: (id: string) => void
   onReopen: (id: string) => void
+  onEdit: (id: string, body: string, replyId?: string) => void
 }
 
-export function CommentBubble({ comment, onDelete, onReply, onResolve, onReopen }: CommentBubbleProps) {
+export function CommentBubble({ comment, onDelete, onReply, onResolve, onReopen, onEdit }: CommentBubbleProps) {
   const [, setTick] = useState(0)
   const [replying, setReplying] = useState(false)
+  // The comment's own id while editing it, a reply's id while editing that reply.
+  const [editing, setEditing] = useState<string | null>(null)
   const isResolved = comment.status === 'resolved'
 
   useEffect(() => {
@@ -27,7 +31,10 @@ export function CommentBubble({ comment, onDelete, onReply, onResolve, onReopen 
     <div className={`comment-bubble ${isResolved ? 'comment-resolved' : ''}`} id={`comment-${comment.id}`}>
       <div className="comment-bubble-header">
         <UserCircle size={18} className="comment-bubble-avatar" />
-        <TimeAgo className="comment-bubble-time" timestamp={comment.createdAt} />
+        <span className="comment-bubble-time">
+          <TimeAgo className="" timestamp={comment.createdAt} />
+          {comment.editedAt && ' · edited'}
+        </span>
         {comment.startLineNumber && (
           <span className="comment-bubble-time">lines {lineRange(comment)}</span>
         )}
@@ -47,7 +54,19 @@ export function CommentBubble({ comment, onDelete, onReply, onResolve, onReopen 
           </button>
         )}
       </div>
-      <div className="comment-bubble-body">{comment.body}</div>
+      {editing === comment.id ? (
+        <CommentForm
+          initialBody={comment.body}
+          submitLabel="Save"
+          onSubmit={(body) => {
+            onEdit(comment.id, body)
+            setEditing(null)
+          }}
+          onCancel={() => setEditing(null)}
+        />
+      ) : (
+        <div className="comment-bubble-body">{comment.body}</div>
+      )}
       {comment.replies?.length > 0 && (
         <div className="comment-replies">
           {comment.replies.map((reply) => (
@@ -58,9 +77,29 @@ export function CommentBubble({ comment, onDelete, onReply, onResolve, onReopen 
                 ) : (
                   <Bot size={16} className="comment-reply-avatar" />
                 )}
-                <TimeAgo className="comment-bubble-time" timestamp={reply.createdAt} />
+                <span className="comment-bubble-time">
+                  <TimeAgo className="" timestamp={reply.createdAt} />
+                  {reply.editedAt && ' · edited'}
+                </span>
+                {!isResolved && editing === null && canEdit(comment, reply.id) && (
+                  <button className="comment-reply-edit" onClick={() => setEditing(reply.id)}>
+                    Edit
+                  </button>
+                )}
               </div>
-              <div className="comment-reply-body">{reply.body}</div>
+              {editing === reply.id ? (
+                <CommentForm
+                  initialBody={reply.body}
+                  submitLabel="Save"
+                  onSubmit={(body) => {
+                    onEdit(comment.id, body, reply.id)
+                    setEditing(null)
+                  }}
+                  onCancel={() => setEditing(null)}
+                />
+              ) : (
+                <div className="comment-reply-body">{reply.body}</div>
+              )}
             </div>
           ))}
         </div>
@@ -86,6 +125,11 @@ export function CommentBubble({ comment, onDelete, onReply, onResolve, onReopen 
           <button className="comment-bubble-action" onClick={() => setReplying(true)}>
             Reply
           </button>
+          {editing === null && canEdit(comment) && (
+            <button className="comment-bubble-action" onClick={() => setEditing(comment.id)}>
+              Edit
+            </button>
+          )}
           <button className="comment-bubble-action" onClick={() => onResolve(comment.id)}>
             Resolve
           </button>

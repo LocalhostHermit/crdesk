@@ -60,6 +60,7 @@ interface FileDiffCardProps {
   onReplyComment: (id: string, body: string) => void
   onResolveComment: (id: string) => void
   onReopenComment: (id: string) => void
+  onEditComment: (id: string, body: string, replyId?: string) => void
   readOnly?: boolean
   /** Without the Viewed checkbox (for slices in the Guide view). */
   hideViewed?: boolean
@@ -80,6 +81,7 @@ export const FileDiffCard = memo(function FileDiffCard({
   onReplyComment,
   onResolveComment,
   onReopenComment,
+  onEditComment,
   readOnly = false,
   hideViewed = false,
 }: FileDiffCardProps) {
@@ -229,6 +231,7 @@ export const FileDiffCard = memo(function FileDiffCard({
                   onReply={onReplyComment}
                   onResolve={onResolveComment}
                   onReopen={onReopenComment}
+                  onEdit={onEditComment}
                 />
               )
             }}

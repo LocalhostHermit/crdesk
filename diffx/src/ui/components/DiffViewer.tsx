@@ -20,6 +20,7 @@ interface DiffViewerProps {
   onReplyComment: (id: string, body: string) => void
   onResolveComment: (id: string) => void
   onReopenComment: (id: string) => void
+  onEditComment: (id: string, body: string, replyId?: string) => void
   readOnly?: boolean
 }
 
@@ -40,6 +41,7 @@ export const DiffViewer = memo(function DiffViewer({
   onReplyComment,
   onResolveComment,
   onReopenComment,
+  onEditComment,
   readOnly = false,
 }: DiffViewerProps) {
   const sortedFiles = useMemo(() => {
@@ -104,6 +106,7 @@ export const DiffViewer = memo(function DiffViewer({
             onReplyComment={onReplyComment}
             onResolveComment={onResolveComment}
             onReopenComment={onReopenComment}
+            onEditComment={onEditComment}
             readOnly={readOnly}
           />
         )

@@ -18,6 +18,7 @@ export interface SliceContext {
   onReplyComment: (id: string, body: string) => void
   onResolveComment: (id: string) => void
   onReopenComment: (id: string) => void
+  onEditComment: (id: string, body: string, replyId?: string) => void
 }
 
 const Slices = createContext<SliceContext | null>(null)
@@ -109,6 +110,7 @@ function DiffSlice({ slice }: { slice: Slice }) {
         onReplyComment={ctx.onReplyComment}
         onResolveComment={ctx.onResolveComment}
         onReopenComment={ctx.onReopenComment}
+        onEditComment={ctx.onEditComment}
         readOnly={ctx.readOnly}
         hideViewed
       />

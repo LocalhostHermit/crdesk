@@ -45,7 +45,7 @@ export function App() {
     staged: settings.staged,
     untracked: settings.untracked,
   })
-  const { comments, addComment, removeComment, replyToComment, resolveComment, reopenComment, copyAllComments } =
+  const { comments, addComment, removeComment, replyToComment, resolveComment, reopenComment, editComment, copyAllComments } =
     useComments()
   const description = useDescription()
   const views = useViews()
@@ -327,6 +327,7 @@ export function App() {
                   onReplyComment: replyToComment,
                   onResolveComment: resolveComment,
                   onReopenComment: reopenComment,
+                  onEditComment: editComment,
                 }}
               />
             </div>
@@ -351,6 +352,7 @@ export function App() {
               onReplyComment={replyToComment}
               onResolveComment={resolveComment}
               onReopenComment={reopenComment}
+              onEditComment={editComment}
             />
           </Virtualizer>
           )}

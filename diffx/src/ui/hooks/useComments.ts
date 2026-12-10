@@ -85,11 +85,28 @@ export function useComments() {
     [removeMutation],
   )
 
-  const editComment = useCallback(
-    (id: string, body: string) => {
-      editMutation.mutate({ id, body })
+  const editReplyMutation = useMutation({
+    mutationFn: async ({ id, replyId, body }: { id: string; replyId: string; body: string }) => {
+      const res = await fetch(`api/comments/${id}/replies/${replyId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ body }),
+      })
+      return res.json() as Promise<ReviewComment>
     },
-    [editMutation],
+    onSuccess: (updated) => {
+      queryClient.setQueryData<ReviewComment[]>(COMMENTS_KEY, (prev = []) =>
+        prev.map((c) => (c.id === updated.id ? updated : c)),
+      )
+    },
+  })
+
+  const editComment = useCallback(
+    (id: string, body: string, replyId?: string) => {
+      if (replyId) editReplyMutation.mutate({ id, replyId, body })
+      else editMutation.mutate({ id, body })
+    },
+    [editMutation, editReplyMutation],
   )
 
   const resolveComment = useCallback(

@@ -5,10 +5,11 @@ interface CommentFormProps {
   placeholder?: string
   submitLabel?: string
   onCancel: () => void
+  initialBody?: string
 }
 
-export function CommentForm({ onSubmit, onCancel, placeholder = 'Leave a review comment...', submitLabel = 'Comment' }: CommentFormProps) {
-  const [body, setBody] = useState('')
+export function CommentForm({ onSubmit, onCancel, placeholder = 'Leave a review comment...', submitLabel = 'Comment', initialBody = '' }: CommentFormProps) {
+  const [body, setBody] = useState(initialBody)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
 
   useEffect(() => {

@@ -2,6 +2,7 @@ export interface CommentReply {
   id: string
   body: string
   createdAt: number
+  editedAt?: number
   author?: 'user' | 'agent'
 }
 
@@ -16,5 +17,6 @@ export interface ReviewComment {
   body: string
   status: 'open' | 'resolved'
   createdAt: number
+  editedAt?: number
   replies: CommentReply[]
 }

@@ -617,6 +617,21 @@ body {
     margin-bottom: 4px;
 }
 
+.comment-reply-edit {
+    margin-left: auto;
+    padding: 0 4px;
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.comment-reply-edit:hover {
+    color: var(--text);
+    text-decoration: underline;
+}
+
 .comment-reply-avatar {
     flex-shrink: 0;
     color: var(--accent, #6f42c1);

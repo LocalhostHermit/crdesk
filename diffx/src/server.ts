@@ -7,6 +7,7 @@ import { loadSettings, saveSettings } from './settings.js'
 import { InMemoryCommentStore } from './comments.js'
 import type { CommentStore } from './comments.js'
 import { isSafePath } from './path.js'
+import { canEdit } from './editable.js'
 
 const MIME_TYPES: Record<string, string> = {
   '.html': 'text/html',
@@ -229,7 +230,15 @@ export function createApp(clientDir: string, customDiffArgs?: string[], commentS
     if (status !== undefined && status !== 'open' && status !== 'resolved') {
       return c.json({ error: 'status must be "open" or "resolved"' }, 400)
     }
-    const updated = await store.update(id, { body, status })
+    let editedAt: number | undefined
+    if (body !== undefined) {
+      if (typeof body !== 'string' || !body.trim()) return c.json({ error: 'body must be non-empty text' }, 400)
+      const comment = (await store.getAll()).find((x) => x.id === id)
+      if (!comment) return c.json({ error: 'Comment not found' }, 404)
+      if (!canEdit(comment)) return c.json({ error: 'the agent has replied: reply instead' }, 409)
+      editedAt = Date.now()
+    }
+    const updated = await store.update(id, { body, status, editedAt })
     if (!updated) return c.json({ error: 'Comment not found' }, 404)
     return c.json(updated)
   })
@@ -248,6 +257,18 @@ export function createApp(clientDir: string, customDiffArgs?: string[], commentS
     }
     const updated = await store.addReply(commentId, reply)
     if (!updated) return c.json({ error: 'Comment not found' }, 404)
+    return c.json(updated)
+  })
+
+  app.put('/api/comments/:id/replies/:replyId', async (c) => {
+    const { id, replyId } = c.req.param()
+    const { body } = await c.req.json()
+    if (typeof body !== 'string' || !body.trim()) return c.json({ error: 'body must be non-empty text' }, 400)
+    const comment = (await store.getAll()).find((x) => x.id === id)
+    if (!comment?.replies.some((r) => r.id === replyId)) return c.json({ error: 'Reply not found' }, 404)
+    if (!canEdit(comment, replyId)) return c.json({ error: "only your own replies, before the agent's next reply" }, 409)
+    const updated = await store.editReply(id, replyId, body, Date.now())
+    if (!updated) return c.json({ error: 'Reply not found' }, 404)
     return c.json(updated)
   })
 

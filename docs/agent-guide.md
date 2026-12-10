@@ -186,7 +186,9 @@ hub; they survive restarts.
 
 A comment is a thread: the owner can reply to your replies. Handle a comment when its `status`
 is `open` **and the owner wrote last**: it has no replies, or its last reply's `author` is `user`.
-Read the whole thread before answering.
+Read the whole thread before answering. The owner can edit a comment, or one of their own
+replies, until you reply after it (then it gets `editedAt`), so read the comments right before you
+answer, not from an earlier fetch. You can't edit their text, or your own replies.
 
 - **Change request:** make the change, then reply with what you did (and the commit).
 - **Question:** answer in a reply. Don't change code.
