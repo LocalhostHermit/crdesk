@@ -18,12 +18,11 @@ page per CR with its diff, description, comments and Approve / Request changes. 
 - Before any push: `git log <range> --format='%ae %ce' | grep -v users.noreply.github.com` must print nothing.
 
 ## diffx fork (`diffx/`)
-- `diffx/` is our fork of wong2/diffx (MIT), imported with `git subtree --squash`. Keep its
+- `diffx/` started as a fork of wong2/diffx (MIT), imported with `git subtree --squash`. Keep its
   `LICENSE` and copyright notice.
-- We don't send changes upstream. Keep fork changes small and don't reformat or restructure
-  upstream code, so `git subtree pull` merges stay easy. A CR may change the fork and our code together.
-- Take upstream updates as their own CR: `git subtree pull --prefix=diffx diffx-upstream main --squash`.
-  `diffx-upstream` is fetch-only; never push to it, never open PRs there.
+- `diffx/` is our own code now: change, reformat or restructure it freely. It has grown too far
+  from upstream to merge either way, so we neither send changes upstream nor pull updates from it.
+  Never push to the `diffx-upstream` remote or open PRs there.
 - Build it with `npm run build:diffx` (pnpm through npx, `--frozen-lockfile`). Its dependencies
   are pinned by `diffx/pnpm-lock.yaml`; don't add or bump any without asking.
 - Our code outside `diffx/`: Node built-ins only, plus the fork.
