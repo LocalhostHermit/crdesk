@@ -12,6 +12,16 @@ interface ReviewControlsProps {
 /** The CR's state as a chip, then the decisions: Approve is the one solid button. */
 export function ReviewControls({ review, onDecide }: ReviewControlsProps) {
   const { state, decision, latest } = review
+  if (review.shipped) {
+    return (
+      <div className="review-controls">
+        <span className="review-pill review-pill-shipped" title={`Shipped ${fullTime(Date.parse(review.shipped))}`}>
+          <Check size={13} />
+          Shipped · rev {decision?.revision ?? latest}
+        </span>
+      </div>
+    )
+  }
   const text =
     state === 'stale' ? `Approved rev ${decision!.revision}, now rev ${latest}` : state === 'approved' ? `Approved · rev ${decision!.revision}` : LABEL[state]
   const decided = state === 'approved' || state === 'changes' || state === 'stale'

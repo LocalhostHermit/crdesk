@@ -155,3 +155,26 @@ test('a CR can take a chosen id; numbering continues after it', async () => {
   await assert.rejects(newCr(store, { id: '../x' }), /id must be 3 or more digits/);
   assert.deepEqual((await store.list()).map((c) => c.id), ['009', '010']);
 });
+
+test('ship: only an approved CR, once; a shipped CR takes no revisions or decisions', async () => {
+  const store = openStore(repo);
+  const api = createApi(store);
+  const cr = await newCr(store);
+  const post = (path) => api(new Request(`http://hub${path}`, { method: 'POST' }));
+
+  assert.equal((await post(`/api/crs/${cr.id}/shipped`)).status, 409); // not approved
+  await store.decide(cr.id, { decision: 'approved', revision: 1 });
+
+  const res = await post(`/api/crs/${cr.id}/shipped`);
+  assert.equal(res.status, 200);
+  const shipped = await res.json();
+  assert.equal(shipped.status, 'shipped');
+  assert.ok(Date.parse(shipped.shippedAt));
+  assert.equal(shipped.review, 'approved');
+
+  const again = await (await post(`/api/crs/${cr.id}/shipped`)).json();
+  assert.equal(again.shippedAt, shipped.shippedAt);
+  await assert.rejects(store.decide(cr.id, { decision: 'clear' }), { status: 409 });
+  await assert.rejects(store.addRevision(cr.id, { head: 'main' }), { status: 409 });
+  assert.equal((await store.get(cr.id)).status, 'shipped');
+});

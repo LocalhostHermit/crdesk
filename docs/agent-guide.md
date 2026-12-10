@@ -275,6 +275,17 @@ Before pushing, check no commit carries a personal email:
 git log <range> --format='%ae %ce' | grep -v users.noreply.github.com   # must print nothing
 ```
 
+Right after the push, mark each pushed CR shipped, in stack order. Only you do this; the page
+has no button for it:
+
+```bash
+curl -s -X POST $BASE/api/crs/<id>/shipped
+```
+
+The CR's `status` becomes `shipped` (it starts `open`): the home page moves it to its Shipped tab,
+and it takes no new revisions or decisions. It's refused (409) unless the CR's `review` is
+`approved`. Marking it again changes nothing.
+
 ## Other API calls
 
 Hub level, under `http://127.0.0.1:<port>`:
@@ -290,13 +301,14 @@ One repo, under `$BASE`:
 | Call | Returns |
 |---|---|
 | `GET /api/crs` | all CRs, each with its `review` state |
-| `GET /api/crs/<id>` | one CR: title, status, revisions (base, head, note, file and line counts) |
+| `GET /api/crs/<id>` | one CR: title, status (`open` or `shipped`), revisions (base, head, note, file and line counts) |
 | `GET /api/crs/<id>/description` | the description |
 | `GET /api/crs/<id>/revisions/<n>/patch` | the saved diff of revision n |
 | `GET /api/crs/<id>/guide` | the walkthrough (markdown) |
 | `PUT /api/crs/<id>/guide` | `{ "guide": "<markdown>" }` replaces it |
 | `GET /api/crs/<id>/guide/check` | the walkthrough's coverage (step 2) |
 | `POST /api/crs/<id>/ready` | back to review after replies only (step 5) |
+| `POST /api/crs/<id>/shipped` | marks a pushed CR shipped (step 6) |
 | `GET /api/crs/<id>/decisions` | a stream that sends the CR's approve / request changes as it happens (what `wait` uses) |
 
 ## Stopping

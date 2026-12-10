@@ -1452,5 +1452,6 @@ body {
 .review-pill-stale { background: var(--attention-soft); color: var(--attention); }
 .review-pill-approved { background: var(--success-soft); color: var(--success); }
 .review-pill-changes { background: var(--danger-soft); color: var(--danger); }
+.review-pill-shipped { background: var(--bg-muted); color: var(--text-secondary); }
 
 .review-approve { font-weight: 600; }

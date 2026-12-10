@@ -11,6 +11,7 @@ export interface Review {
   state: ReviewState
   latest: number
   decision: { state: 'approved' | 'changes'; revision: number; head: string; at: string } | null
+  shipped: string | null
   canDecide: boolean
   home: string
 }
