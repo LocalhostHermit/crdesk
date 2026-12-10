@@ -1,7 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
-import { githubSlug, isNewer, updateChecker } from '../lib/update.js';
+import os from 'node:os';
+import path from 'node:path';
+import { githubSlug, isNewer, updateChecker, updateStarter } from '../lib/update.js';
 import { createHub } from '../lib/hub.js';
 
 const built = fs.existsSync(new URL('../diffx/dist/server.mjs', import.meta.url));
@@ -44,4 +47,34 @@ test('GET /api/update answers from the checker', { skip: !built && 'diffx is not
   const status = { current: '0.0.0', latest: 'v0.1.0', url: 'u', newer: true };
   const hub = await createHub({ checkUpdate: async () => status });
   assert.deepEqual(await (await hub(new Request('http://127.0.0.1/api/update'))).json(), status);
+});
+
+test('POST /api/update starts the update, or says why not', { skip: !built && 'diffx is not built' }, async () => {
+  const post = (hub) => hub(new Request('http://127.0.0.1/api/update', { method: 'POST' }));
+  assert.equal((await post(await createHub({}))).status, 501);
+
+  let started = 0;
+  const hub = await createHub({ startUpdate: () => (started++, { status: 202, body: { started: true } }) });
+  const res = await post(hub);
+  assert.equal(res.status, 202);
+  assert.equal(started, 1);
+});
+
+test('updateStarter refuses with uncommitted changes or no upstream branch', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'update-starter-'));
+  try {
+    const git = (...args) => execFileSync('git', ['-C', dir, ...args]);
+    git('init', '-q');
+    fs.writeFileSync(path.join(dir, 'a.txt'), 'one\n');
+    git('add', 'a.txt');
+    git('-c', 'user.name=t', '-c', 'user.email=t@example.invalid', 'commit', '-q', '-m', 'base');
+    const start = updateStarter(dir, 1, path.join(dir, 'update.log'));
+    assert.match(start().body.error, /no upstream/);
+    fs.writeFileSync(path.join(dir, 'a.txt'), 'two\n');
+    const { status, body } = start();
+    assert.equal(status, 409);
+    assert.match(body.error, /uncommitted changes/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });

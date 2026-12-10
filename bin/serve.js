@@ -4,13 +4,14 @@
  *   node bin/serve.js [--repo DIR]... [--port N]     (defaults: no repos, DEFAULT_PORT)
  * More repos can be added while it runs: POST /api/repos { path }.
  */
+import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import { createHub } from '../lib/hub.js';
 import { listen } from '../lib/http.js';
 import { migrateCommand } from '../lib/migrate.js';
-import { updateChecker } from '../lib/update.js';
-import { NAME } from '../lib/name.js';
+import { updateChecker, updateStarter } from '../lib/update.js';
+import { NAME, STATE_DIR } from '../lib/name.js';
 import { DEFAULT_PORT } from '../lib/config.js';
 
 const { values } = parseArgs({
@@ -28,13 +29,17 @@ if (!Number.isInteger(port) || port < 1 || port > 65535) {
 
 let hub;
 try {
-  const hubDir = fileURLToPath(new URL('..', import.meta.url));
+  const hubDir = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
   try {
     migrateCommand(hubDir);
   } catch (err) {
     console.error(`couldn't relink the ${NAME} command: ${err.message}`);
   }
-  hub = await createHub({ repos: values.repo, checkUpdate: updateChecker(hubDir) });
+  hub = await createHub({
+    repos: values.repo,
+    checkUpdate: updateChecker(hubDir),
+    startUpdate: updateStarter(hubDir, port, path.join(STATE_DIR, 'update.log')),
+  });
   await listen(hub, { port });
 } catch (err) {
   console.error(err.code === 'EADDRINUSE' ? `port ${port} is already in use` : err.message);

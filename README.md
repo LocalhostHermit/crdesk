@@ -60,7 +60,8 @@ Coding agents follow [docs/agent-guide.md](docs/agent-guide.md).
 The hub checks the latest GitHub release of its `origin` remote, at most once an hour, through
 `gh`. A release tagged `vX.Y.Z` newer than `version` in `package.json` shows a toast with a link;
 closing it hides that release. To publish one: set `version` in `package.json`, push it to `main`,
-then `gh release create vX.Y.Z`. To update: `<command> update`.
+then `gh release create vX.Y.Z`. To update, click **Update** on the toast or run `<command> update`;
+the page reloads once the hub is back (the log is `update.log` in the hub's state folder).
 
 ## Credits
 Built on a fork of [diffx](https://github.com/wong2/diffx) by wong2 (MIT), kept in `diffx/` with its license.

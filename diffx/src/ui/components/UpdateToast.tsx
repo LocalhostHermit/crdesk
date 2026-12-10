@@ -11,11 +11,32 @@ interface Update {
 
 const DISMISSED_KEY = 'diffx-dismissed-release'
 const HOUR = 60 * 60 * 1000
+const GIVE_UP_AFTER = 5 * 60 * 1000
+
+type Progress = { state: 'idle' } | { state: 'updating' } | { state: 'failed'; message: string }
+
+/** Polls the hub until it has gone down and come back (then reloads), or gives up. */
+function reloadWhenRestarted(onGiveUp: () => void) {
+  const start = Date.now()
+  let wentDown = false
+  const poll = async () => {
+    try {
+      const res = await fetch('/api/update', { cache: 'no-store' })
+      if (res.ok && wentDown) return location.reload()
+    } catch {
+      wentDown = true
+    }
+    if (Date.now() - start > GIVE_UP_AFTER) return onGiveUp()
+    setTimeout(poll, 2000)
+  }
+  setTimeout(poll, 2000)
+}
 
 /** A toast when the hub reports a newer release on GitHub; closing it hides that release for good. */
 export function UpdateToast() {
   const [update, setUpdate] = useState<Update | null>(null)
   const [dismissed, setDismissed] = useState(() => localStorage.getItem(DISMISSED_KEY))
+  const [progress, setProgress] = useState<Progress>({ state: 'idle' })
 
   useEffect(() => {
     const check = () =>
@@ -33,6 +54,28 @@ export function UpdateToast() {
     localStorage.setItem(DISMISSED_KEY, update.latest!)
     setDismissed(update.latest)
   }
+  const startUpdate = async () => {
+    setProgress({ state: 'updating' })
+    try {
+      const res = await fetch('/api/update', { method: 'POST' })
+      if (res.status !== 202) {
+        const body = await res.json().catch(() => ({}))
+        return setProgress({ state: 'failed', message: body.error ?? `the hub answered ${res.status}` })
+      }
+    } catch {
+      return setProgress({ state: 'failed', message: "couldn't reach the hub" })
+    }
+    reloadWhenRestarted(() =>
+      setProgress({ state: 'failed', message: "the hub didn't restart; see update.log in its state folder" }),
+    )
+  }
+  if (progress.state === 'updating') {
+    return (
+      <div className="update-toast" role="status">
+        <span>Updating to <strong>{update.latest}</strong>… this page reloads when the hub is back.</span>
+      </div>
+    )
+  }
   return (
     <div className="update-toast" role="status">
       <span>
@@ -45,7 +88,11 @@ export function UpdateToast() {
             </a>
           </>
         )}
+        {progress.state === 'failed' && <span className="update-toast-error">Update failed: {progress.message}.</span>}
       </span>
+      <button className="update-toast-update" onClick={startUpdate}>
+        {progress.state === 'failed' ? 'Retry' : 'Update'}
+      </button>
       <button className="update-toast-close" onClick={close} title="Dismiss">
         <X size={14} />
       </button>
