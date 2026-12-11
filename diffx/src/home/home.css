@@ -8,8 +8,12 @@
     background: var(--bg-secondary);
 }
 
-.home-header .theme-toggle {
+.home-header .tour-help {
     margin-left: auto;
+}
+
+.home-header .tour-help + .theme-toggle {
+    margin-left: calc(var(--sp-1) - var(--sp-4));
 }
 
 .home-search {

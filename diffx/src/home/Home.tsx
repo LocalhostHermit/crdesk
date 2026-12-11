@@ -6,6 +6,9 @@ import { ScrollTop } from '../ui/components/ScrollTop'
 import { fullTime } from '../ui/utils'
 import { UpdateToast } from '../ui/components/UpdateToast'
 import { GetStarted } from './GetStarted'
+import { Tour, TourWelcome, type TourStep } from '../ui/tour/Tour'
+import { useTour } from '../ui/tour/useTour'
+import { HelpButton } from '../ui/tour/HelpButton'
 
 type TabKey = 'all' | 'review' | 'changes' | 'approved' | 'shipped'
 
@@ -26,6 +29,26 @@ const COLLAPSED_KEY = 'home-collapsed-repos'
 const APPROVED_FOLD = 5
 /** Shipped CRs shown per repo before "show more", and how many more each click adds. */
 const SHIPPED_PAGE = 5
+
+const TOUR: TourStep[] = [
+  {
+    target: '.home-tabs',
+    title: 'Find CRs by state',
+    body: <p><b>All</b> is everything not shipped yet. The other tabs narrow it to what needs your review, what you sent back, what you approved, and what has shipped.</p>,
+  },
+  {
+    target: '.repo-card-h',
+    title: 'One card per repo',
+    body: <p>Each repo the hub serves gets a card with a count of its CRs. Click the header to fold it away.</p>,
+  },
+  {
+    target: '.repo-card .home-row:not(.home-fold)',
+    title: 'Open a CR',
+    body: <p>A CR is one change from your agent: a range of commits. The row shows its state, revision, size and open threads. Click it to review.</p>,
+  },
+  { target: '.home-search', title: 'Search', body: <p>Find a CR by its title or number.</p> },
+  { target: '.tour-help', title: 'Take the tour again', body: <p>This button replays the tour any time.</p> },
+]
 
 function ago(iso: string): string {
   const s = (Date.now() - Date.parse(iso)) / 1000
@@ -59,6 +82,7 @@ export function Home() {
   const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set(JSON.parse(localStorage.getItem(COLLAPSED_KEY) ?? '[]')))
   const [shownShipped, setShownShipped] = useState<Record<string, number>>({})
   const [unfolded, setUnfolded] = useState<Set<string>>(new Set())
+  const tour = useTour('tourHomeSeen', !isLoading && crs.length > 0)
 
   const choose = (key: TabKey) => {
     setTab(key)
@@ -96,6 +120,7 @@ export function Home() {
           <Search size={14} />
           <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Filter by title, CR or repo…" />
         </label>
+        <HelpButton onClick={tour.replay} />
         <ThemeToggle />
       </header>
       <main className="home-main">
@@ -184,6 +209,13 @@ export function Home() {
           </>
         )}
       </main>
+      {tour.welcome && (
+        <TourWelcome title="Welcome to crdesk" onStart={tour.start} onSkip={tour.close}>
+          <p>Review your coding agent's work here instead of on GitHub. Each change request (CR) is a range of commits with a diff, a walkthrough, comments and Approve / Request changes.</p>
+          <p>The tour takes about a minute.</p>
+        </TourWelcome>
+      )}
+      {tour.running && <Tour steps={TOUR} onClose={tour.close} />}
       <ScrollTop />
       <UpdateToast />
     </div>

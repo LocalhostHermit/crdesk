@@ -7,6 +7,9 @@ export interface Settings {
   defaultTabSize: number
   softWrap: boolean
   hideResolved?: boolean
+  /** Set once the first-time tour of that page was taken or skipped. */
+  tourHomeSeen?: boolean
+  tourCrSeen?: boolean
   browser?: string
 }
 

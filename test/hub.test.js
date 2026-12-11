@@ -8,6 +8,9 @@ import { createHub } from '../lib/hub.js';
 import { listen } from '../lib/http.js';
 import { DATA_DIR } from '../lib/name.js';
 
+// Page settings are saved under HOME: keep them away from the real ones.
+process.env.HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'crdesk-home-'));
+
 const built = fs.existsSync(new URL('../diffx/dist/server.mjs', import.meta.url));
 const skip = !built && 'diffx is not built: run npm run build:diffx';
 
@@ -261,6 +264,9 @@ test('home page, and decisions on the CR page: pinned to the revision, same-orig
   const setup = await (await call(hub, 'GET', '/api/setup')).json();
   assert.ok(fs.existsSync(path.join(setup.skill, 'SKILL.md')), setup.skill);
   assert.ok(fs.existsSync(setup.guide), setup.guide);
+  assert.equal((await call(hub, 'PUT', '/api/settings', { tourHomeSeen: true })).status, 200);
+  assert.equal((await (await call(hub, 'GET', '/api/settings')).json()).tourHomeSeen, true);
+  assert.equal((await (await call(hub, 'GET', '/cr/001/api/settings')).json()).tourHomeSeen, true, 'shared with the CR pages');
 
   const decide = (body, headers = { origin: 'http://127.0.0.1', host: '127.0.0.1' }, view = '') =>
     hub(new Request(`http://127.0.0.1${base()}/cr/001/${view}api/review`, {

@@ -34,6 +34,8 @@ only ever sees finished commits.
 - **The agent waits for you**: `crdesk wait` exits the moment you click Approve or Request
   changes, so the agent picks up your decision without you telling it. Works with any coding
   agent; a Claude Code skill is included.
+- **Getting started**: with no CRs yet, the home page shows how to get the first one. The first
+  time there are CRs, it offers a short tour; the **?** button replays it.
 - **Light / dark / system** theme, and a layout for **phones**.
 - **Your other devices** through `tailscale serve` (tailnet only). The hub itself only listens on
   `127.0.0.1`.
