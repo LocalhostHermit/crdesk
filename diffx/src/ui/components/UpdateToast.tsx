@@ -16,21 +16,21 @@ const GIVE_UP_AFTER = 5 * 60 * 1000
 
 type Progress = { state: 'idle' } | { state: 'updating' } | { state: 'failed'; message: string }
 
-/** Polls the hub until it has gone down and come back (then reloads), or gives up. */
-function reloadWhenRestarted(onGiveUp: () => void) {
+function reloadWhenRestarted(before: string | null, onGiveUp: () => void) {
   const start = Date.now()
   let wentDown = false
   const poll = async () => {
     try {
       const res = await fetch('/api/update', { cache: 'no-store' })
-      if (res.ok && wentDown) return location.reload()
+      if (!res.ok) wentDown = true
+      else if (wentDown || (await res.json()).current !== before) return location.reload()
     } catch {
       wentDown = true
     }
     if (Date.now() - start > GIVE_UP_AFTER) return onGiveUp()
-    setTimeout(poll, 2000)
+    setTimeout(poll, 1000)
   }
-  setTimeout(poll, 2000)
+  setTimeout(poll, 1000)
 }
 
 /** A toast when the hub reports a newer release on GitHub; closing it hides that release for good. */
@@ -66,7 +66,7 @@ export function UpdateToast() {
     } catch {
       return setProgress({ state: 'failed', message: "couldn't reach the hub" })
     }
-    reloadWhenRestarted(() =>
+    reloadWhenRestarted(update.current, () =>
       setProgress({ state: 'failed', message: "the hub didn't restart; see update.log in its state folder" }),
     )
   }
