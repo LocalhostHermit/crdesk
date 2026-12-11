@@ -1,3 +1,27 @@
+/* Below 1280px, the back link shows only its arrow. Its title still reads All reviews. */
+@media (max-width: 1280px) {
+    .toolbar-back-label {
+        display: none;
+    }
+}
+
+/* Below 1100px, hide the wordmark and the viewed counter. Each file's Viewed box still shows
+   whether it's viewed. */
+@media (max-width: 1100px) {
+    .toolbar .wordmark,
+    .toolbar .toolbar-sep,
+    .toolbar-viewed-count {
+        display: none;
+    }
+}
+
+/* Below 960px, hide the branch chip. */
+@media (max-width: 960px) {
+    .toolbar-branch {
+        display: none;
+    }
+}
+
 /* Phones: the page is one column; side panels open over it. */
 @media (max-width: 768px) {
     .app-body {
@@ -66,8 +90,10 @@
         flex: 1;
     }
 
+    /* The repo name shows in full, up to half the row; the revision menu shrinks instead. */
     .toolbar-repo {
-        flex: 1;
+        flex: 1 0 auto;
+        max-width: 50%;
     }
 
     .toolbar-right {

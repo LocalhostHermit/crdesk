@@ -55,7 +55,7 @@ export function Toolbar({
     <div className="toolbar">
       <div className="toolbar-left">
         {review && (
-          <a className="btn btn-sm btn-ghost toolbar-back" href={review.home}>
+          <a className="btn btn-sm btn-ghost toolbar-back" href={review.home} title="All reviews">
             <ArrowLeft size={14} />
             <span className="toolbar-back-label">All reviews</span>
           </a>

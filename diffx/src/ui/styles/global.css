@@ -191,6 +191,17 @@ body {
     border-right: none;
 }
 
+.toolbar-chip svg {
+    flex-shrink: 0;
+}
+
+/* With too little room, the revision menu shrinks first, to its 110px minimum: its flex-shrink of
+   1000 keeps a short repo name or branch whole. Then the repo name and branch shrink, to 76px. */
+.toolbar-repo,
+.toolbar-branch {
+    min-width: 76px;
+}
+
 .toolbar-chip .mono,
 .toolbar-chip .toolbar-title {
     color: var(--text);
@@ -204,6 +215,7 @@ body {
 
 .toolbar-stat {
     gap: 4px;
+    flex-shrink: 0;
 }
 
 .stat-additions {
@@ -258,6 +270,7 @@ body {
     display: flex;
     align-items: center;
     gap: var(--sp-2);
+    flex-shrink: 0;
 }
 
 /* Settings dropdown */
@@ -344,6 +357,7 @@ body {
     display: inline-flex;
     align-items: center;
     padding: 6px 16px;
+    white-space: nowrap;
     font-size: var(--fs-lg);
     font-weight: 500;
     border: 1px solid var(--border);
@@ -1412,12 +1426,17 @@ body {
 .view-select-wrap {
     position: relative;
     padding: 0;
+    flex-shrink: 1000;
+    min-width: 110px;
 }
 
 .view-select {
     appearance: none;
     height: 100%;
+    width: 100%;
+    min-width: 0;
     max-width: 280px;
+    text-overflow: ellipsis;
     padding: 0 28px 0 10px;
     border: none;
     background: transparent;
