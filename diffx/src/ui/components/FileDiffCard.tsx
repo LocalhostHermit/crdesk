@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, memo } from 'react'
 import { FileDiff } from '@pierre/diffs/react'
 import type { DiffLineAnnotation, FileDiffMetadata, AnnotationSide, SelectedLineRange } from '@pierre/diffs'
 import type { ReviewComment } from '../../types'
+import { BlockTip } from './BlockTip'
 import { CommentForm } from './CommentForm'
 import { CommentBubble } from './CommentBubble'
 import { useTheme } from '../theme'
@@ -264,6 +265,7 @@ export const FileDiffCard = memo(function FileDiffCard({
                       setPending(null)
                     }}
                     onCancel={() => setPending(null)}
+                    tip={pending?.startLineNumber ? undefined : <BlockTip />}
                   />
                 )
               }

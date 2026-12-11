@@ -682,6 +682,41 @@ body {
     box-shadow: 0 0 0 3px var(--focus-ring);
 }
 
+.block-tip {
+    display: flex;
+    white-space: normal;
+    align-items: flex-start;
+    line-height: 17px;
+    gap: 6px;
+    margin-top: 6px;
+    color: var(--text-muted);
+    font-size: var(--fs-sm);
+}
+
+.block-tip svg,
+.block-tip-close {
+    flex-shrink: 0;
+}
+
+.block-tip span {
+    min-width: 0;
+}
+
+.block-tip-close {
+    display: inline-flex;
+    padding: 2px;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: none;
+    color: inherit;
+    cursor: pointer;
+}
+
+.block-tip-close:hover {
+    background: var(--bg-muted);
+    color: var(--text);
+}
+
 .comment-form-actions {
     display: flex;
     justify-content: flex-end;

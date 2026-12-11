@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react'
+import { type ReactNode, useState, useRef, useEffect } from 'react'
 
 interface CommentFormProps {
   onSubmit: (body: string) => void
@@ -6,9 +6,11 @@ interface CommentFormProps {
   submitLabel?: string
   onCancel: () => void
   initialBody?: string
+  /** A line under the text box, above the buttons. */
+  tip?: ReactNode
 }
 
-export function CommentForm({ onSubmit, onCancel, placeholder = 'Leave a review comment...', submitLabel = 'Comment', initialBody = '' }: CommentFormProps) {
+export function CommentForm({ onSubmit, onCancel, placeholder = 'Leave a review comment...', submitLabel = 'Comment', initialBody = '', tip }: CommentFormProps) {
   const [body, setBody] = useState(initialBody)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
 
@@ -43,6 +45,7 @@ export function CommentForm({ onSubmit, onCancel, placeholder = 'Leave a review 
         placeholder={placeholder}
         rows={3}
       />
+      {tip}
       <div className="comment-form-actions">
         <button className="btn btn-secondary" onClick={onCancel}>
           Cancel

@@ -10,6 +10,8 @@ export interface Settings {
   /** Set once the first-time tour of that page was taken or skipped. */
   tourHomeSeen?: boolean
   tourCrSeen?: boolean
+  /** The comment form's tip about commenting on several lines was closed. */
+  blockTipHidden?: boolean
   browser?: string
 }
 
