@@ -258,6 +258,9 @@ test('home page, and decisions on the CR page: pinned to the revision, same-orig
     assert.equal((await call(hub, 'GET', url)).status, 404, url);
   }
   assert.deepEqual(await (await call(hub, 'GET', '/api/repos')).json(), [{ key: path.basename(repo), path: repo, url: `${base()}/` }]);
+  const setup = await (await call(hub, 'GET', '/api/setup')).json();
+  assert.ok(fs.existsSync(path.join(setup.skill, 'SKILL.md')), setup.skill);
+  assert.ok(fs.existsSync(setup.guide), setup.guide);
 
   const decide = (body, headers = { origin: 'http://127.0.0.1', host: '127.0.0.1' }, view = '') =>
     hub(new Request(`http://127.0.0.1${base()}/cr/001/${view}api/review`, {

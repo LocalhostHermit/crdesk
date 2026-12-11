@@ -5,6 +5,7 @@ import { ThemeToggle } from '../ui/components/ThemeToggle'
 import { ScrollTop } from '../ui/components/ScrollTop'
 import { fullTime } from '../ui/utils'
 import { UpdateToast } from '../ui/components/UpdateToast'
+import { GetStarted } from './GetStarted'
 
 type TabKey = 'all' | 'review' | 'changes' | 'approved' | 'shipped'
 
@@ -106,76 +107,82 @@ export function Home() {
             </button>
           ))}
         </div>
-        <div className="home-colhead">
-          <span>State</span>
-          <span>Change request</span>
-          <span className="home-c-rev">Revision</span>
-          <span className="home-c-size">Size</span>
-          <span className="home-c-thr">Threads</span>
-          <span className="home-c-ago">{tab === 'shipped' ? 'Shipped' : 'Updated'}</span>
-        </div>
-        {cards.length === 0 && <p className="home-empty">{isLoading ? 'Loading…' : crs.length ? 'Nothing here.' : 'No CRs yet.'}</p>}
-        {cards.map((repo) => {
-          const all = crs.filter((cr) => cr.repo === repo.key)
-          let rows = inTab.filter((cr) => cr.repo === repo.key).sort(tab === 'shipped' ? byShipped : byAttention)
-          const open = rows.length > 0 && !collapsed.has(repo.key)
-          let fold = 0
-          let more = 0
-          if (tab === 'shipped') {
-            const limit = shownShipped[repo.key] ?? SHIPPED_PAGE
-            more = rows.length - limit
-            rows = rows.slice(0, limit)
-          } else if (!unfolded.has(repo.key)) {
-            const approved = rows.filter((cr) => cr.review === 'approved')
-            if (approved.length > APPROVED_FOLD) {
-              fold = approved.length
-              rows = rows.filter((cr) => cr.review !== 'approved')
-            }
-          }
-          return (
-            <section className="repo-card" key={repo.key}>
-              <button className="repo-card-h" onClick={() => rows.length && toggle(repo.key)} aria-expanded={open}>
-                {open ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
-                <b>{repo.key}</b>
-                <span className="repo-path" title={repo.path}>
-                  {tidyPath(repo.path)}
-                </span>
-                <Summary crs={all} onShipped={() => choose('shipped')} />
-              </button>
-              {open && (
-                <>
-                  {rows.map((cr) => (
-                    <Row key={crKey(cr)} cr={cr} openThreads={openThreads.get(crKey(cr))} />
-                  ))}
-                  {fold > 0 && (
-                    <button className="home-row home-fold" onClick={() => setUnfolded(new Set(unfolded).add(repo.key))}>
-                      <span>
-                        <span className="home-state approved">
-                          <span className="dot" />
-                          Approved
-                        </span>
-                      </span>
-                      <span>
-                        <b>{fold} approved CRs</b> not shipped yet <span className="home-link">show</span>
-                      </span>
-                    </button>
+        {!isLoading && crs.length === 0 ? (
+          <GetStarted />
+        ) : (
+          <>
+            <div className="home-colhead">
+              <span>State</span>
+              <span>Change request</span>
+              <span className="home-c-rev">Revision</span>
+              <span className="home-c-size">Size</span>
+              <span className="home-c-thr">Threads</span>
+              <span className="home-c-ago">{tab === 'shipped' ? 'Shipped' : 'Updated'}</span>
+            </div>
+            {cards.length === 0 && <p className="home-empty">{isLoading ? 'Loading…' : 'Nothing here.'}</p>}
+            {cards.map((repo) => {
+              const all = crs.filter((cr) => cr.repo === repo.key)
+              let rows = inTab.filter((cr) => cr.repo === repo.key).sort(tab === 'shipped' ? byShipped : byAttention)
+              const open = rows.length > 0 && !collapsed.has(repo.key)
+              let fold = 0
+              let more = 0
+              if (tab === 'shipped') {
+                const limit = shownShipped[repo.key] ?? SHIPPED_PAGE
+                more = rows.length - limit
+                rows = rows.slice(0, limit)
+              } else if (!unfolded.has(repo.key)) {
+                const approved = rows.filter((cr) => cr.review === 'approved')
+                if (approved.length > APPROVED_FOLD) {
+                  fold = approved.length
+                  rows = rows.filter((cr) => cr.review !== 'approved')
+                }
+              }
+              return (
+                <section className="repo-card" key={repo.key}>
+                  <button className="repo-card-h" onClick={() => rows.length && toggle(repo.key)} aria-expanded={open}>
+                    {open ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                    <b>{repo.key}</b>
+                    <span className="repo-path" title={repo.path}>
+                      {tidyPath(repo.path)}
+                    </span>
+                    <Summary crs={all} onShipped={() => choose('shipped')} />
+                  </button>
+                  {open && (
+                    <>
+                      {rows.map((cr) => (
+                        <Row key={crKey(cr)} cr={cr} openThreads={openThreads.get(crKey(cr))} />
+                      ))}
+                      {fold > 0 && (
+                        <button className="home-row home-fold" onClick={() => setUnfolded(new Set(unfolded).add(repo.key))}>
+                          <span>
+                            <span className="home-state approved">
+                              <span className="dot" />
+                              Approved
+                            </span>
+                          </span>
+                          <span>
+                            <b>{fold} approved CRs</b> not shipped yet <span className="home-link">show</span>
+                          </span>
+                        </button>
+                      )}
+                      {more > 0 && (
+                        <button
+                          className="home-row home-fold"
+                          onClick={() => setShownShipped({ ...shownShipped, [repo.key]: (shownShipped[repo.key] ?? SHIPPED_PAGE) + 20 })}
+                        >
+                          <span />
+                          <span>
+                            {more} older <span className="home-link">show more</span>
+                          </span>
+                        </button>
+                      )}
+                    </>
                   )}
-                  {more > 0 && (
-                    <button
-                      className="home-row home-fold"
-                      onClick={() => setShownShipped({ ...shownShipped, [repo.key]: (shownShipped[repo.key] ?? SHIPPED_PAGE) + 20 })}
-                    >
-                      <span />
-                      <span>
-                        {more} older <span className="home-link">show more</span>
-                      </span>
-                    </button>
-                  )}
-                </>
-              )}
-            </section>
-          )
-        })}
+                </section>
+              )
+            })}
+          </>
+        )}
       </main>
       <ScrollTop />
       <UpdateToast />
