@@ -235,7 +235,8 @@ const hubGit = (...args) =>
 async function update() {
   const kind = installKind(HUB_DIR);
   if (kind === 'homebrew') return brewUpdate();
-  if (kind === 'other') fail(`${path.resolve(HUB_DIR)} isn't a git clone or a Homebrew install: update it the way you installed it`);
+  if (kind === 'script') return scriptUpdate();
+  if (kind === 'other') fail(`${path.resolve(HUB_DIR)} isn't a git clone, a Homebrew install or an install.sh install: update it the way you installed it`);
   const branch = branchToPull();
   const before = hubGit('rev-parse', 'HEAD');
   pull(branch);
@@ -283,6 +284,21 @@ async function brewUpdate() {
   brew('upgrade', NAME);
   if (version() === before) return console.log('already up to date');
   await restartHub(path.join(prefix, 'bin', NAME));
+}
+
+// Installed by install.sh: run it again (it fetches the latest release), then restart the hub with
+// the new version's command. It installs into the folder this version sits in.
+async function scriptUpdate() {
+  const home = path.dirname(path.resolve(HUB_DIR));
+  const { bin } = readJsonFile(path.join(HUB_DIR, '.install.json'), {});
+  const version = () => readJsonFile(path.join(home, 'current', 'package.json'), {}).version;
+  const before = version();
+  execFileSync('sh', [path.join(HUB_DIR, 'install.sh')], {
+    stdio: 'inherit',
+    env: { ...process.env, CRDESK_HOME: home, ...(bin ? { CRDESK_BIN: bin } : {}) },
+  });
+  if (version() === before) return;
+  await restartHub(path.join(home, 'current', 'bin', 'main.js'));
 }
 
 // Same port, repos and tailnet sharing as before. `command` runs the restart instead of this copy

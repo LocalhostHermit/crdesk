@@ -49,6 +49,17 @@ Node 22+ and git. Optional: the `gh` CLI, logged in, for the update notice on a 
 Tailscale, to reach the hub from your other devices.
 
 ## Install
+With one command (macOS or Linux, needs Node 22+):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/shree-venkatesh/crdesk/main/install.sh | sh
+```
+
+It downloads the latest release, checks it against the checksum GitHub publishes for it, puts it in
+`~/.local/share/crdesk/<version>` and links `crdesk` into `~/.local/bin`. No root needed. The
+[script](install.sh) is short if you want to read it first; `CRDESK_HOME`, `CRDESK_BIN` and
+`CRDESK_VERSION` change where it installs and which release.
+
 With Homebrew (macOS or Linux):
 
 ```bash
@@ -78,7 +89,7 @@ crdesk up [--tailnet]   # start the hub (adding this repo, if you're in one) and
 crdesk status           # links, or "not running"
 crdesk down             # stop serving this repo; down --all stops the hub
 crdesk wait --cr 017    # wait for Approve (exit 10) or Request changes (exit 11) on CR-017
-crdesk update           # update (brew upgrade, or pull and rebuild) and restart the hub
+crdesk update           # update the way you installed it, and restart the hub
 crdesk --help           # every command and option
 ```
 
@@ -91,6 +102,8 @@ API, read and answer comments, add revisions, and run `crdesk wait` until you de
 Code, link the skill once (then `/crdesk` in Claude Code):
 
 ```bash
+# installed with install.sh
+ln -s ~/.local/share/crdesk/current/skills/crdesk ~/.claude/skills/crdesk
 # Homebrew install
 ln -s "$(brew --prefix)/opt/crdesk/libexec/skills/crdesk" ~/.claude/skills/crdesk
 # from a clone, in its folder

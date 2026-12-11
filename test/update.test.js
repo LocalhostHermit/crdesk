@@ -79,7 +79,7 @@ test('updateStarter refuses with uncommitted changes or no upstream branch', () 
   }
 });
 
-test('installKind tells a clone, a Homebrew install and anything else apart', () => {
+test('installKind tells a clone, a Homebrew install, an install.sh install and anything else apart', () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'install-kind-'));
   try {
     const clone = path.join(root, 'clone');
@@ -88,8 +88,12 @@ test('installKind tells a clone, a Homebrew install and anything else apart', ()
     fs.mkdirSync(keg, { recursive: true });
     const plain = path.join(root, 'plain');
     fs.mkdirSync(plain);
+    const scripted = path.join(root, 'share', 'crdesk', '0.1.0');
+    fs.mkdirSync(scripted, { recursive: true });
+    fs.writeFileSync(path.join(scripted, '.install.json'), '{"bin": "/x/bin"}\n');
     assert.equal(installKind(clone), 'git');
     assert.equal(installKind(keg), 'homebrew');
+    assert.equal(installKind(scripted), 'script');
     assert.equal(installKind(plain), 'other');
     assert.equal(updateStarter(plain, 1, path.join(root, 'update.log'))().status, 409);
   } finally {
