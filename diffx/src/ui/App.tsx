@@ -20,6 +20,9 @@ import { ScrollTop } from './components/ScrollTop'
 import { UpdateToast } from './components/UpdateToast'
 import { useNarrow } from './useNarrow'
 import { useGuide } from './hooks/useGuide'
+import { Tour, TourWelcome } from './tour/Tour'
+import { useTour } from './tour/useTour'
+import { crTourSteps } from './tour/crTour'
 import { useDescription } from './hooks/useDescription'
 import { useViews } from './hooks/useViews'
 import { useReview } from './hooks/useReview'
@@ -62,6 +65,9 @@ export function App() {
     setMode(next)
   }, [])
   const showGuide = guide !== null && mode === 'guide'
+  const tour = useTour('tourCrSeen', !loading && !error)
+  // The tour shows the Diff view for its steps about it, without changing the saved choice.
+  const tourSteps = useMemo(() => crTourSteps({ hasGuide: guide !== null, toDiff: () => setMode('diff') }), [guide])
   const narrow = useNarrow()
   // On a phone the description opens over everything, so it starts closed and isn't remembered.
   const [descriptionOpen, setDescriptionOpen] = useState(() =>
@@ -294,6 +300,7 @@ export function App() {
         views={views}
         review={review}
         onDecide={decide}
+        onHelp={tour.replay}
       />
       <div className="app-body">
         {sidebarCollapsed ? (
@@ -390,6 +397,12 @@ export function App() {
           <DescriptionPanel description={description} onClose={toggleDescription} />
         )}
       </div>
+      {tour.welcome && (
+        <TourWelcome title="Take a quick tour of the review page?" onStart={tour.start} onSkip={tour.close}>
+          <p>It shows where to comment, how revisions work, and how to approve. It takes about a minute.</p>
+        </TourWelcome>
+      )}
+      {tour.running && <Tour steps={tourSteps} onClose={tour.close} />}
     </div>
   )
 }

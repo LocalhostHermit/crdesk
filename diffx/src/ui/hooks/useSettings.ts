@@ -38,10 +38,11 @@ export function useSettings() {
   const updateSettings = useCallback((patch: Partial<Settings>) => {
     setSettings((prev) => {
       const next = { ...prev, ...patch }
+      // Only what changed: the server merges it, so another copy of the settings can't undo it.
       fetch('api/settings', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(next),
+        body: JSON.stringify(patch),
       })
       return next
     })

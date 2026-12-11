@@ -4,6 +4,7 @@ import type { View } from '../hooks/useViews'
 import type { Decision, Review } from '../hooks/useReview'
 import { ReviewControls } from './ReviewControls'
 import { ThemeToggle } from './ThemeToggle'
+import { HelpButton } from '../tour/HelpButton'
 
 interface ToolbarProps {
   repoName: string
@@ -17,6 +18,7 @@ interface ToolbarProps {
   views: View[] | null
   review: Review | null
   onDecide: (decision: Decision) => void
+  onHelp: () => void
 }
 
 export function Toolbar({
@@ -31,6 +33,7 @@ export function Toolbar({
   views,
   review,
   onDecide,
+  onHelp,
 }: ToolbarProps) {
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle')
 
@@ -110,6 +113,7 @@ export function Toolbar({
           {commentCount > 0 && <span className="btn-badge">{commentCount}</span>}
         </button>
         {review && <ReviewControls review={review} onDecide={onDecide} />}
+        <HelpButton onClick={onHelp} />
         <ThemeToggle />
       </div>
     </div>
