@@ -1,6 +1,6 @@
 {
   "name": "crdesk",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "private": true,
   "description": "Review code changes locally, one or more change requests per page, on top of diffx. No GitHub PRs.",
   "license": "MIT",
