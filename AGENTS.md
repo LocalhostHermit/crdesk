@@ -24,8 +24,13 @@ page per CR with its diff, description, comments and Approve / Request changes. 
   from upstream to merge either way, so we neither send changes upstream nor pull updates from it.
   Never push to the `diffx-upstream` remote or open PRs there.
 - Build it with `npm run build:diffx` (pnpm through npx, `--frozen-lockfile`). Its dependencies
-  are pinned by `diffx/pnpm-lock.yaml`; don't add or bump any without asking.
+  are pinned by the root `pnpm-lock.yaml`; don't add or bump any without asking.
 - Our code outside `diffx/`: Node built-ins only, plus the fork.
+
+## Shared dependencies
+- `diffx/` is in a pnpm workspace (`pnpm-workspace.yaml`) with its lockfile at the root. Versions
+  the workspace's projects share are named once in the workspace file's `catalog:`, and their
+  `package.json` files say `"catalog:"` for them.
 
 ## Rules for the code
 - Servers bind to `127.0.0.1` only. Remote access is `tailscale serve --http` (tailnet only),

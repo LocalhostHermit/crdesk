@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds the release file crdesk-<version>.tar.gz from a git ref: the repo at that ref, the built
-# pages (diffx/dist), and only the packages the hub needs at run time (diffx/node_modules, flat,
-# no build tools). Homebrew installs this file; it needs only node to run.
+# pages (diffx/dist), and only the packages the hub needs at run time (node_modules, flat, no
+# build tools). Homebrew installs this file; it needs only node to run.
 #   scripts/package.sh <ref> <version> [out-dir]
 set -euo pipefail
 
@@ -16,11 +16,13 @@ trap 'rm -rf "$work"' EXIT
 git archive --format=tar --prefix="$name/" "$ref" | tar -x -C "$work"
 dir="$work/$name"
 
-# build with every package, then keep the run-time ones only
-"${pnpm[@]}" --dir "$dir/diffx" install --frozen-lockfile
-"${pnpm[@]}" --dir "$dir/diffx" run build
-rm -rf "$dir/diffx/node_modules"
-"${pnpm[@]}" --dir "$dir/diffx" install --prod --frozen-lockfile --ignore-scripts --config.node-linker=hoisted
+# build with every package, then keep diffx's run-time ones only. The workspace shares one
+# lockfile, and the hoisted install puts them in the top node_modules, which Node finds from
+# diffx/dist.
+"${pnpm[@]}" --dir "$dir" install --frozen-lockfile
+"${pnpm[@]}" --dir "$dir" --filter diffx-cli run build
+find "$dir" -name node_modules -type d -prune -exec rm -rf {} +
+"${pnpm[@]}" --dir "$dir" install --prod --frozen-lockfile --ignore-scripts --config.node-linker=hoisted --filter diffx-cli
 
 tar -C "$work" -cf - "$name" | gzip -n -9 > "$out/$name.tar.gz"
 echo "$out/$name.tar.gz"
