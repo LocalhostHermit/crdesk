@@ -19,6 +19,7 @@
   "scripts": {
     "serve": "node bin/serve.js",
     "test": "node --test \"test/**/*.test.js\"",
-    "build:diffx": "npx -y pnpm@10.32.1 install --frozen-lockfile && npx -y pnpm@10.32.1 --filter diffx-cli run build"
+    "build:diffx": "npx -y pnpm@10.32.1 install --frozen-lockfile && npx -y pnpm@10.32.1 --filter diffx-cli run build",
+    "build:site": "npx -y pnpm@10.32.1 install --frozen-lockfile && npx -y pnpm@10.32.1 --filter crdesk-site run build"
   }
 }

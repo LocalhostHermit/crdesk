@@ -1,0 +1,66 @@
+@import '../../shared/colors.css';
+
+@font-face {
+  font-family: "Atkinson Hyperlegible Next";
+  src: url("./assets/fonts/atkinson-hyperlegible-next.woff2") format("woff2");
+  font-weight: 200 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Fragment Mono";
+  src: url("./assets/fonts/fragment-mono.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+
+/* The colours are shared with the app (shared/colors.css at the repo root), so the two match.
+   They follow the system setting unless the theme picker sets data-theme="light" or "dark" on
+   <html>. */
+:root {
+  --shadow: 0 12px 40px light-dark(rgba(31, 35, 40, .12), rgba(0, 0, 0, .5));
+  --sans: "Atkinson Hyperlegible Next", system-ui, sans-serif;
+  --mono: "Fragment Mono", ui-monospace, Menlo, monospace;
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 18px/1.6 var(--sans); }
+a { color: var(--primary); }
+code, pre { font-family: var(--mono); }
+:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: 4px; }
+.wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+p code { font-size: .85em; background: var(--bg-muted); padding: 1px 6px; border-radius: 4px; color: var(--text); }
+
+/* Top bar */
+.top { display: flex; align-items: center; justify-content: space-between; padding: 20px 0; }
+.mark { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 20px; color: var(--text); text-decoration: none; }
+.mark img { width: 26px; height: 26px; }
+.mark b { color: var(--primary); }
+.top nav { display: flex; align-items: center; gap: 24px; font-size: 16px; }
+.top nav a { color: var(--text-secondary); text-decoration: none; white-space: nowrap; }
+.top nav a.star { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-secondary); color: var(--text); font-weight: 600; font-size: 15px; }
+.top nav a.star:hover { border-color: var(--text-muted); }
+.star .gh-mark { width: 16px; height: 16px; background: currentColor; mask: url(./assets/github.svg) center / contain no-repeat; }
+.top nav a:hover { color: var(--text); }
+
+/* Hero */
+.hero { padding: 64px 0 0; text-align: center; }
+.hero h1 { font-size: clamp(38px, 5.4vw, 68px); line-height: 1.05; letter-spacing: -0.03em; margin: 0 auto 20px; max-width: 900px; }
+.lede { max-width: 640px; font-size: 21px; color: var(--text-secondary); margin: 0 auto; }
+.lede-2 { display: block; margin-top: 6px; font-size: 16px; color: #959da7; }
+
+footer { margin-top: 112px; border-top: 1px solid var(--border); padding: 28px 0 48px; font-size: 15px; color: var(--text-muted); display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+footer a { color: var(--text-secondary); text-decoration: none; }
+footer a:hover { color: var(--text); text-decoration: underline; }
+footer nav { display: flex; gap: 10px; flex-wrap: wrap; }
+footer .dot { color: var(--text-muted); }
+
+@media (max-width: 760px) {
+  body { font-size: 17px; }
+  .top nav { gap: 16px; font-size: 15px; }
+  .top nav .wide { display: none; }
+  .hero { padding-top: 28px; }
+  .lede { font-size: 18px; }
+}

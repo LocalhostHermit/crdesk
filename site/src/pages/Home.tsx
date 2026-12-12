@@ -1,0 +1,12 @@
+import { Layout } from '../components/Layout';
+
+export function Home() {
+  return (
+    <Layout>
+      <div className="hero">
+        <h1>Your agent writes the code. You review it.</h1>
+        <p className="lede">Change requests from its commits, reviewed in your browser.<span className="lede-2">Open source, local, and works with any agent.</span></p>
+      </div>
+    </Layout>
+  );
+}

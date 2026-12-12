@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Builds the release file crdesk-<version>.tar.gz from a git ref: the repo at that ref, the built
 # pages (diffx/dist), and only the packages the hub needs at run time (node_modules, flat, no
-# build tools). Homebrew installs this file; it needs only node to run.
+# build tools). The website (site/) is left out. Homebrew installs this file; it needs only node to
+# run.
 #   scripts/package.sh <ref> <version> [out-dir]
 set -euo pipefail
 
@@ -23,6 +24,7 @@ dir="$work/$name"
 "${pnpm[@]}" --dir "$dir" --filter diffx-cli run build
 find "$dir" -name node_modules -type d -prune -exec rm -rf {} +
 "${pnpm[@]}" --dir "$dir" install --prod --frozen-lockfile --ignore-scripts --config.node-linker=hoisted --filter diffx-cli
+rm -rf "$dir/site"
 
 tar -C "$work" -cf - "$name" | gzip -n -9 > "$out/$name.tar.gz"
 echo "$out/$name.tar.gz"
