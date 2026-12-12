@@ -70,7 +70,3 @@ export function useOpenThreadCounts(crs: Cr[]): Map<string, number> {
   return counts
 }
 
-/** Where the hub's Claude Code skill and agent guide are, for the getting-started steps. */
-export function useSetup() {
-  return useQuery({ queryKey: ['setup'], queryFn: () => getJson<{ skill: string; guide: string }>('/api/setup'), staleTime: Infinity })
-}

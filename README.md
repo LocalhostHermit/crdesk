@@ -98,17 +98,28 @@ repos it already serves.
 
 ### With a coding agent
 Agents follow [docs/agent-guide.md](docs/agent-guide.md): start the hub, create CRs through its
-API, read and answer comments, add revisions, and run `crdesk wait` until you decide. For Claude
-Code, link the skill once (then `/crdesk` in Claude Code):
+API, read and answer comments, add revisions, and run `crdesk wait` until you decide. Point your
+agent at the guide once, with its name:
 
 ```bash
-# installed with install.sh
-ln -s ~/.local/share/crdesk/current/skills/crdesk ~/.claude/skills/crdesk
-# Homebrew install
-ln -s "$(brew --prefix)/opt/crdesk/libexec/skills/crdesk" ~/.claude/skills/crdesk
-# from a clone, in its folder
-ln -s "$PWD/skills/crdesk" ~/.claude/skills/crdesk
+crdesk install claude-code   # then /crdesk in Claude Code
 ```
+
+| Agent | Command | Writes |
+|---|---|---|
+| Claude Code | `crdesk install claude-code` | `~/.claude/skills/crdesk/SKILL.md` |
+| Codex | `crdesk install codex` | `~/.agents/skills/crdesk/SKILL.md` |
+| Cursor | `crdesk install cursor` | `.cursor/skills/crdesk/SKILL.md` in the repo |
+| GitHub Copilot | `crdesk install copilot` | `~/.agents/skills/crdesk/SKILL.md` |
+| OpenCode | `crdesk install opencode` | `~/.config/opencode/commands/crdesk.md` |
+| Gemini CLI | `crdesk install gemini` | `~/.gemini/commands/crdesk.toml` |
+| Windsurf | `crdesk install windsurf` | `~/.codeium/windsurf/global_workflows/crdesk.md` |
+| Cline | `crdesk install cline` | `~/.cline/data/workflows/crdesk.md` |
+| Aider | `crdesk install aider` | adds the guide to `read:` in `~/.aider.conf.yml` |
+
+`--project` writes the file into the repo you're in instead of your home folder (Cursor always
+does). The files point at the hub through a path that stays the same across
+updates. A file that's already there and different is left alone unless you pass `--force`.
 
 ## Credits
 Built on a fork of [diffx](https://github.com/wong2/diffx) by wong2 (MIT), kept in `diffx/` with its license.

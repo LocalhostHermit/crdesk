@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { Check, Copy } from 'lucide-react'
-import { useSetup } from './api'
 import { copyText } from '../ui/utils'
 
 function Command({ text }: { text: string }) {
@@ -25,7 +24,6 @@ function Command({ text }: { text: string }) {
 
 /** The home page when the hub has no CRs yet: how to get the first one. */
 export function GetStarted() {
-  const { data } = useSetup()
   return (
     <section className="gs">
       <h2>Start reviewing with crdesk</h2>
@@ -38,12 +36,11 @@ export function GetStarted() {
         </li>
         <li>
           <b>Tell your coding agent to use crdesk</b>
-          Claude Code: link the skill once, then ask it to work with <code>/crdesk</code>.
-          {data && <Command text={`ln -s ${data.skill} ~/.claude/skills/crdesk`} />}
+          Run this once for your agent, then ask it to work with <code>/crdesk</code>.
+          <Command text="crdesk install claude-code" />
           <span className="gs-sub">
-            Other agents: add this line to the repo's <code>AGENTS.md</code>.
+            For another agent, use its name: codex, cursor, copilot, opencode, gemini, windsurf, cline or aider.
           </span>
-          {data && <Command text={`For code review, follow ${data.guide}`} />}
         </li>
         <li>
           <b>Review it here</b>

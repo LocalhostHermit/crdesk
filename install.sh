@@ -87,5 +87,5 @@ case ":$PATH:" in
 esac
 if [ -z "$previous" ]; then
   echo "start it in a repo with: crdesk up"
-  echo "for Claude Code, link the skill once: ln -s \"$home/current/skills/crdesk\" ~/.claude/skills/crdesk"
+  echo "then set up your coding agent once, e.g.: crdesk install claude-code (crdesk install lists the others)"
 fi

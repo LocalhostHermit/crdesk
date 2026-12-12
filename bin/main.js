@@ -15,6 +15,7 @@ import { DEFAULT_PORT } from '../lib/config.js';
 import { repoRoot } from '../lib/git.js';
 import { migrateState } from '../lib/migrate.js';
 import { DATA_DIR, NAME, STATE_DIR } from '../lib/name.js';
+import { AGENTS, install, stableHubDir } from '../lib/install.js';
 import { installKind } from '../lib/update.js';
 
 const HUB_DIR = fileURLToPath(new URL('..', import.meta.url));
@@ -37,6 +38,10 @@ Commands:
            are requested, 1 on error.
   update   Update the hub and restart it if it's running. A git clone pulls its current
            branch (fast-forward only) and rebuilds; a Homebrew install runs brew upgrade.
+  install AGENT
+           Teach a coding agent to use the hub: writes its skill, command or rules file,
+           for every project (in your home folder) or, with --project, for the repo you're
+           in. Run it without AGENT for the list.
   help     Show this help.
 
 Options:
@@ -46,12 +51,15 @@ Options:
   --tailnet    also share the hub on your tailnet with tailscale serve (up)
   --all        stop the hub and every repo (down)
   --cr NNN     the CR to wait for, e.g. 017 (wait, required)
+  --project    install for the repo you're in, not for every project (install)
+  --force      replace a different file that's in the way (install)
   -h, --help   show this help
 
 Examples:
   ${NAME} up --tailnet
   ${NAME} wait --cr 017
   ${NAME} down --all
+  ${NAME} install claude-code
 `;
 
 function fail(message) {
@@ -69,6 +77,8 @@ try {
       tailnet: { type: 'boolean', default: false },
       all: { type: 'boolean', default: false },
       cr: { type: 'string' },
+      project: { type: 'boolean', default: false },
+      force: { type: 'boolean', default: false },
       help: { type: 'boolean', short: 'h', default: false },
     },
   }));
@@ -375,13 +385,31 @@ async function wait() {
   fail('the hub closed the connection');
 }
 
+async function installAgent() {
+  const agent = positionals[1];
+  const width = Math.max(...Object.keys(AGENTS).map((a) => a.length));
+  const list = Object.entries(AGENTS).map(([id, a]) => `  ${id.padEnd(width)}  ${a.label}${a.global ? '' : ' (always for the repo you\'re in)'}`).join('\n');
+  if (!agent) {
+    console.log(`Usage: ${NAME} install AGENT [--project] [--force]\n\nAgents:\n${list}`);
+    return;
+  }
+  const spec = AGENTS[agent] ?? fail(`unknown agent: ${agent}\n\nAgents:\n${list}`);
+  const project = values.project || !spec.global;
+  const base = project ? await requireRepo() : (process.env.HOME || fail('HOME is not set'));
+  const { file, status, note } = install(agent, { base, project, hub: stableHubDir(HUB_DIR), force: values.force });
+  if (status === 'skipped') fail(`skipped ${file}: ${note}`);
+  console.log(`${status === 'installed' ? 'installed' : 'already installed:'} ${file}`);
+  if (!values.project && !spec.global) console.log(`${spec.label} reads it only from a project, so it went into ${base}.`);
+  console.log(`Next: ${spec.use}.`);
+}
+
 if (values.help || positionals[0] === 'help') {
   process.stdout.write(USAGE);
   process.exit(0);
 }
-const commands = { up, down, status, wait, update };
+const commands = { up, down, status, wait, update, install: installAgent };
 const command = commands[positionals[0]];
-if (!command || positionals.length > 1) {
+if (!command || positionals.length > (command === installAgent ? 2 : 1)) {
   fail(`${positionals[0] ? `unknown command: ${positionals.join(' ')}` : 'no command given'}\n\n${USAGE}`);
 }
 await command();

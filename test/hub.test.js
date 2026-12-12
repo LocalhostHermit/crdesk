@@ -261,9 +261,6 @@ test('home page, and decisions on the CR page: pinned to the revision, same-orig
     assert.equal((await call(hub, 'GET', url)).status, 404, url);
   }
   assert.deepEqual(await (await call(hub, 'GET', '/api/repos')).json(), [{ key: path.basename(repo), path: repo, url: `${base()}/` }]);
-  const setup = await (await call(hub, 'GET', '/api/setup')).json();
-  assert.ok(fs.existsSync(path.join(setup.skill, 'SKILL.md')), setup.skill);
-  assert.ok(fs.existsSync(setup.guide), setup.guide);
   assert.equal((await call(hub, 'PUT', '/api/settings', { tourHomeSeen: true })).status, 200);
   assert.equal((await (await call(hub, 'GET', '/api/settings')).json()).tourHomeSeen, true);
   assert.equal((await (await call(hub, 'GET', '/cr/001/api/settings')).json()).tourHomeSeen, true, 'shared with the CR pages');

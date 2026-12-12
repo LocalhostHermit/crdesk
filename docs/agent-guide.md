@@ -22,6 +22,9 @@ folder.
 HUB=<path to the hub's repo>
 ```
 
+If the owner set you up with `crdesk install`, the skill, command or rules file that sent you here
+names the folder.
+
 ## 1. Bring the hub up for the repo under review
 
 From inside the repo under review:
