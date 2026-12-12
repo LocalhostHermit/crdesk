@@ -1,0 +1,14 @@
+# The front-end projects install from one lockfile (pnpm-lock.yaml at the root). The hub itself
+# (bin/, lib/) has no dependencies.
+packages:
+  - diffx
+
+# Versions the projects share, named once. Their package.json files say "catalog:" instead.
+catalog:
+  react: 19.2.4
+  react-dom: 19.2.4
+  vite: 8.0.3
+  "@vitejs/plugin-react": 6.0.1
+  typescript: 6.0.2
+  "@types/react": 19.2.14
+  "@types/react-dom": 19.2.3
