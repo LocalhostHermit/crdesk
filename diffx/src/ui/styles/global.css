@@ -1,3 +1,5 @@
+@import '../../../../shared/colors.css';
+
 *,
 *::before,
 *::after {
@@ -7,8 +9,9 @@
 }
 
 /*
- * Design tokens: every size and colour the pages use. Colours have a light and a dark value;
- * the theme toggle (theme.ts) turns the dark block on or off.
+ * Design tokens: every size the pages use, and the shadows. The colours are in shared/colors.css
+ * at the repo root, shared with the website. Shadows have a light and a dark value; the theme
+ * toggle (theme.ts) turns the dark block on or off.
  */
 :root {
     /* text */
@@ -29,67 +32,14 @@
     --radius-md: 6px;
     --radius-lg: 8px;
 
-    /* colour */
-    --bg: #ffffff;
-    --bg-secondary: #f6f8fa;
-    --bg-muted: #eef1f4;
-    --text: #1f2328;
-    --text-secondary: #59636e;
-    --text-muted: #818b98;
-    --border: #d1d9e0;
-    --border-strong: #b7c0c9;
-    --primary: #0969da; /* actions, and the owner */
-    --primary-hover: #0550ae;
-    --primary-soft: #ddf4ff;
-    --agent: #8250df;
-    --agent-soft: #fbefff;
-    --success: #1a7f37; /* approved, additions */
-    --success-soft: #dafbe1;
-    --attention: #9a6700; /* needs review, changes requested, modified */
-    --attention-soft: #fff8c5;
-    --danger: #cf222e; /* deletions, destructive */
-    --danger-soft: #ffebe9;
-    --on-emphasis: #ffffff; /* text on a solid coloured background */
-    --comment-bg: #fff8c5;
-    --comment-border: #d4a72c;
-    --focus-ring: rgba(9, 105, 218, 0.15);
-    --selected: rgba(9, 105, 218, 0.1);
     --shadow-sm: 0 1px 3px rgba(31, 35, 40, 0.06);
     --shadow-md: 0 4px 16px rgba(31, 35, 40, 0.14);
-    --checker-a: #f0f0f0;
-    --checker-b: #ffffff;
 }
 
 @media (prefers-color-scheme: dark) {
     :root {
-        --bg: #0d1117;
-        --bg-secondary: #151b23;
-        --bg-muted: #212830;
-        --text: #e6edf3;
-        --text-secondary: #9198a1;
-        --text-muted: #6e7681;
-        --border: #30363d;
-        --border-strong: #3d444d;
-        --primary: #4493f8;
-        --primary-hover: #79c0ff;
-        --primary-soft: #11264a;
-        --agent: #ab7df8;
-        --agent-soft: #231a3a;
-        --success: #3fb950;
-        --success-soft: #12261e;
-        --attention: #d29922;
-        --attention-soft: #272115;
-        --danger: #f85149;
-        --danger-soft: #2d1215;
-        --on-emphasis: #ffffff;
-        --comment-bg: #2d2000;
-        --comment-border: #9e6a03;
-        --focus-ring: rgba(68, 147, 248, 0.25);
-        --selected: rgba(68, 147, 248, 0.15);
         --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.3);
         --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.4);
-        --checker-a: #2a2a2a;
-        --checker-b: #1a1a1a;
     }
 }
 

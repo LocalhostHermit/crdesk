@@ -25,12 +25,18 @@ page per CR with its diff, description, comments and Approve / Request changes. 
   Never push to the `diffx-upstream` remote or open PRs there.
 - Build it with `npm run build:diffx` (pnpm through npx, `--frozen-lockfile`). Its dependencies
   are pinned by the root `pnpm-lock.yaml`; don't add or bump any without asking.
-- Our code outside `diffx/`: Node built-ins only, plus the fork.
+- Our code outside `diffx/` and `site/`: Node built-ins only, plus the fork.
+
+## Website (`site/`)
+- A React + Vite project of its own. Build it with `npm run build:site` into `site/dist/`.
+- Its dependencies are pinned by the root `pnpm-lock.yaml`; don't add or bump any without asking.
 
 ## Shared dependencies
-- `diffx/` is in a pnpm workspace (`pnpm-workspace.yaml`) with its lockfile at the root. Versions
-  the workspace's projects share are named once in the workspace file's `catalog:`, and their
-  `package.json` files say `"catalog:"` for them.
+- `diffx/` and `site/` are one pnpm workspace (`pnpm-workspace.yaml`) with one lockfile at the
+  root. Packages both use (React, Vite, TypeScript and their types) are named once in the
+  workspace file's `catalog:`, and both `package.json` files say `"catalog:"` for them.
+- The colours both use are in `shared/colors.css`, imported by the app's `global.css` and the
+  site's `styles.css`.
 
 ## Rules for the code
 - Servers bind to `127.0.0.1` only. Remote access is `tailscale serve --http` (tailnet only),
