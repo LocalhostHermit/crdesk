@@ -1,7 +1,5 @@
-import { useQueries, useQuery } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import type { ReviewState } from '../ui/hooks/useReview'
-import type { ReviewComment } from '../types'
-import { PAGE_HEADER } from '../page-header'
 
 export interface Revision {
   n: number
@@ -19,7 +17,7 @@ export interface Cr {
   status: 'open' | 'shipped'
   shippedAt?: string
   revisions: Revision[]
-  /** Added here: the repo it belongs to and its base URL, e.g. "/r/app/". */
+  openThreads?: number
   repo: string
   base: string
 }
@@ -33,7 +31,7 @@ export interface Repo {
 const REFRESH = 15000
 
 async function getJson<T>(url: string): Promise<T> {
-  const res = await fetch(url, { cache: 'no-store', headers: PAGE_HEADER })
+  const res = await fetch(url, { cache: 'no-store' })
   if (!res.ok) throw new Error(`${url}: ${res.status}`)
   return res.json()
 }
@@ -54,20 +52,3 @@ export function useCrs() {
 
 /** A CR's key across repos, for maps and React keys. */
 export const crKey = (cr: Cr) => `${cr.repo}/${cr.id}`
-
-/** Number of open (not resolved) threads per CR, by crKey. */
-export function useOpenThreadCounts(crs: Cr[]): Map<string, number> {
-  const results = useQueries({
-    queries: crs.map((cr) => ({
-      queryKey: ['comments', crKey(cr)],
-      queryFn: () => getJson<ReviewComment[]>(`${cr.base}cr/${cr.id}/api/comments`),
-      refetchInterval: REFRESH,
-    })),
-  })
-  const counts = new Map<string, number>()
-  results.forEach((r, i) => {
-    if (r.data) counts.set(crKey(crs[i]), r.data.filter((c) => c.status !== 'resolved').length)
-  })
-  return counts
-}
-

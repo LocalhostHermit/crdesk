@@ -206,7 +206,7 @@ Never change a comment's `status` (no `PUT` with `status`): the owner resolves a
 threads with the page's buttons.
 
 **The hub records when you read.** Fetching the comments as above (curl, or any request without
-the `X-Review-Page` header the hub's own pages send) marks the CR's comments as read by you. The
+the `X-Review-Page` header the CR page sends) marks the CR's comments as read by you. The
 owner's comments count as sent to you when they press **Request changes**, or **Send to agent** for
 comments added after that. While sent comments are newer than your last read, the hub refuses a
 revision or `ready` (409: "the owner sent comments ... you haven't read"): read them again, answer
