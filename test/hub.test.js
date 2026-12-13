@@ -78,6 +78,16 @@ test('a CR is served under /cr/NNN/: its diff and the page; its assets come from
   assert.match(asset.headers.get('cache-control'), /immutable/);
 });
 
+test("a CR's files come from its commits, not the checked-out branch", { skip }, async () => {
+  const hub = await hubWithCr();
+  // main is checked out, where a.txt is the old version; the CR's head has the new one.
+  const content = async (version) => (await call(hub, 'GET', `/cr/001/api/file-content?path=a.txt&version=${version}`)).text();
+  assert.equal(await content('old'), 'one\n');
+  assert.equal(await content('new'), 'one\ntwo\n');
+  fs.writeFileSync(path.join(repo, 'a.txt'), 'edited in the worktree\n');
+  assert.equal(await content('new'), 'one\ntwo\n');
+});
+
 test('the CR list counts open threads', { skip }, async () => {
   const hub = await hubWithCr();
   const list = async () => (await (await call(hub, 'GET', '/api/crs')).json())[0].openThreads;

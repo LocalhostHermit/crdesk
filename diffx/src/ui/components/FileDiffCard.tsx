@@ -7,7 +7,8 @@ import { CommentForm } from './CommentForm'
 import { CommentBubble } from './CommentBubble'
 import { DIFF_THEME, useTheme } from '../theme'
 import { copyText } from '../utils'
-import { Check, Copy, MessageSquare } from 'lucide-react'
+import { Check, Code, Copy, Image, MessageSquare } from 'lucide-react'
+import { ImagePreview } from './BinaryFileDiff'
 
 interface PendingComment {
   side: AnnotationSide
@@ -149,6 +150,11 @@ export const FileDiffCard = memo(function FileDiffCard({
     [fileDiff, annotations],
   )
 
+  // SVG cards open on the image, or on the code when they have comments.
+  const svg = filePath.toLowerCase().endsWith('.svg')
+  const [showImage, setShowImage] = useState(() => svg && annotations.length === 0)
+  const imageChange = fileDiff.type === 'new' ? 'added' : fileDiff.type === 'deleted' ? 'deleted' : 'changed'
+
   const getLineContent = (side: AnnotationSide, lineNumber: number): string => {
     const lines = side === 'additions' ? fileDiff.additionLines : fileDiff.deletionLines
     // Full (non-partial) diffs carry the entire file, so any line — including
@@ -206,6 +212,7 @@ export const FileDiffCard = memo(function FileDiffCard({
               stickyHeader: true,
               expansionLineCount: 20,
               expandUnchanged: commentFolded,
+              collapsed: showImage,
               enableGutterUtility: !readOnly,
               theme: DIFF_THEME,
               themeType: theme,
@@ -241,6 +248,16 @@ export const FileDiffCard = memo(function FileDiffCard({
             renderHeaderPrefix={() => <span className={`file-kind file-kind-${fileDiff.type}`}>{KIND[fileDiff.type]}</span>}
             renderHeaderMetadata={() => (
               <span className="file-meta">
+                {svg && (
+                  <span className="file-view-switch" role="group" aria-label="Show the SVG as">
+                    <button type="button" aria-pressed={showImage} title="Show the image" onClick={() => setShowImage(true)}>
+                      <Image size={13} /> Image
+                    </button>
+                    <button type="button" aria-pressed={!showImage} title="Show the code" onClick={() => setShowImage(false)}>
+                      <Code size={13} /> Code
+                    </button>
+                  </span>
+                )}
                 <CopyPath path={filePath} />
                 {annotations.length > 0 && (
                   <span className="file-comments" title={`${annotations.length} comment${annotations.length === 1 ? '' : 's'}`}>
@@ -310,6 +327,11 @@ export const FileDiffCard = memo(function FileDiffCard({
               </button>
             )}
           />
+          {showImage && (
+            <div className="binary-diff-body">
+              <ImagePreview filePath={filePath} changeType={imageChange} />
+            </div>
+          )}
         </>
       )}
     </div>

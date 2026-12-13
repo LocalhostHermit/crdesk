@@ -561,6 +561,40 @@ body {
     color: var(--text-secondary);
 }
 
+/* Image / Code switch on SVG files */
+.file-view-switch {
+    display: inline-flex;
+    padding: 2px;
+    gap: 2px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--bg);
+}
+
+.file-view-switch button {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 1px 8px;
+    font: inherit;
+    font-size: var(--fs-sm);
+    font-weight: 500;
+    color: var(--text-secondary);
+    background: transparent;
+    border: none;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+}
+
+.file-view-switch button:hover {
+    color: var(--text);
+}
+
+.file-view-switch button[aria-pressed='true'] {
+    background: var(--primary-soft);
+    color: var(--primary);
+}
+
 /* Viewed label */
 .viewed-label {
     display: inline-flex;
@@ -952,6 +986,13 @@ body {
 
 .image-preview-deleted {
     opacity: 0.5;
+}
+
+.image-preview-svg {
+    width: 96px;
+    height: 96px;
+    padding: 12px;
+    object-fit: contain;
 }
 
 /* States */

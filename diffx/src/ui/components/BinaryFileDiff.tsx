@@ -51,7 +51,10 @@ export function BinaryFileDiff({ filePath, info, viewed, onViewedChange, hideVie
   )
 }
 
-function ImagePreview({ filePath, changeType }: { filePath: string; changeType: BinaryFileInfo['type'] }) {
+/** The image before and after, or only one side when the file was added or deleted. */
+export function ImagePreview({ filePath, changeType }: { filePath: string; changeType: BinaryFileInfo['type'] }) {
+  // SVGs have no size of their own, so they get a fixed box.
+  const svgClass = filePath.toLowerCase().endsWith('.svg') ? ' image-preview-svg' : ''
   const oldSrc = `api/file-content?path=${encodeURIComponent(filePath)}&version=old`
   const newSrc = `api/file-content?path=${encodeURIComponent(filePath)}&version=new`
 
@@ -60,7 +63,7 @@ function ImagePreview({ filePath, changeType }: { filePath: string; changeType: 
       <div className="image-preview">
         <div className="image-preview-panel">
           <div className="image-preview-label image-preview-label-added">Added</div>
-          <img src={newSrc} alt={filePath} className="image-preview-img" />
+          <img src={newSrc} alt={filePath} className={`image-preview-img${svgClass}`} />
         </div>
       </div>
     )
@@ -71,7 +74,7 @@ function ImagePreview({ filePath, changeType }: { filePath: string; changeType: 
       <div className="image-preview">
         <div className="image-preview-panel">
           <div className="image-preview-label image-preview-label-deleted">Deleted</div>
-          <img src={oldSrc} alt={filePath} className="image-preview-img image-preview-deleted" />
+          <img src={oldSrc} alt={filePath} className={`image-preview-img image-preview-deleted${svgClass}`} />
         </div>
       </div>
     )
@@ -81,11 +84,11 @@ function ImagePreview({ filePath, changeType }: { filePath: string; changeType: 
     <div className="image-preview image-preview-compare">
       <div className="image-preview-panel">
         <div className="image-preview-label">Before</div>
-        <img src={oldSrc} alt={`${filePath} (before)`} className="image-preview-img" />
+        <img src={oldSrc} alt={`${filePath} (before)`} className={`image-preview-img${svgClass}`} />
       </div>
       <div className="image-preview-panel">
         <div className="image-preview-label">After</div>
-        <img src={newSrc} alt={`${filePath} (after)`} className="image-preview-img" />
+        <img src={newSrc} alt={`${filePath} (after)`} className={`image-preview-img${svgClass}`} />
       </div>
     </div>
   )

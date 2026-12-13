@@ -98,6 +98,9 @@ export function createApp(clientDir: string, customDiffArgs?: string[], commentS
     app.use('*', (c, next) => repoDir.run(cwd, next))
   }
   const isCustomMode = !!customDiffArgs
+  // The hub passes a CR as one `A..B` argument: whole files (images) are read from those commits.
+  const rangeMatch = customDiffArgs?.length === 1 ? /^([^.\s]+)\.\.([^.\s]+)$/.exec(customDiffArgs[0]) : null
+  const fileRange = rangeMatch ? { old: rangeMatch[1], new: rangeMatch[2] } : undefined
   const store = commentStore ?? new InMemoryCommentStore()
   const viewedFiles = new Map<string, string>()
 
@@ -126,7 +129,7 @@ export function createApp(clientDir: string, customDiffArgs?: string[], commentS
     if (!path || !version) {
       return c.json({ error: 'Missing path or version' }, 400)
     }
-    const content = getFileContent(path, version)
+    const content = getFileContent(path, version, fileRange)
     if (!content) {
       return c.json({ error: 'File not found' }, 404)
     }

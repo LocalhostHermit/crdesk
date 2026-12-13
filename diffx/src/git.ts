@@ -34,10 +34,18 @@ function isBinaryFile(absolutePath: string): boolean {
   }
 }
 
-export function getFileContent(filePath: string, version: 'old' | 'new'): Buffer | null {
+export function getFileContent(filePath: string, version: 'old' | 'new', range?: { old: string; new: string }): Buffer | null {
   const root = getRepoRoot()
   if (!isSafePath(filePath, root)) {
     return null
+  }
+  // A commit range (a CR): each side is the file as committed at that end of the range.
+  if (range) {
+    try {
+      return git(['show', `${version === 'old' ? range.old : range.new}:${filePath}`], { stdio: 'pipe', maxBuffer: 50 * 1024 * 1024 })
+    } catch {
+      return null
+    }
   }
   const resolved = resolve(root, filePath)
   if (version === 'new') {
