@@ -174,6 +174,13 @@ footer .dot { color: var(--text-muted); }
 .notes pre { background: var(--bg-secondary); border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; overflow-x: auto; }
 .notes pre code { background: none; padding: 0; font-size: 14px; }
 .notes .highlight { margin: 8px 0; }
+.notes table { border-collapse: collapse; margin: 12px 0; font-size: 15px; font-variant-numeric: tabular-nums; }
+.notes th, .notes td { padding: 6px 20px 6px 0; text-align: left; border-bottom: 1px solid var(--border); vertical-align: top; }
+.notes th { color: var(--text); font-weight: 600; }
+.notes td:first-child { color: var(--text); }
+.notes td:not(:first-child), .notes th { white-space: nowrap; }
+.notes tr > :last-child { padding-right: 0; }
+.notes tr:last-child td { border-bottom: none; }
 .empty { color: var(--text-secondary); }
 
 /* 404 */
