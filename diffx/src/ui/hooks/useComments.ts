@@ -3,11 +3,12 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import type { DiffLineAnnotation } from '@pierre/diffs'
 import type { ReviewComment } from '../../types'
 import { copyText, lineRange } from '../utils'
+import { PAGE_HEADER } from '../../page-header'
 
 const COMMENTS_KEY = ['comments']
 
 async function fetchComments(): Promise<ReviewComment[]> {
-  const res = await fetch('api/comments')
+  const res = await fetch('api/comments', { headers: PAGE_HEADER })
   return res.json()
 }
 

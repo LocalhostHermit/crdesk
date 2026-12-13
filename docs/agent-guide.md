@@ -205,6 +205,13 @@ curl -s -X POST $BASE/cr/<id>/api/comments/<comment id>/replies \
 Never change a comment's `status` (no `PUT` with `status`): the owner resolves and reopens
 threads with the page's buttons.
 
+**The hub records when you read.** Fetching the comments as above (curl, or any request without
+the `X-Review-Page` header the hub's own pages send) marks the CR's comments as read by you. The
+owner's comments count as sent to you when they press **Request changes**, or **Send to agent** for
+comments added after that. While sent comments are newer than your last read, the hub refuses a
+revision or `ready` (409: "the owner sent comments ... you haven't read"): read them again, answer
+the new ones, then retry.
+
 ## 4. Wait for the owner's decision
 
 After handing over a CR (or a revision), wait for the owner instead of asking them to tell you:
@@ -216,14 +223,15 @@ node "$HUB/bin/main.js" wait --cr <id>
 Run it from the repo under review (or add `--repo <repo>`).
 
 It holds one connection to that CR's decision stream and exits the moment the owner clicks
-**Approve** or **Request changes** on it, printing e.g. `CR-017 changes requested (revision 2)`.
+**Approve**, **Request changes** or **Send to agent** on it, printing e.g. `CR-017 changes requested
+(revision 2)`, or `CR-017 changes requested, with new comments sent (revision 2)` after Send to agent.
 If the CR already has a decision on its latest revision, it exits at once. Each agent waits on
 its own CR, so several agents can work on different CRs of the same hub at the same time.
 
 | Exit | Meaning | Do |
 |---|---|---|
 | 10 | approved | nothing; push only when the owner says "push" |
-| 11 | changes requested | step 3: read the CR's open threads and answer them, then step 5 |
+| 11 | changes requested (or more comments sent) | step 3: read the CR's open threads and answer them, then step 5 |
 | 1 | error (hub not running, connection lost) | check the hub, run it again |
 
 Run it so that you notice when it exits: if your agent can run a command in the background and

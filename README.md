@@ -24,7 +24,8 @@ only ever sees finished commits.
   - **revisions**: each round of fixes is a new revision; view "changes since revision N" or an
     older revision; the description lists every revision with its time and note; moving a CR
     onto new commits with the same changes (a restack) keeps its revision and approval;
-  - **Approve / Request changes / Undo**, pinned to the revision you saw;
+  - **Approve / Request changes / Undo**, pinned to the revision you saw; comments you add after
+    requesting changes are marked "Not sent to the agent yet" until you press **Send to agent**;
   - the branch that holds the CR's commits, in the header.
 - **Comments**:
   - on one line, or on a block of lines (drag across the line numbers);

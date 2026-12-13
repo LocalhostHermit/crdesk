@@ -1,4 +1,4 @@
-import { Check } from 'lucide-react'
+import { Check, Send } from 'lucide-react'
 import type { Decision, Review } from '../hooks/useReview'
 import { fullTime } from '../utils'
 
@@ -6,11 +6,16 @@ const LABEL = { pending: 'Needs review', approved: 'Approved', changes: 'Changes
 
 interface ReviewControlsProps {
   review: Review
+  /** Owner comments and replies not yet sent to the agent */
+  unsent: number
   onDecide: (decision: Decision) => void
 }
 
-/** The CR's state as a chip, then the decisions: Approve is the one solid button. */
-export function ReviewControls({ review, onDecide }: ReviewControlsProps) {
+/**
+ * The CR's state as a chip, then the decisions: Approve is the one solid button. While changes
+ * are requested, comments added after that are sent with "Send to agent", in Request changes' place.
+ */
+export function ReviewControls({ review, unsent, onDecide }: ReviewControlsProps) {
   const { state, decision, latest } = review
   if (review.shipped) {
     return (
@@ -43,6 +48,16 @@ export function ReviewControls({ review, onDecide }: ReviewControlsProps) {
           {state !== 'changes' && (
             <button className="btn btn-sm review-changes" onClick={() => onDecide('changes')}>
               Request changes
+            </button>
+          )}
+          {state === 'changes' && unsent > 0 && (
+            <button
+              className="btn btn-sm review-changes"
+              title={`Send the ${unsent === 1 ? 'comment' : `${unsent} comments`} you added since requesting changes`}
+              onClick={() => onDecide('send')}
+            >
+              <Send size={13} />
+              Send to agent ({unsent})
             </button>
           )}
           {state !== 'approved' && (
