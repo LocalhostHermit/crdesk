@@ -62,14 +62,18 @@ Only when the owner asks for one:
 1. A CR sets `version` in `package.json` (and `package-lock.json`) to X.Y.Z; it's pushed to `main`.
 2. `gh release create vX.Y.Z` on that commit.
 
-`.github/workflows/release.yml` then builds `crdesk-X.Y.Z.tar.gz` with `scripts/package.sh` (the
-built pages and only the run-time packages), attaches it to the release, and points
-`Formula/crdesk.rb` in shree-venkatesh/homebrew-tap at it, pushing with the
-`HOMEBREW_TAP_DEPLOY_KEY` secret on this repo (the private half of a deploy key with write access
-to the tap only). Without it, the formula has to be updated by hand.
+`.github/workflows/release.yml` then:
+- runs `.github/workflows/binaries.yml`, which builds crdesk as a single executable
+  (`scripts/build-binary.mjs`, Node 26) on six runners and attaches each to the release:
+  `crdesk-X.Y.Z-{linux,macos}-{x64,arm64}` and `crdesk-X.Y.Z-windows-{x64,arm64}.exe`;
+- writes `Formula/crdesk.rb` in shree-venkatesh/homebrew-tap for the four macOS and Linux files
+  (`scripts/formula.sh`, with the checksums GitHub publishes), pushing with the
+  `HOMEBREW_TAP_DEPLOY_KEY` secret on this repo (the private half of a deploy key with write access
+  to the tap only). Without it, the formula has to be updated by hand;
+- builds `crdesk-X.Y.Z.tar.gz` with `scripts/package.sh` (the built pages and only the run-time
+  packages) and attaches it. Installs by `install.sh` or Homebrew from before 0.4.0 update to 0.4.0
+  or later with it, which then moves them to the executable.
 
-It also runs `.github/workflows/binaries.yml`, which builds crdesk as a single executable
-(`scripts/build-binary.mjs`, Node 26) on six runners and attaches each to the release:
-`crdesk-X.Y.Z-{linux,macos}-{x64,arm64}` and `crdesk-X.Y.Z-windows-{x64,arm64}.exe`. Before that,
-`test.yml` runs the tests and builds and runs the executable on the same six platforms, on every
-push to `main` or to a `ci-*` branch.
+Before that, `test.yml` runs the tests on the same six platforms on every push to `main` or to a
+`ci-*` branch, then builds the executable and runs it, installs it with `install.sh` or
+`install.ps1`, updates it, and installs it with the formula where the runner has Homebrew.

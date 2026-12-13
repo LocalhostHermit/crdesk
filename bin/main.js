@@ -309,9 +309,9 @@ version and drops your local commits on ${branch}:
 
 // Homebrew: upgrade the formula, then restart the hub with the new version's command.
 async function brewUpdate() {
-  const prefix = path.resolve(HUB_DIR).split(/[\\/]Cellar[\\/]/)[0];
+  const prefix = (SEA ? process.execPath : path.resolve(HUB_DIR)).split(/[\\/]Cellar[\\/]/)[0];
   const brew = (...args) => execFileSync(path.join(prefix, 'bin', 'brew'), args, { stdio: 'inherit' });
-  const version = () => readJsonFile(path.join(prefix, 'opt', NAME, 'libexec', 'package.json'), {}).version;
+  const version = () => execFileSync(path.join(prefix, 'bin', NAME), ['--version'], { encoding: 'utf8' }).trim();
   const before = version();
   brew('update', '--quiet');
   brew('upgrade', NAME);
