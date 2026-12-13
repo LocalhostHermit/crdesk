@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { AUTHOR, REPO } from '../links';
 import { ThemePicker } from './ThemePicker';
+import { ToTop } from './ToTop';
 
 const BASE = import.meta.env.BASE_URL;
 
@@ -11,10 +12,10 @@ export function Layout({ main, children }: { main?: string; children: ReactNode 
       <header className="top">
         <a className="mark" href={BASE}><img src={`${BASE}favicon.svg`} alt="" /><span>cr<b>desk</b></span></a>
         <nav>
-          <a className="wide" href={`${BASE}releases.html`}>Releases</a>
-          <a className="star" href={REPO}>
+          <a href={`${BASE}releases.html`}>Releases</a>
+          <a className="star" href={REPO} title="Star crdesk on GitHub">
             <span className="gh-mark" aria-hidden="true" />
-            <span>Star<span className="wide"> on GitHub</span></span>
+            <span className="star-text">Star<span className="wide"> on GitHub</span></span>
           </a>
           <ThemePicker />
         </nav>
@@ -34,6 +35,7 @@ export function Layout({ main, children }: { main?: string; children: ReactNode 
           <a href={`${BASE}privacy.html`}>Privacy</a>
         </nav>
       </footer>
+      <ToTop />
     </div>
   );
 }
