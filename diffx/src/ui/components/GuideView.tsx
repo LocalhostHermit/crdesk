@@ -1,5 +1,5 @@
 import { createContext, useContext, useMemo } from 'react'
-import { parsePatchFiles, type AnnotationSide, type DiffLineAnnotation } from '@pierre/diffs'
+import { parsePatchFiles, type AnnotationSide, type DiffLineAnnotation, type FileDiffMetadata } from '@pierre/diffs'
 import { buildGuide, slicePatch, uncoveredLines, type Slice } from '../../guide'
 import type { ReviewComment } from '../../types'
 import type { BinaryFileInfo } from '../hooks/useDiff'
@@ -11,6 +11,8 @@ import '../styles/guide.css'
 /** What a slice needs to render like the Diff view: comments, their actions and display settings. */
 export interface SliceContext {
   annotations: Map<string, DiffLineAnnotation<ReviewComment>[]>
+  /** Each file's kind of change (and old name) in the whole diff; a slice alone always reads as modified. */
+  kinds: Map<string, Pick<FileDiffMetadata, 'type' | 'prevName'>>
   binaryFiles: Map<string, BinaryFileInfo>
   diffStyle: 'split' | 'unified'
   tabSize: (file: string) => number
@@ -85,7 +87,11 @@ export function GuideView({ patch, markdown, slices }: GuideViewProps) {
 /** A slice rendered by the Diff view's renderer: highlighting, and the comments on its lines. */
 function DiffSlice({ slice }: { slice: Slice }) {
   const ctx = useContext(Slices)!
-  const fileDiff = useMemo(() => (slice.error ? null : parsePatchFiles(slicePatch(slice))[0]?.files[0] ?? null), [slice])
+  const fileDiff = useMemo(() => {
+    const parsed = slice.error ? null : parsePatchFiles(slicePatch(slice))[0]?.files[0] ?? null
+    const kind = ctx.kinds.get(slice.file)
+    return parsed && kind ? { ...parsed, type: kind.type, prevName: kind.prevName } : parsed
+  }, [slice, ctx.kinds])
   const annotations = useMemo(() => {
     const shown = { additions: new Set<number>(), deletions: new Set<number>() }
     for (const r of slice.rows) {
