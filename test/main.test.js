@@ -68,6 +68,12 @@ test('--help prints the usage; a bad command or option fails and points to it', 
   assert.match(bad.out, /--nope[\s\S]*--help" for usage/);
 });
 
+test('guide prints the agent guide', () => {
+  const r = run(tmp, 'guide');
+  assert.equal(r.code, 0);
+  assert.equal(r.out, fs.readFileSync(new URL('../docs/agent-guide.md', import.meta.url), 'utf8'));
+});
+
 test('up / down / status', { skip }, async () => {
   const port = String(await freePort());
   const a = makeRepo('alpha');

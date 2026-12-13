@@ -13,30 +13,22 @@ you reply and fix. Rules that always hold:
 - Servers listen on `127.0.0.1` only. Remote access is `tailscale serve --http` (tailnet only),
   never `tailscale funnel`, never `0.0.0.0`.
 
-## Where the hub is
+## Running crdesk
 
-`HUB` below is the folder of the hub's repo: the folder that contains this guide's `docs/`
-folder.
-
-```bash
-HUB=<path to the hub's repo>
-```
-
-If the owner set you up with `crdesk install`, the skill, command or rules file that sent you here
-names the folder.
+Every command below starts with `crdesk`. If that isn't on your PATH, use the command named by
+the skill, command or rules file that sent you here: it's the same program. `crdesk guide`
+prints this guide.
 
 ## 1. Bring the hub up for the repo under review
 
 From inside the repo under review:
 
 ```bash
-node "$HUB/bin/main.js" up
+crdesk up
 ```
 
 (or `up --repo <repo>` from elsewhere; outside a git repo, plain `up` only starts the hub with the
-repos it already serves). If the owner has installed the command (`npm link` in
-`$HUB`, once), the command named in `$HUB/package.json` under `bin` is the same as
-`node "$HUB/bin/main.js"`, from any folder. One hub serves every repo on one port: if it isn't
+repos it already serves). One hub serves every repo on one port: if it isn't
 running, `up` builds it if needed and starts it in the background (it keeps running after your
 session ends); if it is, `up` adds this repo to it. It also makes git ignore the repo's review
 data folder (in `.git/info/exclude`, never committed), and prints the links:
@@ -54,7 +46,7 @@ BASE=http://127.0.0.1:<port>/r/<key>
 ```
 
 Add `--tailnet` when the owner wants it on their other devices (tailnet only, through
-`tailscale serve`; the links then include the tailnet address). `node "$HUB/bin/main.js" status`
+`tailscale serve`; the links then include the tailnet address). `crdesk status`
 shows the same links at any time (exit 3 if the hub isn't running).
 
 ## 2. Create a CR
@@ -217,7 +209,7 @@ the new ones, then retry.
 After handing over a CR (or a revision), wait for the owner instead of asking them to tell you:
 
 ```bash
-node "$HUB/bin/main.js" wait --cr <id>
+crdesk wait --cr <id>
 ```
 
 Run it from the repo under review (or add `--repo <repo>`).
@@ -331,6 +323,6 @@ One repo, under `$BASE`:
 
 ## Stopping
 
-Only when the owner asks. `node "$HUB/bin/main.js" down` (inside the repo, or `--repo <repo>`)
+Only when the owner asks. `crdesk down` (inside the repo, or `--repo <repo>`)
 stops serving that repo; its data stays. The hub stops when its last repo goes down, or with
 `down --all`, which also removes the tailnet entry. A running `wait` then exits with 1.

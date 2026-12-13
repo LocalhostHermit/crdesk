@@ -94,6 +94,7 @@ crdesk status           # links, or "not running"
 crdesk down             # stop serving this repo; down --all stops the hub
 crdesk wait --cr 017    # wait for Approve (exit 10) or Request changes (exit 11) on CR-017
 crdesk update           # update the way you installed it, and restart the hub
+crdesk guide            # print the guide for coding agents
 crdesk --help           # every command and option
 ```
 
@@ -122,8 +123,10 @@ crdesk install claude-code   # then /crdesk in Claude Code
 | Aider | `crdesk install aider` | adds the guide to `read:` in `~/.aider.conf.yml` |
 
 `--project` writes the file into the repo you're in instead of your home folder (Cursor always
-does). The files point at the hub through a path that stays the same across
-updates. A file that's already there and different is left alone unless you pass `--force`.
+does). Each file holds the whole guide, a path to the hub that stays the same across updates, and
+the crdesk version that wrote it. An agent that finds a different version reinstalls the file and
+reads it again; `crdesk update` rewrites the files itself, and `crdesk up` points out any that are
+out of date. Files you edited are never rewritten without `--force`. A file that's already there and different is left alone unless you pass `--force`.
 
 ## Credits
 Built on a fork of [diffx](https://github.com/wong2/diffx) by wong2 (MIT), kept in `diffx/` with its license.
