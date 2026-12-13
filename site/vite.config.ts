@@ -94,6 +94,26 @@ function linkPreviews(): Plugin {
   };
 }
 
+// Writes robots.txt and sitemap.xml, listing every page the build writes except those marked
+// noindex, so search engines find all of them.
+function searchFiles(): Plugin {
+  return {
+    name: 'search-files',
+    apply: 'build',
+    // after Vite's own HTML step, which adds the pages to the bundle
+    enforce: 'post',
+    generateBundle(_, bundle) {
+      const pages = Object.values(bundle)
+        .filter((f) => f.type === 'asset' && f.fileName.endsWith('.html') && !String(f.source).includes('<meta name="robots" content="noindex">'))
+        .map((f) => `${SITE_URL}/${f.fileName === 'index.html' ? '' : f.fileName}`)
+        .sort();
+      const urls = pages.map((u) => `  <url><loc>${u}</loc></url>`).join('\n');
+      this.emitFile({ type: 'asset', fileName: 'sitemap.xml', source: `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n` });
+      this.emitFile({ type: 'asset', fileName: 'robots.txt', source: `User-agent: *\nAllow: /\n\nSitemap: ${SITE_URL}/sitemap.xml\n` });
+    },
+  };
+}
+
 // After the browser build, renders every page to HTML and writes it into the page's <div id="root">,
 // so the text is in the HTML for search engines and link previews; React then takes it over
 // (main.tsx). The renderer is src/render.tsx, built for Node into a folder that is removed after.
@@ -128,7 +148,7 @@ export default defineConfig({
   // SITE_BASE to the site's absolute path, which 404.html needs: GitHub serves it at whatever
   // address was asked for, where relative paths would point to the wrong folder.
   base: process.env.SITE_BASE || './',
-  plugins: [react(), installScript(), releases(), linkPreviews(), prerender()],
+  plugins: [react(), installScript(), releases(), linkPreviews(), searchFiles(), prerender()],
   build: {
     rollupOptions: {
       input: { index: 'index.html', releases: 'releases.html', terms: 'terms.html', privacy: 'privacy.html', notfound: '404.html' },
