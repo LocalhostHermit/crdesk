@@ -77,6 +77,17 @@ test('a CR is served under /cr/NNN/: its diff and the page; its assets come from
   assert.match(asset.headers.get('cache-control'), /immutable/);
 });
 
+test('the CR list counts open threads', { skip }, async () => {
+  const hub = await hubWithCr();
+  const list = async () => (await (await call(hub, 'GET', '/api/crs')).json())[0].openThreads;
+  assert.equal(await list(), 0);
+  const a = await (await call(hub, 'POST', '/cr/001/api/comments', comment)).json();
+  await call(hub, 'POST', '/cr/001/api/comments', { ...comment, body: 'and this?' });
+  assert.equal(await list(), 2);
+  await call(hub, 'PUT', `/cr/001/api/comments/${a.id}`, { status: 'resolved' });
+  assert.equal(await list(), 1);
+});
+
 test('comments are saved to disk and survive a new hub', { skip }, async () => {
   const hub = await hubWithCr();
   const created = await (await call(hub, 'POST', '/cr/001/api/comments', comment)).json();

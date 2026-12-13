@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Check, ChevronDown, ChevronRight, MessageSquare, Search } from 'lucide-react'
-import { type Cr, crKey, useCrs, useOpenThreadCounts } from './api'
+import { type Cr, crKey, useCrs } from './api'
 import { ThemeToggle } from '../ui/components/ThemeToggle'
 import { ScrollTop } from '../ui/components/ScrollTop'
 import { fullTime } from '../ui/utils'
@@ -76,7 +76,6 @@ export function Home() {
   const { data, isLoading } = useCrs()
   const crs = data?.crs ?? []
   const repos = data?.repos ?? []
-  const openThreads = useOpenThreadCounts(crs.filter((cr) => !shipped(cr)))
   const [tab, setTab] = useState<TabKey>(initialTab)
   const [query, setQuery] = useState('')
   const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set(JSON.parse(localStorage.getItem(COLLAPSED_KEY) ?? '[]')))
@@ -175,7 +174,7 @@ export function Home() {
                   {open && (
                     <>
                       {rows.map((cr) => (
-                        <Row key={crKey(cr)} cr={cr} openThreads={openThreads.get(crKey(cr))} />
+                        <Row key={crKey(cr)} cr={cr} openThreads={cr.openThreads} />
                       ))}
                       {fold > 0 && (
                         <button className="home-row home-fold" onClick={() => setUnfolded(new Set(unfolded).add(repo.key))}>
