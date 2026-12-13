@@ -66,3 +66,9 @@ built pages and only the run-time packages), attaches it to the release, and poi
 `Formula/crdesk.rb` in shree-venkatesh/homebrew-tap at it, pushing with the
 `HOMEBREW_TAP_DEPLOY_KEY` secret on this repo (the private half of a deploy key with write access
 to the tap only). Without it, the formula has to be updated by hand.
+
+It also runs `.github/workflows/binaries.yml`, which builds crdesk as a single executable
+(`scripts/build-binary.mjs`, Node 26) on six runners and attaches each to the release:
+`crdesk-X.Y.Z-{linux,macos}-{x64,arm64}` and `crdesk-X.Y.Z-windows-{x64,arm64}.exe`. Before that,
+`test.yml` runs the tests and builds and runs the executable on the same six platforms, on every
+push to `main` or to a `ci-*` branch.
