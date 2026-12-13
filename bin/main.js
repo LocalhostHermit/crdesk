@@ -10,7 +10,6 @@ import { execFileSync, spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { DEFAULT_PORT } from '../lib/config.js';
 import { repoRoot } from '../lib/git.js';
@@ -18,9 +17,14 @@ import { migrateState } from '../lib/migrate.js';
 import { DATA_DIR, NAME, STATE_DIR } from '../lib/name.js';
 import { AGENTS, findInstalled, install, refresh, stableHubDir } from '../lib/install.js';
 import { installKind } from '../lib/update.js';
+import { GUIDE_COPY, serve } from '../lib/serve.js';
+import { OWN_DIR, SEA, agentCommand, self } from '../lib/self.js';
 
-const HUB_DIR = fileURLToPath(new URL('..', import.meta.url));
+const HUB_DIR = OWN_DIR;
 migrateState();
+// `serve` runs the hub in this process and takes its own options (--repo more than once)
+const serving = process.argv[2] === 'serve';
+if (serving) await serve(process.argv.slice(3));
 const STATE = path.join(STATE_DIR, 'hub.json');
 const REPOS = path.join(STATE_DIR, 'repos.json');
 const LOG = path.join(STATE_DIR, 'hub.log');
@@ -40,6 +44,8 @@ Commands:
   update   Update the hub and restart it if it's running. A git clone pulls its current
            branch (fast-forward only) and rebuilds; a Homebrew install runs brew upgrade.
            Then it rewrites the agent files it installed, except ones you edited.
+  serve    Run the hub in the foreground (up runs it in the background), for each --repo
+           given.
   guide    Print the guide for coding agents: how to create CRs, read comments, reply and
            wait for the owner.
   install AGENT
@@ -49,17 +55,18 @@ Commands:
   help     Show this help.
 
 Options:
-  --repo DIR   the repo (any folder inside it); default: the git repo you're in
-               (up, down, wait)
-  --port N     the hub's port; default ${DEFAULT_PORT}
-  --tailnet    also share the hub on your tailnet with tailscale serve (up)
-  --all        stop the hub and every repo (down)
-  --cr NNN     the CR to wait for, e.g. 017 (wait, required)
-  --project    install for the repo you're in, not for every project (install)
-  --force      replace a different or edited file that's in the way (install)
-  --refresh    rewrite the agent files crdesk installed that are out of date, except
-               ones you edited (install, without AGENT)
-  -h, --help   show this help
+  --repo DIR     the repo (any folder inside it); default: the git repo you're in
+                 (up, down, wait; serve takes it once per repo)
+  --port N       the hub's port; default ${DEFAULT_PORT}
+  --tailnet      also share the hub on your tailnet with tailscale serve (up)
+  --all          stop the hub and every repo (down)
+  --cr NNN       the CR to wait for, e.g. 017 (wait, required)
+  --project      install for the repo you're in, not for every project (install)
+  --force        replace a different or edited file that's in the way (install)
+  --refresh      rewrite the agent files crdesk installed that are out of date, except
+                 ones you edited (install, without AGENT)
+  -v, --version  print the version
+  -h, --help     show this help
 
 Examples:
   ${NAME} up --tailnet
@@ -87,6 +94,7 @@ try {
       force: { type: 'boolean', default: false },
       refresh: { type: 'boolean', default: false },
       help: { type: 'boolean', short: 'h', default: false },
+      version: { type: 'boolean', short: 'v', default: false },
     },
   }));
 } catch (err) {
@@ -189,7 +197,7 @@ async function up({ addRepo = true } = {}) {
   if (hub) {
     if (repo) await call(hub.port, 'POST', { path: repo });
   } else {
-    if (!fs.existsSync(path.join(HUB_DIR, 'diffx', 'dist', 'server.mjs'))) {
+    if (!SEA && !fs.existsSync(path.join(HUB_DIR, 'diffx', 'dist', 'server.mjs'))) {
       console.log('building diffx (first run)...');
       execFileSync('npm', ['--prefix', HUB_DIR, 'run', 'build:diffx'], { stdio: 'inherit' });
     }
@@ -202,9 +210,8 @@ async function up({ addRepo = true } = {}) {
     const at = port ?? DEFAULT_PORT;
     fs.mkdirSync(STATE_DIR, { recursive: true });
     const log = fs.openSync(LOG, 'a');
-    const child = spawn(process.execPath, [path.join(HUB_DIR, 'bin', 'serve.js'), '--port', String(at), ...repos.flatMap((r) => ['--repo', r])], {
-      detached: true, stdio: ['ignore', log, log],
-    });
+    const [file, args] = self('serve', '--port', String(at), ...repos.flatMap((r) => ['--repo', r]));
+    const child = spawn(file, args, { detached: true, stdio: ['ignore', log, log] });
     child.unref();
     writeJsonFile(STATE, { pid: child.pid, port: at, tailnet: false, startedAt: new Date().toISOString() });
     for (let i = 0; i < 50 && !(hub = await running(at)); i++) {
@@ -411,15 +418,23 @@ function agentFiles() {
   return {
     home: os.homedir(),
     repos: readJsonFile(REPOS, []),
-    hub: stableHubDir(HUB_DIR),
+    command: agentCommand(stableHubDir(HUB_DIR)),
     version: readJsonFile(path.join(HUB_DIR, 'package.json'), {}).version,
     guide: fs.readFileSync(path.join(HUB_DIR, 'docs', 'agent-guide.md'), 'utf8'),
   };
 }
 
+// The guide file Aider reads: the hub folder's, or in the single executable a copy the hub refreshes
+function aiderGuide() {
+  if (!SEA) return path.join(stableHubDir(HUB_DIR), 'docs', 'agent-guide.md');
+  fs.mkdirSync(path.dirname(GUIDE_COPY), { recursive: true });
+  fs.writeFileSync(GUIDE_COPY, fs.readFileSync(path.join(HUB_DIR, 'docs', 'agent-guide.md')));
+  return GUIDE_COPY;
+}
+
 // After an update, the new version rewrites the agent files (this process still runs the old code).
 function refreshAgentFiles(command = null) {
-  const [file, args] = command ? [command, []] : [process.execPath, [path.join(HUB_DIR, 'bin', 'main.js')]];
+  const [file, args] = command ? [command, []] : self();
   execFileSync(file, [...args, 'install', '--refresh'], { stdio: 'inherit' });
 }
 
@@ -441,21 +456,26 @@ async function installAgent() {
   const spec = AGENTS[agent] ?? fail(`unknown agent: ${agent}\n\nAgents:\n${list}`);
   const project = values.project || !spec.global;
   const base = project ? await requireRepo() : os.homedir();
-  const { hub, version, guide } = agentFiles();
-  const { file, status, note } = install(agent, { base, project, hub, version, guide, force: values.force });
+  const { command, version, guide } = agentFiles();
+  const guideFile = agent === 'aider' ? aiderGuide() : null;
+  const { file, status, note } = install(agent, { base, project, command, version, guide, guideFile, force: values.force });
   if (status === 'skipped') fail(`skipped ${file}: ${note}`);
   console.log(`${status === 'present' ? 'already installed:' : status} ${file}`);
   if (!values.project && !spec.global) console.log(`${spec.label} reads it only from a project, so it went into ${base}.`);
   console.log(`Next: ${spec.use}.`);
 }
 
-if (values.help || positionals[0] === 'help') {
+if (serving) {
+  // the hub keeps the process running
+} else if (values.version) {
+  console.log(JSON.parse(fs.readFileSync(path.join(HUB_DIR, 'package.json'), 'utf8')).version);
+} else if (values.help || positionals[0] === 'help') {
   process.stdout.write(USAGE);
-  process.exit(0);
+} else {
+  const commands = { up, down, status, wait, update, guide, install: installAgent };
+  const command = commands[positionals[0]];
+  if (!command || positionals.length > (command === installAgent ? 2 : 1)) {
+    fail(`${positionals[0] ? `unknown command: ${positionals.join(' ')}` : 'no command given'}\n\n${USAGE}`);
+  }
+  await command();
 }
-const commands = { up, down, status, wait, update, guide, install: installAgent };
-const command = commands[positionals[0]];
-if (!command || positionals.length > (command === installAgent ? 2 : 1)) {
-  fail(`${positionals[0] ? `unknown command: ${positionals.join(' ')}` : 'no command given'}\n\n${USAGE}`);
-}
-await command();
