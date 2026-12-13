@@ -70,12 +70,46 @@ p code, .after code { font-size: .85em; background: var(--bg-muted); padding: 1p
 .copy:hover { border-color: var(--text-muted); }
 .after { font-size: 16px; color: var(--text-secondary); margin: 12px 0 0; text-align: center; }
 
+/* The stage: one recording of a review that pans and zooms to each feature */
+.stagewrap { margin-top: 56px; }
+.stage { position: relative; aspect-ratio: 2560 / 1388; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: var(--bg-secondary); box-shadow: var(--shadow); }
+.layer { position: absolute; inset: 0; transform-origin: 0 0; transition: transform .9s cubic-bezier(.65, 0, .35, 1); will-change: transform; }
+.layer video { display: block; width: 100%; height: 100%; object-fit: cover; }
+.pin { position: absolute; width: 30px; height: 30px; margin: -15px 0 0 -15px; padding: 0; border: 0; border-radius: 50%; background: var(--primary); color: #fff; font: 700 15px var(--sans); display: grid; place-items: center; cursor: pointer; box-shadow: 0 0 0 4px color-mix(in srgb, var(--primary) 25%, transparent); transition: opacity .3s; }
+.stage.zoomed .pin, .stage.touring .pin { opacity: 0; pointer-events: none; }
+.hud { position: absolute; left: 12px; right: 12px; bottom: 12px; display: flex; align-items: center; gap: 12px; background: color-mix(in srgb, var(--bg) 92%, transparent); border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; opacity: 0; transform: translateY(8px); transition: opacity .3s, transform .3s; pointer-events: none; }
+.stage.zoomed .hud, .stage.touring .hud { opacity: 1; transform: none; pointer-events: auto; }
+.hud .t { font-weight: 700; white-space: nowrap; }
+.hud .s { font-size: 15px; color: var(--text-secondary); flex: 1; }
+.hud .bar { width: 140px; height: 4px; border-radius: 2px; background: var(--bg-muted); overflow: hidden; flex: none; }
+.hud .bar i { display: block; height: 100%; width: 0; background: var(--primary); }
+.hud button { font: 500 14px var(--sans); background: var(--bg-secondary); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 5px 10px; cursor: pointer; }
+.controls { margin-top: 14px; }
+.tour { font: 700 15px var(--sans); background: var(--primary); color: #fff; border: 0; border-radius: 8px; padding: 9px 16px; cursor: pointer; }
+
+/* What each pin shows */
+.legend { list-style: none; padding: 0; margin: 32px 0 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px 40px; }
+.legend button { all: unset; display: grid; grid-template-columns: 30px 1fr; gap: 12px; cursor: pointer; border-radius: 10px; padding: 8px; margin: -8px; }
+.legend button:hover { background: var(--bg-secondary); }
+.legend button[aria-pressed="true"] { background: var(--bg-secondary); box-shadow: inset 0 0 0 1px var(--primary); }
+.legend button:focus-visible { outline: 2px solid var(--primary); }
+.legend .n { width: 26px; height: 26px; border-radius: 50%; background: var(--primary); color: #fff; font: 700 14px var(--sans); display: grid; place-items: center; margin-top: 3px; }
+.legend h3 { margin: 0 0 4px; font-size: 18px; }
+.legend p { margin: 0; color: var(--text-secondary); font-size: 16px; }
+
 footer { margin-top: 112px; border-top: 1px solid var(--border); padding: 28px 0 48px; font-size: 15px; color: var(--text-muted); display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
 footer a { color: var(--text-secondary); text-decoration: none; }
 footer a:hover { color: var(--text); text-decoration: underline; }
 footer nav { display: flex; gap: 10px; flex-wrap: wrap; }
 footer .dot { color: var(--text-muted); }
 
+@media (max-width: 860px) {
+  .legend { grid-template-columns: 1fr; }
+  .pin { width: 22px; height: 22px; margin: -11px 0 0 -11px; font-size: 12px; }
+  .hud { left: 8px; right: 8px; bottom: 8px; padding: 6px 10px; gap: 8px; }
+  .hud .s, .hud .bar { display: none; }
+  .hud .t { flex: 1; font-size: 15px; }
+}
 @media (max-width: 760px) {
   body { font-size: 17px; }
   .top nav { gap: 16px; font-size: 15px; }
@@ -83,4 +117,7 @@ footer .dot { color: var(--text-muted); }
   .hero { padding-top: 28px; }
   .lede { font-size: 18px; }
   .cmd code { font-size: 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .layer { transition: none; }
 }

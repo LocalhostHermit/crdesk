@@ -1,3 +1,4 @@
+import { Features } from '../components/Features';
 import { Install } from '../components/Install';
 import { Layout } from '../components/Layout';
 
@@ -9,6 +10,7 @@ export function Home() {
         <p className="lede">Change requests from its commits, reviewed in your browser.<span className="lede-2">Open source, local, and works with any agent.</span></p>
         <Install />
       </div>
+      <Features />
     </Layout>
   );
 }
