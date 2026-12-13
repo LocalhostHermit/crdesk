@@ -179,6 +179,11 @@ those lines. A block that starts on a removed line and ends on an added one also
 (`user` or `agent`; a reply without `author` is the agent's). Comments are saved on disk by the
 hub; they survive restarts.
 
+A comment's line numbers are those of the revision it was written on. To see where each comment
+sits in the latest revision, `curl -s $BASE/cr/<id>/api/comment-places`: for each comment id, its
+`side`, `lineNumber` (and `startLineNumber` for a block) now, carried through git's diff, with
+`"outdated": true` when a later revision changed those lines.
+
 A comment is a thread: the owner can reply to your replies. Handle a comment when its `status`
 is `open` **and the owner wrote last**: it has no replies, or its last reply's `author` is `user`.
 Read the whole thread before answering. The owner can edit a comment, or one of their own

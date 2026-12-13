@@ -28,6 +28,8 @@ import { useViews } from './hooks/useViews'
 import { useReview } from './hooks/useReview'
 import { SentAt, countUnsent } from './sent'
 import { SidebarStorage } from './sidebarStorage'
+import { lineText, placeComment, type Placement, type PlacedComment } from './commentPlacement'
+import { useCommentPlaces } from './hooks/useCommentPlaces'
 
 function useWindowSize({ factor }: { factor: number }) {
   const compute = () => Math.round(window.innerWidth * factor)
@@ -171,23 +173,42 @@ export function App() {
     return counts
   }, [comments])
 
+  // Where each comment is drawn now: a later revision can move its lines, or remove them (null).
+  // The hub's places follow git's diff; a comment it can't place is matched by its text instead.
+  const commentPlaces = useCommentPlaces(useMemo(() => comments.map((c) => c.id), [comments]))
+  const placements = useMemo(() => {
+    const byName = new Map(displayFiles.map((f) => [f.name, f]))
+    const map = new Map<string, Placement | null>()
+    for (const c of comments) {
+      const file = byName.get(c.filePath)
+      const place = commentPlaces[c.id]
+      if (!file) map.set(c.id, null)
+      else if (place) map.set(c.id, lineText(file, place.side, place.lineNumber) === null ? null : place)
+      else map.set(c.id, placeComment(c, file))
+    }
+    return map
+  }, [comments, displayFiles, commentPlaces])
+
   const fileAnnotationsMap = useMemo(() => {
     const map = new Map<string, { side: ReviewComment['side']; lineNumber: number; metadata: ReviewComment }[]>()
     for (const c of comments) {
       if (settings.hideResolved && c.status === 'resolved') continue
+      const place = placements.get(c.id)
+      if (!place) continue
       let list = map.get(c.filePath)
       if (!list) {
         list = []
         map.set(c.filePath, list)
       }
+      const placed: PlacedComment = { ...c, lineNumber: place.lineNumber, startLineNumber: place.startLineNumber, outdated: place.outdated }
       list.push({
-        side: c.side,
-        lineNumber: c.lineNumber,
-        metadata: c,
+        side: place.side,
+        lineNumber: place.lineNumber,
+        metadata: placed,
       })
     }
     return map
-  }, [comments, settings.hideResolved])
+  }, [comments, settings.hideResolved, placements])
 
   const handleFileClick = useCallback((filePath: string) => {
     setActiveFile(filePath)
@@ -203,20 +224,9 @@ export function App() {
   }, [setViewed])
 
   // The diff is drawn lazily, so scroll down the comment's file until it's drawn, then centre it.
-  // Whether the comment's line is in the diff as drawn now: a later revision can remove it.
-  const isInDiff = useCallback(
-    (comment: ReviewComment) => {
-      const file = displayFiles.find((f) => f.name === comment.filePath)
-      if (!file) return false
-      const add = comment.side === 'additions'
-      if (!file.isPartial) return comment.lineNumber <= (add ? file.additionLines : file.deletionLines).length
-      return file.hunks.some((h) => {
-        const start = add ? h.additionStart : h.deletionStart
-        return comment.lineNumber >= start && comment.lineNumber < start + (add ? h.additionCount : h.deletionCount)
-      })
-    },
-    [displayFiles],
-  )
+  // Whether the comment's lines are in the diff as drawn now: a later revision can remove them.
+  const isInDiff = useCallback((comment: ReviewComment) => !!placements.get(comment.id), [placements])
+  const isOutdated = useCallback((comment: ReviewComment) => !!placements.get(comment.id)?.outdated, [placements])
 
   const jumpToComment = useCallback((comment: ReviewComment) => {
     if (!isInDiff(comment)) {
@@ -243,7 +253,13 @@ export function App() {
       if (performance.now() - started > 5000) return
       const el = drawn()
       if (el) {
-        el.scrollIntoView({ block: 'center' })
+        // Up and down only: scrollIntoView would also scroll the code sideways to reach the comment.
+        const page = el.closest('.main-scroll')
+        if (page) {
+          const box = el.getBoundingClientRect()
+          const view = page.getBoundingClientRect()
+          page.scrollTop += box.top - view.top - (view.height - Math.min(box.height, view.height)) / 2
+        }
         if (++centred < 10) requestAnimationFrame(step)
         return
       }
@@ -272,7 +288,7 @@ export function App() {
         collapsed={sidebarCollapsed}
         onToggleCollapse={handleToggleCollapse}
       />
-      {!sidebarCollapsed && <CommentTracker comments={comments} hideResolved={!!settings.hideResolved} onSelect={jumpToComment} isInDiff={isInDiff} />}
+      {!sidebarCollapsed && <CommentTracker comments={comments} hideResolved={!!settings.hideResolved} onSelect={jumpToComment} isInDiff={isInDiff} isOutdated={isOutdated} />}
     </div>
   )
 

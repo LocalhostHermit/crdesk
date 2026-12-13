@@ -6,6 +6,7 @@ import { lineRange } from '../utils'
 import { CommentForm } from './CommentForm'
 import { canEdit } from '../../editable'
 import { SentAt, unsent } from '../sent'
+import type { PlacedComment } from '../commentPlacement'
 
 interface CommentBubbleProps {
   comment: ReviewComment
@@ -123,7 +124,12 @@ export function CommentBubble({ comment, onDelete, onReply, onResolve, onReopen,
   return (
     <div className={`comment-bubble thread ${isResolved ? 'comment-resolved' : ''}`} id={`comment-${comment.id}`}>
       <div className="thread-h">
-        <span>{range.includes('–') ? `Lines ${range}` : `Line ${range}`}</span>
+        <span>
+          {range.includes('–') ? `Lines ${range}` : `Line ${range}`}
+          {(comment as PlacedComment).outdated && (
+            <span className="thread-outdated" title="A later revision changed the code this comment was on">Outdated</span>
+          )}
+        </span>
         <span className="thread-acts">
           {isResolved ? (
             <>
