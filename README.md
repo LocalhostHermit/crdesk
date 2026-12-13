@@ -1,128 +1,89 @@
-# crdesk
+<h1><img src="site/public/favicon.svg" width="32" height="32" alt=""> crdesk</h1>
 
-Review code changes on your own machine instead of in GitHub pull requests.
+**Your agent writes the code. You review it.**
 
-Website: [crdesk.dev](https://crdesk.dev)
+crdesk turns your coding agent's commits into change requests (CRs) you review in your browser,
+on your own machine. Open source, local, and it works with any agent.
 
-A coding agent puts its work up as change requests (CRs): a pair of commits (base and head) with
-a description and a walkthrough. One CR, or a stack of small ones (consecutive commits on one
-branch). You review them in your browser, comment, and approve or request changes; the agent
-picks up your decision, fixes, and sends a new revision. Only approved CRs go to `main`, so GitHub
-only ever sees finished commits.
+[Website](https://crdesk.dev) · [Install](#install) · [Releases](https://crdesk.dev/releases.html)
 
-## What you get
-- **One hub for all your repos**, on one port. Its home page groups CRs by repo, what needs your
-  review first, with each CR's state, revision, size, open threads and last update. Tabs for
-  All, Needs review, Changes requested, Approved and Shipped (the agent marks a CR shipped once
-  it pushes it), and a search box.
-- **A page per CR** with:
-  - a **Guide** view: the agent's walkthrough of the change in story order, with code from any
-    file inline, highlighted, and commentable. Small changes are listed under "Other changes",
-    and a check makes sure no changed line is left out ("Not covered", collapsed);
-  - a **Diff** view, split or unified, with a file tree;
-  - the CR's **description** in a side panel you can resize;
-  - **revisions**: each round of fixes is a new revision; view "changes since revision N" or an
-    older revision; the description lists every revision with its time and note; moving a CR
-    onto new commits with the same changes (a restack) keeps its revision and approval;
-  - **Approve / Request changes / Undo**, pinned to the revision you saw; comments you add after
-    requesting changes are marked "Not sent to the agent yet" until you press **Send to agent**;
-  - the branch that holds the CR's commits, in the header.
-- **Comments**:
-  - on one line, or on a block of lines (drag across the line numbers);
-  - threads: reply to the agent, resolve and reopen; edit your comment or reply until the agent
-    answers it;
-  - a list of every comment in the corner: click one to jump to it; resolved ones are in their
-    own collapsed group, and a setting hides them in the diff;
-  - "just now" / "5m ago" times, with the full date, time and zone on hover;
-  - **Copy comments** puts them all on the clipboard as text.
-- **The agent waits for you**: `crdesk wait` exits the moment you click Approve or Request
-  changes, so the agent picks up your decision without you telling it. Works with any coding
-  agent; a Claude Code skill is included.
-- **Getting started**: with no CRs yet, the home page shows how to get the first one. The first
-  time there are CRs, it offers a short tour; the **?** button replays it.
-- **Light / dark / system** theme, and a layout for **phones**.
-- **Your other devices** through `tailscale serve` (tailnet only). The hub itself only listens on
-  `127.0.0.1`.
-- **Your data stays local**: each repo's review data lives in a git-ignored `.crdesk/` folder
-  inside it; the hub's own state is in `~/.local/state/crdesk/` (`%LOCALAPPDATA%\crdesk` on
-  Windows).
-- **Updates**: a toast when a newer release is out, with an **Update** button that works however
-  you installed it.
+[![A CR in crdesk: the agent's walkthrough on the left, a comment thread on lines 2 to 4 where the agent answered, and Approve at the top right](site/public/media/review.jpg)](https://crdesk.dev)
 
-## Requirements
-git. A clone also needs Node 22+. Optional: the `gh` CLI, logged in, for the update notice on a
-private fork; Tailscale, to reach the hub from your other devices.
+## How a review goes
+1. Your agent commits its work and puts it up as a CR, with a description and a walkthrough.
+2. You read the walkthrough, comment on lines, and press **Request changes**.
+3. The agent answers in your threads and sends revision 2.
+4. You compare revision 2 with the one you last saw, and press **Approve**.
+5. When you say so, the agent pushes the approved commits. GitHub only ever sees finished work.
+
+The agent knows the moment you decide: `crdesk wait` exits on Approve or Request changes.
 
 ## Install
-crdesk is one executable file, with Node built in, for macOS, Linux and Windows on x64 or arm64.
-
-With one command on macOS or Linux:
+macOS or Linux:
 
 ```bash
 curl -fsSL https://crdesk.dev/install.sh | sh
 ```
 
-On Windows, in PowerShell:
+Windows, in PowerShell:
 
 ```powershell
 irm https://crdesk.dev/install.ps1 | iex
 ```
 
-Each downloads the latest release's file for your system and checks it against the checksum GitHub
-publishes for it. `install.sh` puts it at `~/.local/bin/crdesk`; `install.ps1` puts it in
-`%LOCALAPPDATA%\Programs\crdesk` and adds that folder to your PATH. No root or admin needed. The
-scripts ([install.sh](install.sh), [install.ps1](install.ps1)) are short if you want to read them
-first; `CRDESK_BIN` and `CRDESK_VERSION` change where they install and which release. An install by
-`install.sh` from before 0.4.0, in `~/.local/share/crdesk`, moves to the executable on its next
-update.
-
-With Homebrew (macOS or Linux):
+Homebrew:
 
 ```bash
 brew install shree-venkatesh/tap/crdesk
 ```
 
-It installs the same executable, and `crdesk update` runs `brew upgrade` for you.
+Each one installs a single executable with Node built in, for x64 or arm64, and checks it against
+the checksum GitHub publishes. You only need git.
 
-Or from a clone:
+<details>
+<summary>Where it goes, and options</summary>
 
-```bash
-git clone https://github.com/shree-venkatesh/crdesk.git
-cd crdesk
-npm run build:diffx   # builds the pages (fetches pnpm and the build packages)
-npm link              # puts `crdesk` on your PATH, linked to this folder
-```
+- `install.sh` puts `crdesk` in `~/.local/bin`; `install.ps1` puts `crdesk.exe` in
+  `%LOCALAPPDATA%\Programs\crdesk` and adds that folder to your PATH. No root or admin.
+- `CRDESK_BIN` picks another folder, and `CRDESK_VERSION` another release.
+- Both scripts are short: [install.sh](install.sh), [install.ps1](install.ps1).
+- An `install.sh` install from before 0.4.0 (in `~/.local/share/crdesk`) moves to the executable
+  on its next `crdesk update`.
 
-`npm unlink -g crdesk` removes the command. Without it, run `node <this folder>/bin/main.js`
-instead of `crdesk`.
+</details>
 
-Coming from the earlier name, review-hub? Nothing to do: when the hub starts, it moves your
-review data, state and the `npm link` over to crdesk.
-
-## Use
+## Start
 In the repo you want reviewed:
 
 ```bash
-crdesk up [--tailnet]   # start the hub (adding this repo, if you're in one) and print the links
-crdesk status           # links, or "not running"
-crdesk down             # stop serving this repo; down --all stops the hub
-crdesk wait --cr 017    # wait for Approve (exit 10) or Request changes (exit 11) on CR-017
-crdesk update           # update the way you installed it, and restart the hub
-crdesk guide            # print the guide for coding agents
-crdesk --help           # every command and option
+crdesk up                      # start the hub and print its link
+crdesk install claude-code     # once: teach your agent to use it
 ```
 
-`up` starts the hub in the background and returns. Outside a git repo it starts the hub with the
-repos it already serves.
+Then ask your agent for a review, e.g. `/crdesk` in Claude Code. The hub's home page lists every
+repo you've added, and the first time there's a CR it offers a short tour.
 
-### With a coding agent
-Agents follow [docs/agent-guide.md](docs/agent-guide.md): start the hub, create CRs through its
-API, read and answer comments, add revisions, and run `crdesk wait` until you decide. Point your
-agent at the guide once, with its name:
+## What you get
+- **The walkthrough:** the agent explains the change step by step, as a story, with the code
+  inline. A check makes sure no changed line is left out.
+- **Threads:** comment on a line or a range, and the agent replies. You decide when a thread is
+  resolved.
+- **Revisions:** each round of fixes is a revision. Compare it with the one you last reviewed.
+- **The description:** what changed and how it was tested, kept with each revision.
+- **Your decision:** Approve or Request changes, pinned to the revision you saw. Comments you add
+  after requesting changes wait until you press **Send to agent**.
+- **One hub for every repo**, on one port. The home page shows what needs your review first, with
+  tabs for each state and a search box.
+- **Diff view** too, split or unified, with a file tree.
+- **Light, dark and phone layouts.** Reach the hub from your phone with `crdesk up --tailnet`,
+  which shares it on your Tailscale network only.
+- **Local:** the hub listens on `127.0.0.1`. Each repo's reviews live in a git-ignored `.crdesk/`
+  folder inside it.
+- **Updates:** a notice when a new release is out, and an **Update** button that works however
+  you installed it.
 
-```bash
-crdesk install claude-code   # then /crdesk in Claude Code
-```
+## Agents
+Any agent that can read a file and run a command can use crdesk. One command sets one up:
 
 | Agent | Command | Writes |
 |---|---|---|
@@ -136,11 +97,51 @@ crdesk install claude-code   # then /crdesk in Claude Code
 | Cline | `crdesk install cline` | `~/.cline/data/workflows/crdesk.md` |
 | Aider | `crdesk install aider` | adds the guide to `read:` in `~/.aider.conf.yml` |
 
-`--project` writes the file into the repo you're in instead of your home folder (Cursor always
-does). Each file holds the whole guide, a path to the hub that stays the same across updates, and
-the crdesk version that wrote it. An agent that finds a different version reinstalls the file and
-reads it again; `crdesk update` rewrites the files itself, and `crdesk up` points out any that are
-out of date. Files you edited are never rewritten without `--force`. A file that's already there and different is left alone unless you pass `--force`.
+Any other agent: point it at [docs/agent-guide.md](docs/agent-guide.md), or `crdesk guide`.
 
-## Credits
-Built on a fork of [diffx](https://github.com/wong2/diffx) by wong2 (MIT), kept in `diffx/` with its license.
+<details>
+<summary>How the agent files stay current</summary>
+
+Each file holds the whole guide, a path to crdesk that survives updates, and the version that wrote
+it. An agent that finds a different version reinstalls the file and reads it again. `crdesk update`
+rewrites the files itself, and `crdesk up` points out any that are out of date. `--project` writes
+the file into the repo you're in instead of your home folder (Cursor always does). A file you
+edited is left alone unless you pass `--force`.
+
+</details>
+
+## Commands
+
+```bash
+crdesk up [--tailnet]      # start the hub (adding this repo) and print the links
+crdesk status              # the links, or "not running"
+crdesk down [--all]        # stop serving this repo, or stop the hub
+crdesk wait --cr 017       # wait for Approve (exit 10) or Request changes (exit 11)
+crdesk install <agent>     # set up a coding agent; with no agent, list them
+crdesk update              # update the way you installed it, and restart the hub
+crdesk guide               # print the guide for coding agents
+crdesk --help              # every command and option
+```
+
+The hub keeps its own state in `~/.local/state/crdesk/` (`%LOCALAPPDATA%\crdesk` on Windows).
+
+## Build from source
+Needs Node 22+.
+
+```bash
+git clone https://github.com/shree-venkatesh/crdesk.git
+cd crdesk
+npm run build:diffx   # builds the pages (fetches pnpm and the build packages)
+npm link              # puts `crdesk` on your PATH, linked to this folder
+```
+
+`npm unlink -g crdesk` removes the command. [AGENTS.md](AGENTS.md) has the project's rules, and
+`site/` is the website.
+
+## Bugs and ideas
+Found a bug, or want something crdesk doesn't do? [Open an issue](https://github.com/shree-venkatesh/crdesk/issues/new/choose).
+For a security problem, follow [SECURITY.md](SECURITY.md) instead.
+
+## License and credits
+crdesk is MIT licensed: see [LICENSE](LICENSE). The review page started as a fork of
+[diffx](https://github.com/wong2/diffx) by wong2 (MIT), in `diffx/`.

@@ -1,0 +1,16 @@
+name: Feature request
+description: Something crdesk doesn't do yet.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: want
+    attributes:
+      label: What you'd like
+      description: What you want to do, and where in crdesk (the review page, the home page, a command, an agent).
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why
+      description: What you do today instead, and what gets in the way.

@@ -1,0 +1,62 @@
+name: Bug report
+description: Something in crdesk doesn't work as it should.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. crdesk up
+        2. ...
+  - type: input
+    id: version
+    attributes:
+      label: crdesk version
+      description: The output of `crdesk --version`.
+      placeholder: 0.4.0
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: System
+      options:
+        - macOS (Apple Silicon)
+        - macOS (Intel)
+        - Linux (x64)
+        - Linux (arm64)
+        - Windows (x64)
+        - Windows (arm64)
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: Installed with
+      options:
+        - install.sh
+        - install.ps1
+        - Homebrew
+        - A clone (npm link)
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser
+      description: If it's about the review page.
+      placeholder: Safari on iPhone, Chrome 140 on macOS, ...
+  - type: input
+    id: agent
+    attributes:
+      label: Coding agent
+      description: If it's about an agent using crdesk.
+      placeholder: Claude Code, Codex, ...
