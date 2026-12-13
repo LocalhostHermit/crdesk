@@ -1,0 +1,87 @@
+# Builds crdesk as a single executable for six platforms, each on a runner of its own kind (the
+# Node it's built on has to match the Node running the build, and macOS signs its own):
+#   crdesk-X.Y.Z-linux-x64, -linux-arm64, -macos-arm64, -macos-x64, -windows-x64.exe,
+#   -windows-arm64.exe
+# Each one is run once (--version, guide) before it's attached to the release. Called by
+# release.yml with the release's tag; test.yml builds and tests the same six on every push.
+
+name: Executables
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        description: "Release tag (vX.Y.Z) to build and attach to"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  NODE_SEA: 26.15.0   # the Node inside each executable
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: ubuntu-24.04, target: linux-x64 }
+          - { runner: ubuntu-24.04-arm, target: linux-arm64 }
+          - { runner: macos-15, target: macos-arm64 }
+          - { runner: macos-15-intel, target: macos-x64 }
+          - { runner: windows-2025, target: windows-x64, ext: .exe }
+          - { runner: windows-11-arm, target: windows-arm64, ext: .exe }
+    runs-on: ${{ matrix.runner }}
+    permissions:
+      contents: write   # attach the executable to the release
+    defaults:
+      run:
+        shell: bash
+    env:
+      TAG: ${{ inputs.tag }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.tag }}
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Version and names
+        run: |
+          version="$(node -p 'require("./package.json").version')"
+          [ "$TAG" = "v$version" ] || { echo "::error::package.json at $TAG says $version"; exit 1; }
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          echo "FILE=crdesk-$version-${{ matrix.target }}${{ matrix.ext }}" >> "$GITHUB_ENV"
+
+      - name: Package the hub
+        run: |
+          mkdir -p "$RUNNER_TEMP/pkg"
+          scripts/package.sh HEAD "$VERSION" "$RUNNER_TEMP/pkg"
+          # from inside the folder: tar on Windows reads a C:\... path as a remote host
+          cd "$RUNNER_TEMP/pkg" && tar -xzf "crdesk-$VERSION.tar.gz"
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ env.NODE_SEA }}
+
+      - name: Build the executable
+        run: |
+          node=$(node -p process.execPath)
+          node scripts/build-binary.mjs --tree "$RUNNER_TEMP/pkg/crdesk-$VERSION" --node "$node" --out "$RUNNER_TEMP/$FILE"
+
+      - name: Run it
+        run: |
+          exe="$RUNNER_TEMP/$FILE"
+          got="$("$exe" --version)"
+          [ "$got" = "$VERSION" ] || { echo "::error::$FILE --version printed '$got', not $VERSION"; exit 1; }
+          "$exe" guide | grep -q '^# ' || { echo "::error::$FILE guide printed no guide"; exit 1; }
+          ls -l "$exe"
+
+      - name: Attach to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$TAG" "$RUNNER_TEMP/$FILE" --clobber

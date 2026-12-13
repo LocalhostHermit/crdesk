@@ -1,7 +1,8 @@
 # For every published release (vX.Y.Z):
 #   1. builds crdesk-X.Y.Z.tar.gz with scripts/package.sh (the repo at that tag, the built pages,
 #      and only the run-time packages) and attaches it to the release;
-#   2. points the Homebrew formula (shree-venkatesh/homebrew-tap, Formula/crdesk.rb) at that file.
+#   2. points the Homebrew formula (shree-venkatesh/homebrew-tap, Formula/crdesk.rb) at that file;
+#   3. builds the single executables for six platforms and attaches them (binaries.yml).
 # Can also be run by hand from the Actions tab with a tag name.
 # Step 2 needs the secret HOMEBREW_TAP_DEPLOY_KEY: the private half of an SSH deploy key with write
 # access to shree-venkatesh/homebrew-tap only. Without it, or before the formula exists, step 2 is
@@ -59,6 +60,13 @@ jobs:
           sha="$(sha256sum "$name" | cut -d' ' -f1)"
           echo "url=https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/${name}" >> "$GITHUB_OUTPUT"
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+  executables:
+    uses: ./.github/workflows/binaries.yml
+    with:
+      tag: ${{ github.event.release.tag_name || inputs.tag }}
+    permissions:
+      contents: write
 
   update-formula:
     needs: release-file
