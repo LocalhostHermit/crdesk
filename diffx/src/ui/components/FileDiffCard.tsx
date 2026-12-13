@@ -5,7 +5,7 @@ import type { ReviewComment } from '../../types'
 import { BlockTip } from './BlockTip'
 import { CommentForm } from './CommentForm'
 import { CommentBubble } from './CommentBubble'
-import { useTheme } from '../theme'
+import { DIFF_THEME, useTheme } from '../theme'
 import { copyText } from '../utils'
 import { Check, Copy, MessageSquare } from 'lucide-react'
 
@@ -191,7 +191,7 @@ export const FileDiffCard = memo(function FileDiffCard({
               stickyHeader: true,
               expansionLineCount: 20,
               enableGutterUtility: !readOnly,
-              theme: { dark: 'github-dark', light: 'github-light' },
+              theme: DIFF_THEME,
               themeType: theme,
               overflow: softWrap ? 'wrap' : 'scroll',
               unsafeCSS: `:host { --diffs-tab-size: ${tabSize}; }`,

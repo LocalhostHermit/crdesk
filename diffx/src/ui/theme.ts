@@ -7,6 +7,9 @@ import { useSyncExternalStore } from 'react'
  */
 export type Theme = 'system' | 'light' | 'dark'
 
+/** The syntax colours of diffs, in light and dark mode */
+export const DIFF_THEME = { dark: 'github-dark', light: 'github-light' } as const
+
 const KEY = 'theme'
 const listeners = new Set<() => void>()
 const original = new WeakMap<MediaList, string>()
