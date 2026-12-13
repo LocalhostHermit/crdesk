@@ -1,7 +1,8 @@
 # Runs the tests on the six platforms crdesk is released for (Linux, macOS and Windows, each on
 # x64 and arm64), then builds the single executable on each with Node 26 and runs it
-# (test/binary.test.js). On every push to main or to a branch named ci-*, and
-# by hand from the Actions tab.
+# (test/binary.test.js): installs it with install.sh or install.ps1, updates it, and where the
+# runner has Homebrew, installs it with the formula too. On every push to main or to a branch named
+# ci-*, and by hand from the Actions tab.
 
 name: Tests
 
@@ -43,4 +44,7 @@ jobs:
 
       - name: Build and run the single executable
         shell: bash
-        run: CRDESK_SEA_NODE="$(node -p process.execPath)" node --test test/binary.test.js
+        run: |
+          # Linux runners have Homebrew, but not on the PATH
+          [ -x /home/linuxbrew/.linuxbrew/bin/brew ] && export PATH="/home/linuxbrew/.linuxbrew/bin:$PATH"
+          CRDESK_BREW_TEST=1 CRDESK_SEA_NODE="$(node -p process.execPath)" node --test test/binary.test.js

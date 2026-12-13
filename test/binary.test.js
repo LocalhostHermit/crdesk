@@ -1,5 +1,7 @@
 // Builds the single executable from this checkout and runs it. Slow (it packs a release tree), so it
-// runs only when CRDESK_SEA_NODE names a Node 26.9+ binary to build it with.
+// runs only when CRDESK_SEA_NODE names a Node 26.9+ binary to build it with. With CRDESK_BREW_TEST
+// set, on a machine with Homebrew, it also installs the executable with the formula
+// scripts/formula.sh writes, from a tap it adds and removes again.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
@@ -33,7 +35,7 @@ const get = (port, url) => new Promise((resolve, reject) => {
   }).on('error', reject);
 });
 
-test('the single executable runs the CLI and the hub', { skip, timeout: 600_000 }, async () => {
+test('the single executable runs the CLI and the hub', { skip, timeout: 600_000 }, async (t) => {
   const tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'binary-test-')));
   try {
     // the checkout as it is, uncommitted changes included
@@ -126,6 +128,42 @@ test('the single executable runs the CLI and the hub', { skip, timeout: 600_000 
       assert.match((await runAsync(installed, ['update'], { cwd: tmp, env: installEnv })).out, /already up to date/);
     } finally {
       server.close();
+    }
+
+    if (process.env.CRDESK_BREW_TEST && process.platform !== 'win32' && spawnSync('brew', ['--version']).status === 0) {
+      // the formula, pointing at this executable for this system (the other three are never fetched)
+      const files = path.join(tmp, 'release');
+      fs.mkdirSync(files);
+      fs.copyFileSync(exe, path.join(files, `crdesk-${version}-${target}`));
+      const sum = crypto.createHash('sha256').update(bytes).digest('hex');
+      fs.writeFileSync(path.join(tmp, 'sums'), ['macos-arm64', 'macos-x64', 'linux-arm64', 'linux-x64'].map((t) => `${sum}  crdesk-${version}-${t}\n`).join(''));
+      const formula = execFileSync('bash', [path.join(root, 'scripts', 'formula.sh'), version, `file://${files}`, path.join(tmp, 'sums')], { encoding: 'utf8' });
+      const brewEnv = { ...env, HOMEBREW_NO_AUTO_UPDATE: '1', HOMEBREW_NO_ANALYTICS: '1', HOMEBREW_NO_ENV_HINTS: '1' };
+      const brew = (...args) => {
+        const r = spawnSync('brew', args, { encoding: 'utf8', env: brewEnv });
+        assert.equal(r.status, 0, `brew ${args.join(' ')}\n${r.stdout}${r.stderr}`);
+        return r.stdout.trim();
+      };
+      const tap = 'crdesk-test/local';
+      brew('tap-new', '--no-git', tap);
+      try {
+        const tapDir = path.join(brew('--repository'), 'Library', 'Taps', 'crdesk-test', 'homebrew-local');
+        fs.writeFileSync(path.join(tapDir, 'Formula', `${NAME}.rb`), formula);
+        brew('install', `${tap}/${NAME}`);
+        const prefix = brew('--prefix');
+        const brewed = path.join(prefix, 'bin', NAME);
+        assert.equal(execFileSync(brewed, ['--version'], { encoding: 'utf8' }).trim(), version);
+        brew('test', `${tap}/${NAME}`);
+        // agent files name Homebrew's opt link, which survives upgrades, not the versioned Cellar path
+        const brewHome = path.join(tmp, 'brew-home');
+        execFileSync(brewed, ['install', 'codex'], { env: { ...env, HOME: brewHome, USERPROFILE: brewHome } });
+        const file = fs.readFileSync(path.join(brewHome, '.agents', 'skills', NAME, 'SKILL.md'), 'utf8');
+        assert.ok(file.includes(`run \`"${fs.realpathSync(prefix)}/opt/${NAME}/bin/${NAME}" --version\``) || file.includes(`run \`"${prefix}/opt/${NAME}/bin/${NAME}" --version\``), file.slice(0, 600));
+        t.diagnostic(`installed and checked with Homebrew, at ${brewed}`);
+      } finally {
+        spawnSync('brew', ['uninstall', '--force', `${tap}/${NAME}`], { env: brewEnv });
+        spawnSync('brew', ['untap', tap], { env: brewEnv });
+      }
     }
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });

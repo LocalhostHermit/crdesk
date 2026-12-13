@@ -1,13 +1,14 @@
 # For every published release (vX.Y.Z):
 #   1. builds crdesk-X.Y.Z.tar.gz with scripts/package.sh (the repo at that tag, the built pages,
-#      and only the run-time packages) and attaches it to the release. Homebrew installs it, and so
-#      do installs by install.sh from before 0.4.0, whose `crdesk update` runs their own install.sh;
-#   2. points the Homebrew formula (shree-venkatesh/homebrew-tap, Formula/crdesk.rb) at that file;
-#   3. builds the single executables for six platforms and attaches them (binaries.yml).
+#      and only the run-time packages) and attaches it to the release. Installs by install.sh or
+#      Homebrew from before 0.4.0 update with it once, to 0.4.0 or later, which then moves them to
+#      the executable;
+#   2. builds the single executables for six platforms and attaches them (binaries.yml);
+#   3. writes the Homebrew formula (shree-venkatesh/homebrew-tap, Formula/crdesk.rb) for the four
+#      macOS and Linux executables, with scripts/formula.sh and the checksums GitHub publishes.
 # Can also be run by hand from the Actions tab with a tag name.
-# Step 2 needs the secret HOMEBREW_TAP_DEPLOY_KEY: the private half of an SSH deploy key with write
-# access to shree-venkatesh/homebrew-tap only. Without it, or before the formula exists, step 2 is
-# skipped.
+# Step 3 needs the secret HOMEBREW_TAP_DEPLOY_KEY: the private half of an SSH deploy key with write
+# access to shree-venkatesh/homebrew-tap only. Without it, step 3 is skipped.
 
 name: Release file and Homebrew formula
 
@@ -70,11 +71,9 @@ jobs:
       contents: write
 
   update-formula:
-    needs: release-file
+    needs: executables
     runs-on: ubuntu-latest
     env:
-      URL: ${{ needs.release-file.outputs.url }}
-      SHA: ${{ needs.release-file.outputs.sha }}
       HAS_KEY: ${{ secrets.HOMEBREW_TAP_DEPLOY_KEY != '' }}
     steps:
       - name: Check the key
@@ -84,18 +83,28 @@ jobs:
       - uses: actions/checkout@v5
         if: env.HAS_KEY == 'true'
         with:
+          ref: ${{ env.TAG }}
+          path: crdesk
+
+      - uses: actions/checkout@v5
+        if: env.HAS_KEY == 'true'
+        with:
           repository: shree-venkatesh/homebrew-tap
           ssh-key: ${{ secrets.HOMEBREW_TAP_DEPLOY_KEY }}
+          path: tap
 
-      - name: Update the formula and push
+      - name: Write the formula and push
         if: env.HAS_KEY == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          f=Formula/crdesk.rb
-          [ -f "$f" ] || { echo "::warning::$f isn't in the tap yet: add it by hand for the first release"; exit 0; }
-          sed -i -E "s|^  url \".*\"$|  url \"$URL\"|; s|^  sha256 \".*\"$|  sha256 \"$SHA\"|" "$f"
-          grep -q "$SHA" "$f" || { echo "::error::Could not update $f"; exit 1; }
+          version="${TAG#v}"
+          # "<sha256>  <name>" for each file of the release
+          gh api "repos/${GITHUB_REPOSITORY}/releases/tags/$TAG" --jq '.assets[] | select(.digest != null) | "\(.digest | ltrimstr("sha256:"))  \(.name)"' > sums
+          crdesk/scripts/formula.sh "$version" "https://github.com/${GITHUB_REPOSITORY}/releases/download/$TAG" sums > tap/Formula/crdesk.rb
+          cd tap
           if git diff --quiet; then echo "The formula already points at $TAG"; exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -am "crdesk ${TAG#v}"
+          git commit -am "crdesk $version"
           git push

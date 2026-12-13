@@ -82,6 +82,8 @@ With Homebrew (macOS or Linux):
 brew install shree-venkatesh/tap/crdesk
 ```
 
+It installs the same executable, and `crdesk update` runs `brew upgrade` for you.
+
 Or from a clone:
 
 ```bash

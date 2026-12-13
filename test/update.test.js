@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import crypto from 'node:crypto';
 import http from 'node:http';
 import { githubSlug, installKind, isNewer, releaseTarget, replaceExecutable, updateChecker, updateStarter } from '../lib/update.js';
+import { stableExecutable } from '../lib/self.js';
 import { createHub } from '../lib/hub.js';
 
 const built = fs.existsSync(new URL('../diffx/dist/server.mjs', import.meta.url));
@@ -82,7 +83,7 @@ test('updateStarter refuses with uncommitted changes or no upstream branch', () 
   }
 });
 
-test('installKind tells a clone, a Homebrew install, an install.sh install and anything else apart', () => {
+test('installKind tells the executable, a clone, a Homebrew install, an install.sh install and anything else apart', () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'install-kind-'));
   try {
     const clone = path.join(root, 'clone');
@@ -98,9 +99,9 @@ test('installKind tells a clone, a Homebrew install, an install.sh install and a
     assert.equal(installKind(keg), 'homebrew');
     assert.equal(installKind(scripted), 'script');
     assert.equal(installKind(plain), 'other');
-    // the single executable updates itself, unless Homebrew put it there
+    // the single executable replaces itself, unless Homebrew put it there
     assert.equal(installKind(plain, { sea: true, exe: path.join(root, 'bin', 'crdesk') }), 'binary');
-    assert.equal(installKind(plain, { sea: true, exe: path.join(root, 'Cellar', 'crdesk', '0.4.0', 'bin', 'crdesk') }), 'other');
+    assert.equal(installKind(plain, { sea: true, exe: path.join(root, 'Cellar', 'crdesk', '0.4.0', 'bin', 'crdesk') }), 'homebrew');
     assert.equal(updateStarter(plain, 1, path.join(root, 'update.log'))().status, 409);
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
@@ -154,6 +155,24 @@ test('replaceExecutable downloads a newer release, checks its checksum, and swap
     assert.equal(await replaceExecutable(hub, exe, { api, platform: 'linux', arch: 'x64' }), null);
   } finally {
     server.close();
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('stableExecutable names a Homebrew install through its opt link', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'stable-exe-'));
+  try {
+    const cellar = path.join(root, 'Cellar', 'crdesk', '0.4.0', 'bin', 'crdesk');
+    const opt = path.join(root, 'opt', 'crdesk', 'bin', 'crdesk');
+    for (const f of [cellar, opt]) {
+      fs.mkdirSync(path.dirname(f), { recursive: true });
+      fs.writeFileSync(f, '');
+    }
+    assert.equal(stableExecutable(cellar), opt);
+    fs.rmSync(opt);
+    assert.equal(stableExecutable(cellar), cellar); // no opt link: the path as it is
+    assert.equal(stableExecutable(path.join(root, 'bin', 'crdesk')), path.join(root, 'bin', 'crdesk'));
+  } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
