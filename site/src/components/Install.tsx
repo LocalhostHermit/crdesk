@@ -4,6 +4,7 @@ import { copyText, selectText } from '../copy';
 const METHODS = [
   { label: 'Install script', cmd: 'curl -fsSL https://crdesk.dev/install.sh | sh' },
   { label: 'Homebrew', cmd: 'brew install shree-venkatesh/tap/crdesk' },
+  { label: 'Windows', cmd: 'irm https://crdesk.dev/install.ps1 | iex' },
 ];
 
 /** The install box: each tab swaps the command, and Copy copies the command shown. */
@@ -30,7 +31,7 @@ export function Install() {
         <code><span className="p">$ </span><span className="cmdtext" ref={text}>{METHODS[method].cmd}</span></code>
         <button className="copy" onClick={copy}>{label}</button>
       </div>
-      <p className="after">macOS or Linux, with Node 22 or newer.</p>
+      <p className="after">macOS, Linux and Windows, on x64 or arm64.</p>
     </div>
   );
 }

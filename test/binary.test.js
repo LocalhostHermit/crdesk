@@ -2,7 +2,8 @@
 // runs only when CRDESK_SEA_NODE names a Node 26.9+ binary to build it with.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { execFileSync, spawnSync } from 'node:child_process';
+import crypto from 'node:crypto';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
@@ -13,6 +14,16 @@ import { NAME } from '../lib/name.js';
 const node = process.env.CRDESK_SEA_NODE;
 const skip = !node && 'set CRDESK_SEA_NODE to a Node 26.9+ binary to build and test the single executable';
 const root = fileURLToPath(new URL('..', import.meta.url));
+
+// Like spawnSync, but lets this process keep serving (the fake release server below) meanwhile.
+const runAsync = (file, args, options) => new Promise((resolve, reject) => {
+  const child = spawn(file, args, { ...options, stdio: ['ignore', 'pipe', 'pipe'] });
+  let out = '';
+  child.stdout.on('data', (d) => { out += d; });
+  child.stderr.on('data', (d) => { out += d; });
+  child.on('error', reject);
+  child.on('close', (code) => resolve({ code, out }));
+});
 
 const get = (port, url) => new Promise((resolve, reject) => {
   http.get({ host: '127.0.0.1', port, path: url, agent: false }, (res) => {
@@ -64,6 +75,57 @@ test('the single executable runs the CLI and the hub', { skip, timeout: 600_000 
       assert.deepEqual(JSON.parse((await get(port, '/r/repo/api/crs')).body), []);
     } finally {
       assert.equal(run('down', '--all').code, 0);
+    }
+
+    // install.sh / install.ps1 and `update`, against a fake GitHub release whose file is this executable
+    const version = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).version;
+    const target = `${{ darwin: 'macos', linux: 'linux', win32: 'windows' }[process.platform]}-${process.arch}${process.platform === 'win32' ? '.exe' : ''}`;
+    const bytes = fs.readFileSync(exe);
+    const digest = `sha256:${crypto.createHash('sha256').update(bytes).digest('hex')}`;
+    let tag = version;
+    const server = http.createServer((req, res) => {
+      const base = `http://127.0.0.1:${server.address().port}`;
+      const asset = (name) => ({ url: `${base}/a/${name}`, name, uploader: { login: 'x' }, digest: name.endsWith('.tar.gz') ? 'sha256:00' : digest, browser_download_url: `${base}/dl/${name}` });
+      if (req.url === '/repos/shree-venkatesh/crdesk/releases/latest') {
+        return res.end(JSON.stringify({ tag_name: `v${tag}`, assets: [asset(`crdesk-${tag}.tar.gz`), asset(`crdesk-${tag}-${target}`)] }));
+      }
+      if (req.url.startsWith('/dl/')) return res.end(bytes);
+      res.statusCode = 404;
+      res.end();
+    });
+    await new Promise((r) => server.listen(0, '127.0.0.1', r));
+    try {
+      const bin = path.join(tmp, 'bin');
+      const share = path.join(tmp, 'share');
+      const installEnv = { ...env, CRDESK_API: `http://127.0.0.1:${server.address().port}`, CRDESK_BIN: bin, CRDESK_HOME: share };
+      const installer = process.platform === 'win32'
+        ? ['powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(root, 'install.ps1')]]
+        : ['sh', [path.join(root, 'install.sh')]];
+      if (process.platform !== 'win32') {
+        // the folder an install before 0.4.0 left, which install.sh removes
+        fs.mkdirSync(path.join(share, '0.3.2'), { recursive: true });
+        fs.symlinkSync('0.3.2', path.join(share, 'current'));
+      }
+      const installed = path.join(bin, process.platform === 'win32' ? `${NAME}.exe` : NAME);
+      const first = await runAsync(...installer, { env: installEnv });
+      assert.equal(first.code, 0, first.out);
+      assert.match(first.out, new RegExp(`installed crdesk ${version.replace(/\./g, '\\.')}`));
+      assert.equal(execFileSync(installed, ['--version'], { encoding: 'utf8' }).trim(), version);
+      if (process.platform !== 'win32') assert.equal(fs.existsSync(share), false, first.out);
+      assert.match((await runAsync(...installer, { env: installEnv })).out, /already installed/);
+
+      // a newer release: update downloads it, checks it and swaps it in
+      tag = '99.0.0';
+      const updated = await runAsync(installed, ['update'], { cwd: tmp, env: installEnv });
+      assert.equal(updated.code, 0, updated.out);
+      assert.match(updated.out, /installed crdesk 99\.0\.0/);
+      assert.equal(execFileSync(installed, ['--version'], { encoding: 'utf8' }).trim(), version);
+      // on Windows the copy that ran the update was moved aside; the next start deletes it
+      assert.equal(fs.existsSync(`${installed}.old`), false);
+      tag = version;
+      assert.match((await runAsync(installed, ['update'], { cwd: tmp, env: installEnv })).out, /already up to date/);
+    } finally {
+      server.close();
     }
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });

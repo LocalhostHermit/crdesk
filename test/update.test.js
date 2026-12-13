@@ -5,7 +5,9 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { githubSlug, installKind, isNewer, updateChecker, updateStarter } from '../lib/update.js';
+import crypto from 'node:crypto';
+import http from 'node:http';
+import { githubSlug, installKind, isNewer, releaseTarget, replaceExecutable, updateChecker, updateStarter } from '../lib/update.js';
 import { createHub } from '../lib/hub.js';
 
 const built = fs.existsSync(new URL('../diffx/dist/server.mjs', import.meta.url));
@@ -96,8 +98,62 @@ test('installKind tells a clone, a Homebrew install, an install.sh install and a
     assert.equal(installKind(keg), 'homebrew');
     assert.equal(installKind(scripted), 'script');
     assert.equal(installKind(plain), 'other');
+    // the single executable updates itself, unless Homebrew put it there
+    assert.equal(installKind(plain, { sea: true, exe: path.join(root, 'bin', 'crdesk') }), 'binary');
+    assert.equal(installKind(plain, { sea: true, exe: path.join(root, 'Cellar', 'crdesk', '0.4.0', 'bin', 'crdesk') }), 'other');
     assert.equal(updateStarter(plain, 1, path.join(root, 'update.log'))().status, 409);
   } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('releaseTarget names the release file for each system', () => {
+  assert.equal(releaseTarget('linux', 'x64'), 'linux-x64');
+  assert.equal(releaseTarget('darwin', 'arm64'), 'macos-arm64');
+  assert.equal(releaseTarget('win32', 'arm64'), 'windows-arm64.exe');
+  assert.equal(releaseTarget('freebsd', 'x64'), null);
+  assert.equal(releaseTarget('linux', 'ia32'), null);
+});
+
+test('replaceExecutable downloads a newer release, checks its checksum, and swaps it in', async () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'replace-exe-'));
+  const hub = path.join(root, 'hub');
+  fs.mkdirSync(hub);
+  fs.writeFileSync(path.join(hub, 'package.json'), JSON.stringify({ version: '1.0.0', repository: 'https://github.com/o/r' }));
+  const fresh = Buffer.from('new crdesk');
+  let release = { tag_name: 'v1.1.0', assets: [] };
+  const server = http.createServer((req, res) => {
+    if (req.url === '/repos/o/r/releases/latest') return res.end(JSON.stringify(release));
+    if (req.url.startsWith('/dl/')) return res.end(fresh);
+    res.statusCode = 404;
+    res.end();
+  });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const api = `http://127.0.0.1:${server.address().port}`;
+  const asset = (name, bytes = fresh) => ({ name, digest: `sha256:${crypto.createHash('sha256').update(bytes).digest('hex')}`, browser_download_url: `${api}/dl/${name}` });
+  try {
+    for (const [platform, file] of [['linux', 'crdesk'], ['win32', 'crdesk.exe']]) {
+      const exe = path.join(root, file);
+      fs.writeFileSync(exe, 'old crdesk');
+      const target = releaseTarget(platform, 'x64');
+      release = { tag_name: 'v1.1.0', assets: [asset(`crdesk-1.1.0-${target}`)] };
+      assert.equal(await replaceExecutable(hub, exe, { api, platform, arch: 'x64' }), '1.1.0', platform);
+      assert.equal(fs.readFileSync(exe, 'utf8'), 'new crdesk', platform);
+      assert.equal(fs.existsSync(`${exe}.new`), false, platform);
+      // Windows keeps the old one aside: a running .exe can be renamed, not overwritten
+      assert.equal(fs.existsSync(`${exe}.old`), platform === 'win32', platform);
+    }
+    const exe = path.join(root, 'crdesk');
+    fs.writeFileSync(exe, 'old crdesk');
+    release = { tag_name: 'v1.1.0', assets: [asset('crdesk-1.1.0-linux-x64', Buffer.from('something else'))] };
+    await assert.rejects(replaceExecutable(hub, exe, { api, platform: 'linux', arch: 'x64' }), /checksum doesn't match/);
+    assert.equal(fs.readFileSync(exe, 'utf8'), 'old crdesk');
+    release = { tag_name: 'v1.1.0', assets: [] };
+    await assert.rejects(replaceExecutable(hub, exe, { api, platform: 'linux', arch: 'x64' }), /has no crdesk-1\.1\.0-linux-x64/);
+    release = { tag_name: 'v1.0.0', assets: [] };
+    assert.equal(await replaceExecutable(hub, exe, { api, platform: 'linux', arch: 'x64' }), null);
+  } finally {
+    server.close();
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
