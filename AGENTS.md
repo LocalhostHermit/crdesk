@@ -30,6 +30,7 @@ page per CR with its diff, description, comments and Approve / Request changes. 
 ## Website (`site/`)
 - A React + Vite project of its own. Build it with `npm run build:site` into `site/dist/`.
 - Its dependencies are pinned by the root `pnpm-lock.yaml`; don't add or bump any without asking.
+- It serves the repo's `install.sh` at `/install.sh`; there is no second copy.
 
 ## Shared dependencies
 - `diffx/` and `site/` are one pnpm workspace (`pnpm-workspace.yaml`) with one lockfile at the

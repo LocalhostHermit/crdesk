@@ -31,7 +31,7 @@ a { color: var(--primary); }
 code, pre { font-family: var(--mono); }
 :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: 4px; }
 .wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
-p code { font-size: .85em; background: var(--bg-muted); padding: 1px 6px; border-radius: 4px; color: var(--text); }
+p code, .after code { font-size: .85em; background: var(--bg-muted); padding: 1px 6px; border-radius: 4px; color: var(--text); }
 
 /* Top bar */
 .top { display: flex; align-items: center; justify-content: space-between; padding: 20px 0; }
@@ -58,6 +58,18 @@ p code { font-size: .85em; background: var(--bg-muted); padding: 1px 6px; border
 :root[data-theme="dark"] .lede-2 { color: #5b626b; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .lede-2 { color: #5b626b; } }
 
+/* Install */
+.install { margin: 32px auto 0; max-width: 760px; text-align: left; }
+.tabs { display: flex; gap: 4px; }
+.tabs button { font: 500 15px var(--sans); background: none; border: 1px solid transparent; border-bottom: 0; color: var(--text-secondary); padding: 6px 14px; border-radius: 8px 8px 0 0; cursor: pointer; }
+.tabs button[aria-selected="true"] { background: var(--bg-secondary); border-color: var(--border); color: var(--text); }
+.cmd { display: flex; align-items: center; gap: 12px; background: var(--bg-secondary); border: 1px solid var(--border); border-radius: 0 8px 8px 8px; padding: 14px 14px 14px 18px; }
+.cmd code { flex: 1; font-size: 16px; overflow-x: auto; white-space: nowrap; }
+.cmd .p { color: var(--text-muted); user-select: none; }
+.copy { font: 500 14px var(--sans); background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+.copy:hover { border-color: var(--text-muted); }
+.after { font-size: 16px; color: var(--text-secondary); margin: 12px 0 0; text-align: center; }
+
 footer { margin-top: 112px; border-top: 1px solid var(--border); padding: 28px 0 48px; font-size: 15px; color: var(--text-muted); display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
 footer a { color: var(--text-secondary); text-decoration: none; }
 footer a:hover { color: var(--text); text-decoration: underline; }
@@ -70,4 +82,5 @@ footer .dot { color: var(--text-muted); }
   .top nav .wide { display: none; }
   .hero { padding-top: 28px; }
   .lede { font-size: 18px; }
+  .cmd code { font-size: 14px; }
 }
