@@ -1,6 +1,7 @@
 # For every published release (vX.Y.Z):
 #   1. builds crdesk-X.Y.Z.tar.gz with scripts/package.sh (the repo at that tag, the built pages,
-#      and only the run-time packages) and attaches it to the release;
+#      and only the run-time packages) and attaches it to the release. Homebrew installs it, and so
+#      do installs by install.sh from before 0.4.0, whose `crdesk update` runs their own install.sh;
 #   2. points the Homebrew formula (shree-venkatesh/homebrew-tap, Formula/crdesk.rb) at that file;
 #   3. builds the single executables for six platforms and attaches them (binaries.yml).
 # Can also be run by hand from the Actions tab with a tag name.

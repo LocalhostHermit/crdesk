@@ -16,12 +16,13 @@ import { repoRoot } from '../lib/git.js';
 import { migrateState } from '../lib/migrate.js';
 import { DATA_DIR, NAME, STATE_DIR } from '../lib/name.js';
 import { AGENTS, findInstalled, install, refresh, stableHubDir } from '../lib/install.js';
-import { installKind } from '../lib/update.js';
+import { installKind, removeOldExecutable, replaceExecutable } from '../lib/update.js';
 import { GUIDE_COPY, serve } from '../lib/serve.js';
 import { OWN_DIR, SEA, agentCommand, self } from '../lib/self.js';
 
 const HUB_DIR = OWN_DIR;
 migrateState();
+if (SEA && process.platform === 'win32') removeOldExecutable();
 // `serve` runs the hub in this process and takes its own options (--repo more than once)
 const serving = process.argv[2] === 'serve';
 if (serving) await serve(process.argv.slice(3));
@@ -264,9 +265,10 @@ const hubGit = (...args) =>
 // Bring the hub up to date the way it was installed, and restart it if "up" started it.
 async function update() {
   const kind = installKind(HUB_DIR);
+  if (kind === 'binary') return binaryUpdate();
   if (kind === 'homebrew') return brewUpdate();
   if (kind === 'script') return scriptUpdate();
-  if (kind === 'other') fail(`${path.resolve(HUB_DIR)} isn't a git clone, a Homebrew install or an install.sh install: update it the way you installed it`);
+  if (kind === 'other') fail(`${SEA ? process.execPath : path.resolve(HUB_DIR)} can't update itself: update it the way you installed it`);
   const branch = branchToPull();
   const before = hubGit('rev-parse', 'HEAD');
   pull(branch);
@@ -318,20 +320,35 @@ async function brewUpdate() {
   await restartHub(path.join(prefix, 'bin', NAME));
 }
 
-// Installed by install.sh: run it again (it fetches the latest release), then restart the hub with
-// the new version's command. It installs into the folder this version sits in.
+// The single executable: replace it with the latest release's, then restart the hub with it.
+async function binaryUpdate() {
+  console.log('checking for a newer release...');
+  let version;
+  try {
+    version = await replaceExecutable(HUB_DIR, process.execPath);
+  } catch (err) {
+    fail(`update failed: ${err.message}`);
+  }
+  if (!version) return console.log('already up to date');
+  console.log(`installed ${NAME} ${version} at ${process.execPath}`);
+  refreshAgentFiles(process.execPath);
+  await restartHub(process.execPath);
+}
+
+// A folder install.sh installed before 0.4.0: run this version's install.sh, which installs the
+// executable into the same bin folder and removes the folder, then restart the hub with it.
 async function scriptUpdate() {
   const home = path.dirname(path.resolve(HUB_DIR));
-  const { bin } = readJsonFile(path.join(HUB_DIR, '.install.json'), {});
-  const version = () => readJsonFile(path.join(home, 'current', 'package.json'), {}).version;
-  const before = version();
+  const { bin = path.join(os.homedir(), '.local', 'bin') } = readJsonFile(path.join(HUB_DIR, '.install.json'), {});
+  const exe = path.join(bin, NAME);
+  const before = readJsonFile(path.join(HUB_DIR, 'package.json'), {}).version;
   execFileSync('sh', [path.join(HUB_DIR, 'install.sh')], {
     stdio: 'inherit',
-    env: { ...process.env, CRDESK_HOME: home, ...(bin ? { CRDESK_BIN: bin } : {}) },
+    env: { ...process.env, CRDESK_HOME: home, CRDESK_BIN: bin },
   });
-  if (version() === before) return;
-  refreshAgentFiles(path.join(home, 'current', 'bin', 'main.js'));
-  await restartHub(path.join(home, 'current', 'bin', 'main.js'));
+  if (execFileSync(exe, ['--version'], { encoding: 'utf8' }).trim() === before) return;
+  refreshAgentFiles(exe);
+  await restartHub(exe);
 }
 
 // Same port, repos and tailnet sharing as before. `command` runs the restart instead of this copy

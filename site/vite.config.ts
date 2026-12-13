@@ -4,20 +4,23 @@ import { pathToFileURL } from 'node:url';
 import { build, defineConfig, type Plugin, type ResolvedConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
-// The site serves the repo's install.sh at /install.sh (curl -fsSL https://crdesk.dev/install.sh | sh),
-// so there is one copy of the script.
-const INSTALL = new URL('../install.sh', import.meta.url);
+// The site serves the repo's install scripts at /install.sh (curl -fsSL https://crdesk.dev/install.sh | sh)
+// and /install.ps1 (irm https://crdesk.dev/install.ps1 | iex), so there is one copy of each.
+const INSTALLERS = ['install.sh', 'install.ps1'];
 function installScript(): Plugin {
+  const read = (name: string) => fs.readFileSync(new URL(`../${name}`, import.meta.url));
   return {
     name: 'install-script',
     configureServer(server) {
-      server.middlewares.use('/install.sh', (_req, res) => {
-        res.setHeader('content-type', 'text/plain; charset=utf-8');
-        res.end(fs.readFileSync(INSTALL));
-      });
+      for (const name of INSTALLERS) {
+        server.middlewares.use(`/${name}`, (_req, res) => {
+          res.setHeader('content-type', 'text/plain; charset=utf-8');
+          res.end(read(name));
+        });
+      }
     },
     generateBundle() {
-      this.emitFile({ type: 'asset', fileName: 'install.sh', source: fs.readFileSync(INSTALL) });
+      for (const name of INSTALLERS) this.emitFile({ type: 'asset', fileName: name, source: read(name) });
     },
   };
 }

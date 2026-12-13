@@ -44,25 +44,37 @@ only ever sees finished commits.
 - **Your other devices** through `tailscale serve` (tailnet only). The hub itself only listens on
   `127.0.0.1`.
 - **Your data stays local**: each repo's review data lives in a git-ignored `.crdesk/` folder
-  inside it; the hub's own state is in `~/.local/state/crdesk/`.
-- **Updates**: a toast when a newer release is out, with an **Update** button that works for
-  Homebrew installs and clones alike.
+  inside it; the hub's own state is in `~/.local/state/crdesk/` (`%LOCALAPPDATA%\crdesk` on
+  Windows).
+- **Updates**: a toast when a newer release is out, with an **Update** button that works however
+  you installed it.
 
 ## Requirements
-Node 22+ and git. Optional: the `gh` CLI, logged in, for the update notice on a private fork;
-Tailscale, to reach the hub from your other devices.
+git. A clone also needs Node 22+. Optional: the `gh` CLI, logged in, for the update notice on a
+private fork; Tailscale, to reach the hub from your other devices.
 
 ## Install
-With one command (macOS or Linux, needs Node 22+):
+crdesk is one executable file, with Node built in, for macOS, Linux and Windows on x64 or arm64.
+
+With one command on macOS or Linux:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/shree-venkatesh/crdesk/main/install.sh | sh
+curl -fsSL https://crdesk.dev/install.sh | sh
 ```
 
-It downloads the latest release, checks it against the checksum GitHub publishes for it, puts it in
-`~/.local/share/crdesk/<version>` and links `crdesk` into `~/.local/bin`. No root needed. The
-[script](install.sh) is short if you want to read it first; `CRDESK_HOME`, `CRDESK_BIN` and
-`CRDESK_VERSION` change where it installs and which release.
+On Windows, in PowerShell:
+
+```powershell
+irm https://crdesk.dev/install.ps1 | iex
+```
+
+Each downloads the latest release's file for your system and checks it against the checksum GitHub
+publishes for it. `install.sh` puts it at `~/.local/bin/crdesk`; `install.ps1` puts it in
+`%LOCALAPPDATA%\Programs\crdesk` and adds that folder to your PATH. No root or admin needed. The
+scripts ([install.sh](install.sh), [install.ps1](install.ps1)) are short if you want to read them
+first; `CRDESK_BIN` and `CRDESK_VERSION` change where they install and which release. An install by
+`install.sh` from before 0.4.0, in `~/.local/share/crdesk`, moves to the executable on its next
+update.
 
 With Homebrew (macOS or Linux):
 

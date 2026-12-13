@@ -54,9 +54,11 @@ p code, .legal li code, .after code { font-size: .85em; background: var(--bg-mut
 .hero { padding: 64px 0 0; text-align: center; }
 .hero h1 { font-size: clamp(38px, 5.4vw, 68px); line-height: 1.05; letter-spacing: -0.03em; margin: 0 auto 20px; max-width: 900px; }
 .lede { max-width: 640px; font-size: 21px; color: var(--text-secondary); margin: 0 auto; }
-.lede-2 { display: block; margin-top: 6px; font-size: 16px; color: #959da7; }
-:root[data-theme="dark"] .lede-2 { color: #5b626b; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .lede-2 { color: #5b626b; } }
+.lede-2 { display: block; margin-top: 6px; font-size: 16px; }
+/* the quiet grey of the hero's second line and the note under the install box */
+.lede-2, .after { color: #959da7; }
+:root[data-theme="dark"] :is(.lede-2, .after) { color: #5b626b; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) :is(.lede-2, .after) { color: #5b626b; } }
 
 /* Install */
 .install { margin: 32px auto 0; max-width: 760px; text-align: left; }
@@ -68,7 +70,7 @@ p code, .legal li code, .after code { font-size: .85em; background: var(--bg-mut
 .cmd .p { color: var(--text-muted); user-select: none; }
 .copy { font: 500 14px var(--sans); background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 6px 12px; cursor: pointer; }
 .copy:hover { border-color: var(--text-muted); }
-.after { font-size: 16px; color: var(--text-secondary); margin: 12px 0 0; text-align: center; }
+.after { font-size: 14px; margin: 12px 0 0; text-align: center; }
 
 /* The stage: one recording of a review that pans and zooms to each feature */
 .stagewrap { margin-top: 56px; }
