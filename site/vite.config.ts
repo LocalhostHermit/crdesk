@@ -69,19 +69,22 @@ function releases(): Plugin {
 
 // The site's address, for the absolute links that link previews need.
 const SITE_URL = 'https://crdesk.dev';
+/** A built page's full address: index.html is the site's root. */
+const pageUrl = (file: string) => `${SITE_URL}/${file === 'index.html' ? '' : file}`;
 
-// Adds the tags link previews read (Open Graph, and X's card) to each page, from the page's own
-// <title> and description, so each page states them once. Pages marked noindex (the 404) get none.
-function linkPreviews(): Plugin {
+// Adds to each page its canonical address, and the tags link previews read (Open Graph, and X's
+// card) from the page's own <title> and description, so each page states them once. Pages marked
+// noindex (the 404) get none. The canonical address tells search engines that www.crdesk.dev and
+// the old github.io address are the same pages.
+function pageTags(): Plugin {
   return {
-    name: 'link-previews',
+    name: 'page-tags',
     transformIndexHtml(html, ctx) {
       if (html.includes('<meta name="robots" content="noindex">')) return html;
       const title = html.match(/<title>([^<]*)<\/title>/)?.[1];
       const description = html.match(/<meta name="description" content="([^"]*)">/)?.[1];
       if (!title || !description) throw new Error(`${ctx.filename} needs a <title> and a description`);
-      const file = path.basename(ctx.filename);
-      const url = `${SITE_URL}/${file === 'index.html' ? '' : file}`;
+      const url = pageUrl(path.basename(ctx.filename));
       const tags = [
         ['property', 'og:type', 'website'], ['property', 'og:site_name', 'crdesk'], ['property', 'og:url', url],
         ['property', 'og:title', title], ['property', 'og:description', description],
@@ -89,7 +92,8 @@ function linkPreviews(): Plugin {
         ['property', 'og:image:alt', 'crdesk: your agent writes the code, you review it, next to a review in the crdesk hub'],
         ['name', 'twitter:card', 'summary_large_image'],
       ];
-      return html.replace('</head>', tags.map(([k, n, v]) => `<meta ${k}="${n}" content="${v}">\n`).join('') + '</head>');
+      const meta = tags.map(([k, n, v]) => `<meta ${k}="${n}" content="${v}">\n`).join('');
+      return html.replace('</head>', `<link rel="canonical" href="${url}">\n${meta}</head>`);
     },
   };
 }
@@ -105,7 +109,7 @@ function searchFiles(): Plugin {
     generateBundle(_, bundle) {
       const pages = Object.values(bundle)
         .filter((f) => f.type === 'asset' && f.fileName.endsWith('.html') && !String(f.source).includes('<meta name="robots" content="noindex">'))
-        .map((f) => `${SITE_URL}/${f.fileName === 'index.html' ? '' : f.fileName}`)
+        .map((f) => pageUrl(f.fileName))
         .sort();
       const urls = pages.map((u) => `  <url><loc>${u}</loc></url>`).join('\n');
       this.emitFile({ type: 'asset', fileName: 'sitemap.xml', source: `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n` });
@@ -148,7 +152,7 @@ export default defineConfig({
   // SITE_BASE to the site's absolute path, which 404.html needs: GitHub serves it at whatever
   // address was asked for, where relative paths would point to the wrong folder.
   base: process.env.SITE_BASE || './',
-  plugins: [react(), installScript(), releases(), linkPreviews(), searchFiles(), prerender()],
+  plugins: [react(), installScript(), releases(), pageTags(), searchFiles(), prerender()],
   build: {
     rollupOptions: {
       input: { index: 'index.html', releases: 'releases.html', terms: 'terms.html', privacy: 'privacy.html', notfound: '404.html' },
