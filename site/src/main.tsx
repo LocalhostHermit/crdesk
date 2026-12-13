@@ -1,10 +1,12 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Home } from './pages/Home';
+import { Privacy } from './pages/Privacy';
+import { Terms } from './pages/Terms';
 import './styles.css';
 
 // Each HTML page names its page in <div id="root" data-page="...">.
-const PAGES = { home: Home };
+const PAGES = { home: Home, terms: Terms, privacy: Privacy };
 
 const root = document.getElementById('root')!;
 const Page = PAGES[root.dataset.page as keyof typeof PAGES] ?? Home;

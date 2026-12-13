@@ -26,7 +26,7 @@ export default defineConfig({
   plugins: [react(), installScript()],
   build: {
     rollupOptions: {
-      input: { index: 'index.html' },
+      input: { index: 'index.html', terms: 'terms.html', privacy: 'privacy.html' },
     },
   },
 });

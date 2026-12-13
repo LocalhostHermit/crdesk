@@ -28,6 +28,10 @@ export function Layout({ main, children }: { main?: string; children: ReactNode 
           <a href={REPO}>GitHub</a>
           <span className="dot" aria-hidden="true">·</span>
           <a href={`${REPO}/releases`}>Releases</a>
+          <span className="dot" aria-hidden="true">·</span>
+          <a href={`${BASE}terms.html`}>Terms</a>
+          <span className="dot" aria-hidden="true">·</span>
+          <a href={`${BASE}privacy.html`}>Privacy</a>
         </nav>
       </footer>
     </div>

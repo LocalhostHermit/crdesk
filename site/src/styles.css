@@ -31,7 +31,7 @@ a { color: var(--primary); }
 code, pre { font-family: var(--mono); }
 :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: 4px; }
 .wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
-p code, .after code { font-size: .85em; background: var(--bg-muted); padding: 1px 6px; border-radius: 4px; color: var(--text); }
+p code, .legal li code, .after code { font-size: .85em; background: var(--bg-muted); padding: 1px 6px; border-radius: 4px; color: var(--text); }
 
 /* Top bar */
 .top { display: flex; align-items: center; justify-content: space-between; padding: 20px 0; }
@@ -122,6 +122,16 @@ footer a { color: var(--text-secondary); text-decoration: none; }
 footer a:hover { color: var(--text); text-decoration: underline; }
 footer nav { display: flex; gap: 10px; flex-wrap: wrap; }
 footer .dot { color: var(--text-muted); }
+
+/* Terms and privacy pages */
+.legal { max-width: 680px; padding: 40px 0 0; }
+.legal .label { margin: 0 0 6px; font-size: 14px; font-weight: 600; color: var(--text-muted); }
+.legal h1 { font-size: 40px; line-height: 1.15; margin: 0; }
+.legal .updated { color: var(--text-muted); font-size: 15px; margin: 8px 0 32px; }
+.legal h2 { font-size: 22px; margin: 36px 0 8px; }
+.legal p, .legal li { color: var(--text-secondary); }
+.legal ul { padding-left: 22px; }
+.legal li + li { margin-top: 8px; }
 
 @media (max-width: 860px) {
   .legend { grid-template-columns: 1fr; }
