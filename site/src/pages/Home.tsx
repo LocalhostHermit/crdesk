@@ -1,3 +1,4 @@
+import { Agents } from '../components/Agents';
 import { Features } from '../components/Features';
 import { Install } from '../components/Install';
 import { Layout } from '../components/Layout';
@@ -11,6 +12,7 @@ export function Home() {
         <Install />
       </div>
       <Features />
+      <Agents />
     </Layout>
   );
 }
