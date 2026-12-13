@@ -20,7 +20,7 @@ const dir = (name) => {
 const hub = '/opt/hub';
 const guide = path.join(hub, 'docs', 'agent-guide.md'); // Aider reads it
 const main = `node "${path.join(hub, 'bin', 'main.js')}"`;
-const at = { hub, version: '1.2.3', guide: '# The guide\n\nRun `crdesk up`.\n' };
+const at = { command: main, version: '1.2.3', guide: '# The guide\n\nRun `crdesk up`.\n', guideFile: guide };
 
 test('stableHubDir: the opt link for Homebrew, "current" for install.sh, else the folder itself', () => {
   const brew = dir('brew');
@@ -185,7 +185,7 @@ test('the install command: lists agents, installs into HOME or the repo, and ref
   // --refresh rewrites a file an earlier version wrote, and leaves an edited one alone
   const file = path.join(home, '.config', 'opencode', 'commands', `${NAME}.md`);
   const root = fileURLToPath(new URL('..', import.meta.url));
-  const old = render('opencode', { hub: stableHubDir(root), version: '0.0.1', guide: 'old guide\n', project: false });
+  const old = render('opencode', { command: `node "${stableHubDir(root)}/bin/main.js"`, version: '0.0.1', guide: 'old guide\n', project: false });
   fs.writeFileSync(file, old);
   const refreshed = run(repo, 'install', '--refresh');
   assert.equal(refreshed.code, 0, refreshed.out);
