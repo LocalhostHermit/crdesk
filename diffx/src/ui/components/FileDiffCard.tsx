@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, memo } from 'react'
+import { useEffect, useMemo, useRef, useState, memo } from 'react'
 import { FileDiff } from '@pierre/diffs/react'
 import type { DiffLineAnnotation, FileDiffMetadata, AnnotationSide, SelectedLineRange } from '@pierre/diffs'
 import type { ReviewComment } from '../../types'
@@ -134,6 +134,21 @@ export const FileDiffCard = memo(function FileDiffCard({
     return () => observer.disconnect()
   }, [annotations.length])
 
+  // A comment on a line that a later revision left unchanged can fall in the folded "unmodified
+  // lines" between hunks, where it would be drawn but never seen. Such a file shows all its lines.
+  const commentFolded = useMemo(
+    () =>
+      !fileDiff.isPartial &&
+      annotations.some((a) => {
+        const add = a.side === 'additions'
+        return !fileDiff.hunks.some((h) => {
+          const start = add ? h.additionStart : h.deletionStart
+          return a.lineNumber >= start && a.lineNumber < start + (add ? h.additionCount : h.deletionCount)
+        })
+      }),
+    [fileDiff, annotations],
+  )
+
   const getLineContent = (side: AnnotationSide, lineNumber: number): string => {
     const lines = side === 'additions' ? fileDiff.additionLines : fileDiff.deletionLines
     // Full (non-partial) diffs carry the entire file, so any line — including
@@ -190,6 +205,7 @@ export const FileDiffCard = memo(function FileDiffCard({
               diffStyle,
               stickyHeader: true,
               expansionLineCount: 20,
+              expandUnchanged: commentFolded,
               enableGutterUtility: !readOnly,
               theme: DIFF_THEME,
               themeType: theme,

@@ -16,6 +16,8 @@ interface CommentTrackerProps {
   hideResolved?: boolean
   onSelect?: (comment: ReviewComment) => void
   isInDiff?: (comment: ReviewComment) => boolean
+  /** Drawn on its old line numbers because a later revision changed its code. */
+  isOutdated?: (comment: ReviewComment) => boolean
 }
 
 
@@ -43,7 +45,7 @@ function StatusBadge({ status }: { status: CommentStatus }) {
   }
 }
 
-function Item({ comment, onSelect, gone }: { comment: ReviewComment; onSelect?: (comment: ReviewComment) => void; gone?: boolean }) {
+function Item({ comment, onSelect, gone, outdated }: { comment: ReviewComment; onSelect?: (comment: ReviewComment) => void; gone?: boolean; outdated?: boolean }) {
   const status = getCommentStatus(comment)
   const content = (
     <>
@@ -52,6 +54,11 @@ function Item({ comment, onSelect, gone }: { comment: ReviewComment; onSelect?: 
         <span className="ct-item-file" title={comment.filePath}>
           {fileName(comment.filePath)}:{lineRange(comment)}
         </span>
+        {outdated && (
+          <span className="ct-item-gone" title="A later revision changed the code this comment was on">
+            outdated
+          </span>
+        )}
         {gone && (
           <span className="ct-item-gone" title="Its line isn't in this diff any more: a later revision changed it">
             not in this diff
@@ -84,7 +91,7 @@ function Item({ comment, onSelect, gone }: { comment: ReviewComment; onSelect?: 
   )
 }
 
-export function CommentTracker({ comments, hideResolved, onSelect, isInDiff }: CommentTrackerProps) {
+export function CommentTracker({ comments, hideResolved, onSelect, isInDiff, isOutdated }: CommentTrackerProps) {
   const [showResolved, setShowResolved] = useState(false)
   if (comments.length === 0) return null
 
@@ -108,7 +115,7 @@ export function CommentTracker({ comments, hideResolved, onSelect, isInDiff }: C
       </div>
       <ul className="ct-list">
         {active.map((comment) => (
-          <Item key={comment.id} comment={comment} onSelect={onSelect} gone={isInDiff ? !isInDiff(comment) : false} />
+          <Item key={comment.id} comment={comment} onSelect={onSelect} gone={isInDiff ? !isInDiff(comment) : false} outdated={isOutdated?.(comment)} />
         ))}
       </ul>
       {resolved.length > 0 && (
@@ -120,7 +127,7 @@ export function CommentTracker({ comments, hideResolved, onSelect, isInDiff }: C
           {showResolved && (
             <ul className="ct-list">
               {resolved.map((comment) => (
-                <Item key={comment.id} comment={comment} onSelect={hideResolved ? undefined : onSelect} gone={isInDiff ? !isInDiff(comment) : false} />
+                <Item key={comment.id} comment={comment} onSelect={hideResolved ? undefined : onSelect} gone={isInDiff ? !isInDiff(comment) : false} outdated={isOutdated?.(comment)} />
               ))}
             </ul>
           )}

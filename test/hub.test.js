@@ -122,6 +122,25 @@ test('a new revision changes the diff and keeps the comments', { skip }, async (
   assert.equal((await (await call(hub, 'GET', '/cr/001/api/comments')).json()).length, 1);
 });
 
+test('comment places follow git across revisions: moved with their line, or outdated', { skip }, async () => {
+  const hub = await hubWithCr();
+  const add = async (c) => (await (await call(hub, 'POST', '/cr/001/api/comments', c)).json()).id;
+  const two = await add(comment);
+  const one = await add({ ...comment, lineNumber: 1, lineContent: 'one', body: 'and this?' });
+  await new Promise((r) => setTimeout(r, 5)); // the revision comes after the comments
+
+  // revision 2 adds a line above both and rewrites line 1
+  git('switch', '-q', 'feature');
+  commit('a.txt', 'zero\nONE\ntwo\n', 'review fix');
+  git('switch', '-q', 'main');
+  assert.equal((await call(hub, 'POST', '/api/crs/001/revisions', { head: 'feature' })).status, 201);
+
+  const places = await (await call(hub, 'GET', '/cr/001/api/comment-places')).json();
+  assert.deepEqual(places[two], { side: 'additions', lineNumber: 3 });
+  assert.deepEqual(places[one], { side: 'additions', lineNumber: 1, outdated: true });
+  assert.equal((await call(hub, 'GET', '/cr/001/rev/1/api/comment-places')).status, 404);
+});
+
 test('CRs are separate, and unknown paths are 404', { skip }, async () => {
   const hub = await hubWithCr();
   git('switch', '-q', '-c', 'other', 'main');

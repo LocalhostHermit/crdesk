@@ -1265,6 +1265,16 @@ body {
     white-space: nowrap;
 }
 
+.thread-outdated {
+    margin-left: 8px;
+    padding: 0 5px;
+    border-radius: var(--radius-sm);
+    background: var(--attention-soft);
+    color: var(--attention);
+    font-size: var(--fs-xs);
+    font-weight: 600;
+}
+
 .ct-item-gone {
     margin-left: auto;
     padding: 0 5px;
