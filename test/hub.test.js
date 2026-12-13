@@ -5,13 +5,14 @@ import fs from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import zlib from 'node:zlib';
 import { createHub } from '../lib/hub.js';
 import { listen } from '../lib/http.js';
 import { DATA_DIR } from '../lib/name.js';
 
 // Page settings are saved under HOME: keep them away from the real ones.
-process.env.HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'crdesk-home-'));
+process.env.HOME = process.env.USERPROFILE = fs.mkdtempSync(path.join(os.tmpdir(), 'crdesk-home-'));
 
 const built = fs.existsSync(new URL('../diffx/dist/server.mjs', import.meta.url));
 const skip = !built && 'diffx is not built: run npm run build:diffx';
@@ -26,7 +27,7 @@ const commit = (file, content, msg) => {
 };
 
 beforeEach(() => {
-  repo = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'hub-test-')));
+  repo = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'hub-test-')));
   git('init', '-q', '-b', 'main');
   commit('a.txt', 'one\n', 'base');
   git('switch', '-q', '-c', 'feature');
@@ -438,7 +439,7 @@ test('wait exits as soon as the owner decides: 10 approved, 11 changes requested
   const server = await listen(hub, { port: 0 });
   const port = String(server.address().port);
   const run = (...args) => {
-    const child = spawn(process.execPath, [new URL('../bin/main.js', import.meta.url).pathname, 'wait', '--port', port, '--repo', repo, ...args]);
+    const child = spawn(process.execPath, [fileURLToPath(new URL('../bin/main.js', import.meta.url)), 'wait', '--port', port, '--repo', repo, ...args]);
     let out = '';
     child.stdout.on('data', (d) => { out += d; });
     child.stderr.on('data', (d) => { out += d; });
@@ -490,8 +491,8 @@ test('wait exits as soon as the owner decides: 10 approved, 11 changes requested
 
 test('one hub, several repos: each under /r/<key>, git runs in its own repo', { skip }, async () => {
   const hub = await hubWithCr();
-  const other = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'hub-test-')));
-  const twin = path.join(fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'hub-test-'))), path.basename(repo));
+  const other = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'hub-test-')));
+  const twin = path.join(fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'hub-test-'))), path.basename(repo));
   try {
     for (const dir of [other, twin]) {
       fs.mkdirSync(dir, { recursive: true });

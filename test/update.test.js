@@ -4,11 +4,12 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { githubSlug, installKind, isNewer, updateChecker, updateStarter } from '../lib/update.js';
 import { createHub } from '../lib/hub.js';
 
 const built = fs.existsSync(new URL('../diffx/dist/server.mjs', import.meta.url));
-const hubDir = new URL('..', import.meta.url).pathname;
+const hubDir = fileURLToPath(new URL('..', import.meta.url));
 const version = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
 
 test('isNewer compares x.y.z numerically, with or without a v', () => {
