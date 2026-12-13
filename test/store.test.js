@@ -186,7 +186,7 @@ test('a restack (same changes, new commits) moves the latest revision and keeps 
 
   // main gains a commit the CR doesn't touch, and feature is rebased onto it: same changes.
   commit('c.txt', 'other\n', 'unrelated');
-  git('rebase', '-q', 'main', 'feature');
+  git('-c', 'user.name=t', '-c', 'user.email=t@example.invalid', 'rebase', '-q', 'main', 'feature');
   git('switch', '-q', 'main');
   const head = git('rev-parse', 'feature');
 

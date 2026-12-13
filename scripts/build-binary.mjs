@@ -6,8 +6,10 @@
  *   node scripts/build-binary.mjs --tree DIR --node NODE_BINARY --out FILE
  *
  * NODE_BINARY is the Node the executable is built on, for any platform; it must be the same
- * version as the Node running this script (26.9 or newer). The executable is unsigned: macOS needs
- * `codesign --sign - FILE` before it runs.
+ * version as the Node running this script (26.9 or newer). Adding crdesk to Node breaks Node's
+ * code signature, and Apple Silicon Macs won't run a program without a valid one. An ad hoc
+ * signature is enough (no Apple Developer ID): on a Mac this signs the macOS executable with
+ * `codesign --sign -`, elsewhere it says to.
  */
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -19,6 +21,15 @@ import zlib from 'node:zlib';
 
 // What runs: the same files the release tarball has, less the docs for people and the sources.
 const KEEP = ['package.json', 'LICENSE', 'bin', 'lib', 'docs', 'skills', 'node_modules', 'diffx/package.json', 'diffx/dist'];
+
+// A Mach-O binary (macOS) starts with one of these magic numbers.
+function isMacBinary(file) {
+  const head = Buffer.alloc(4);
+  const fd = fs.openSync(file, 'r');
+  fs.readSync(fd, head, 0, 4, 0);
+  fs.closeSync(fd);
+  return [0xfeedfacf, 0xcffaedfe, 0xcafebabe, 0xbebafeca].includes(head.readUInt32BE(0));
+}
 
 const { values } = parseArgs({ options: { tree: { type: 'string' }, node: { type: 'string' }, out: { type: 'string' } } });
 if (!values.tree || !values.node || !values.out) {
@@ -53,6 +64,10 @@ try {
   }));
   fs.mkdirSync(path.dirname(path.resolve(values.out)), { recursive: true });
   execFileSync(process.execPath, ['--build-sea', 'sea.json'], { cwd: work, stdio: 'inherit' });
+  if (isMacBinary(values.node)) {
+    if (process.platform === 'darwin') execFileSync('codesign', ['--sign', '-', '--force', path.resolve(values.out)], { stdio: 'inherit' });
+    else console.log(`${values.out} is for macOS: sign it on a Mac (codesign --sign - ${values.out}) before it can run`);
+  }
   console.log(`${values.out}: ${files.length} files, ${(fs.statSync(values.out).size / 1e6).toFixed(0)} MB`);
 } finally {
   fs.rmSync(work, { recursive: true, force: true });

@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { AGENTS, addAiderRead, findInstalled, install, readStamp, refresh, render, stableHubDir } from '../lib/install.js';
 import { NAME } from '../lib/name.js';
 
-const MAIN = new URL('../bin/main.js', import.meta.url).pathname;
+const MAIN = fileURLToPath(new URL('../bin/main.js', import.meta.url));
 const tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'install-test-')));
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 let n = 0;
@@ -155,7 +155,7 @@ test('the install command: lists agents, installs into HOME or the repo, and ref
   const repo = dir('cli-repo');
   execFileSync('git', ['-C', repo, 'init', '-q']);
   const run = (cwd, ...args) => {
-    const r = spawnSync(process.execPath, [MAIN, ...args], { cwd, encoding: 'utf8', env: { ...process.env, HOME: home, XDG_STATE_HOME: path.join(home, 'state') } });
+    const r = spawnSync(process.execPath, [MAIN, ...args], { cwd, encoding: 'utf8', env: { ...process.env, HOME: home, USERPROFILE: home, XDG_STATE_HOME: path.join(home, 'state') } });
     return { code: r.status, out: r.stdout + r.stderr };
   };
   const list = run(repo, 'install');

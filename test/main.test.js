@@ -6,17 +6,18 @@ import fs from 'node:fs';
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { DATA_DIR, NAME } from '../lib/name.js';
 
 const built = fs.existsSync(new URL('../diffx/dist/server.mjs', import.meta.url));
 const skip = !built && 'diffx is not built: run npm run build:diffx';
-const MAIN = new URL('../bin/main.js', import.meta.url).pathname;
+const MAIN = fileURLToPath(new URL('../bin/main.js', import.meta.url));
 
 const tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'main-test-')));
 const state = path.join(tmp, 'state');
 // The hubs these tests start never see the real home folder or global npm folder (the hub relinks
 // the command and the Claude Code skill there when it starts).
-const env = { ...process.env, XDG_STATE_HOME: state, HOME: path.join(tmp, 'home'), NPM_CONFIG_PREFIX: path.join(tmp, 'npm') };
+const env = { ...process.env, XDG_STATE_HOME: state, HOME: path.join(tmp, 'home'), USERPROFILE: path.join(tmp, 'home'), NPM_CONFIG_PREFIX: path.join(tmp, 'npm') };
 after(() => {
   spawnSync(process.execPath, [MAIN, 'down', '--all'], { env });
   fs.rmSync(tmp, { recursive: true, force: true });

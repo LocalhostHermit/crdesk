@@ -211,7 +211,7 @@ async function up({ addRepo = true } = {}) {
     fs.mkdirSync(STATE_DIR, { recursive: true });
     const log = fs.openSync(LOG, 'a');
     const [file, args] = self('serve', '--port', String(at), ...repos.flatMap((r) => ['--repo', r]));
-    const child = spawn(file, args, { detached: true, stdio: ['ignore', log, log] });
+    const child = spawn(file, args, { detached: true, windowsHide: true, stdio: ['ignore', log, log] });
     child.unref();
     writeJsonFile(STATE, { pid: child.pid, port: at, tailnet: false, startedAt: new Date().toISOString() });
     for (let i = 0; i < 50 && !(hub = await running(at)); i++) {
