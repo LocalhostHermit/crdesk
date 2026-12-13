@@ -2,8 +2,10 @@ import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
 import fs from 'node:fs';
+import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
+import zlib from 'node:zlib';
 import { createHub } from '../lib/hub.js';
 import { listen } from '../lib/http.js';
 import { DATA_DIR } from '../lib/name.js';
@@ -56,7 +58,7 @@ async function hubWithCr() {
 
 const comment = { filePath: 'a.txt', side: 'additions', lineNumber: 2, lineContent: 'two', body: 'why?' };
 
-test('a CR is served under /cr/NNN/: its diff, the page and the assets', { skip }, async () => {
+test('a CR is served under /cr/NNN/: its diff and the page; its assets come from /assets/', { skip }, async () => {
   const hub = await hubWithCr();
 
   const diff = await (await call(hub, 'GET', '/cr/001/api/diff')).json();
@@ -68,10 +70,11 @@ test('a CR is served under /cr/NNN/: its diff, the page and the assets', { skip 
 
   const page = await (await call(hub, 'GET', '/cr/001/')).text();
   assert.match(page, /<title>crdesk<\/title>/);
-  const script = page.match(/src="\.\/(assets\/index-[^"]+\.js)"/)[1];
-  const asset = await call(hub, 'GET', `/cr/001/${script}`);
+  const script = page.match(/src="(\/assets\/index-[^"]+\.js)"/)[1];
+  const asset = await call(hub, 'GET', script);
   assert.equal(asset.status, 200);
   assert.match(asset.headers.get('content-type'), /javascript/);
+  assert.match(asset.headers.get('cache-control'), /immutable/);
 });
 
 test('comments are saved to disk and survive a new hub', { skip }, async () => {
@@ -125,6 +128,41 @@ test('CRs are separate, and unknown paths are 404', { skip }, async () => {
     const res = await call(hub, 'GET', icon);
     assert.equal(res.status, 200, icon);
     assert.equal(res.headers.get('content-type'), 'image/svg+xml');
+  }
+});
+
+test('over real HTTP: text is compressed when accepted; assets are cached for good, pages not', { skip }, async () => {
+  const hub = await hubWithCr();
+  const server = await listen(hub, { port: 0 });
+  const get = (url, encoding) => new Promise((resolve, reject) => {
+    http.get(`http://127.0.0.1:${server.address().port}${url}`, { headers: encoding ? { 'accept-encoding': encoding } : {} }, (res) => {
+      const chunks = [];
+      res.on('data', (c) => chunks.push(c));
+      res.on('end', () => resolve({ headers: res.headers, body: Buffer.concat(chunks) }));
+    }).on('error', reject);
+  });
+  try {
+    const page = await get(`${base()}/cr/001/`, 'gzip');
+    assert.equal(page.headers['content-encoding'], 'gzip');
+    assert.equal(page.headers['cache-control'], 'no-cache');
+    const script = zlib.gunzipSync(page.body).toString().match(/src="(\/assets\/index-[^"]+\.js)"/)[1];
+
+    const plain = await get(script);
+    assert.equal(plain.headers['content-encoding'], undefined);
+    assert.match(plain.headers['cache-control'], /immutable/);
+    for (let i = 0; i < 2; i++) { // the second answer comes from the in-memory copy
+      const br = await get(script, 'gzip, br');
+      assert.equal(br.headers['content-encoding'], 'br');
+      assert.equal(br.headers.vary, 'accept-encoding');
+      assert.ok(br.body.length < plain.body.length / 2);
+      assert.deepEqual(zlib.brotliDecompressSync(br.body), plain.body);
+    }
+
+    const json = await get(`${base()}/api/crs/001`, 'br');
+    assert.equal(json.headers['content-encoding'], 'br');
+    assert.equal(JSON.parse(zlib.brotliDecompressSync(json.body)).id, '001');
+  } finally {
+    server.close();
   }
 });
 
