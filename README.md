@@ -22,7 +22,8 @@ only ever sees finished commits.
   - a **Diff** view, split or unified, with a file tree;
   - the CR's **description** in a side panel you can resize;
   - **revisions**: each round of fixes is a new revision; view "changes since revision N" or an
-    older revision; the description lists every revision with its time and note;
+    older revision; the description lists every revision with its time and note; moving a CR
+    onto new commits with the same changes (a restack) keeps its revision and approval;
   - **Approve / Request changes / Undo**, pinned to the revision you saw;
   - the branch that holds the CR's commits, in the header.
 - **Comments**:

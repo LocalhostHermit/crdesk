@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { openStore } from '../lib/store.js';
+import { openStore, reviewState } from '../lib/store.js';
 import { createApi } from '../lib/api.js';
 import { REF_PREFIX } from '../lib/name.js';
 
@@ -177,4 +177,36 @@ test('ship: only an approved CR, once; a shipped CR takes no revisions or decisi
   await assert.rejects(store.decide(cr.id, { decision: 'clear' }), { status: 409 });
   await assert.rejects(store.addRevision(cr.id, { head: 'main' }), { status: 409 });
   assert.equal((await store.get(cr.id)).status, 'shipped');
+});
+
+test('a restack (same changes, new commits) moves the latest revision and keeps the approval', async () => {
+  const store = openStore(repo);
+  await newCr(store);
+  await store.decide('001', { decision: 'approved', revision: 1 });
+
+  // main gains a commit the CR doesn't touch, and feature is rebased onto it: same changes.
+  commit('c.txt', 'other\n', 'unrelated');
+  git('rebase', '-q', 'main', 'feature');
+  git('switch', '-q', 'main');
+  const head = git('rev-parse', 'feature');
+
+  const cr = await store.addRevision('001', { head: 'feature', note: 'restacked' });
+  assert.equal(cr.restacked, true);
+  assert.equal(cr.revisions.length, 1);
+  assert.equal(cr.revisions[0].head, head);
+  assert.equal(cr.revisions[0].base, git('rev-parse', 'main'));
+  assert.ok(cr.revisions[0].restackedAt);
+  assert.equal(cr.decision.head, head);
+  assert.equal(git('rev-parse', `${REF_PREFIX}/001/rev-1/head`), head);
+  assert.equal(reviewState(await store.get('001')), 'approved');
+  assert.equal((await store.get('001')).restacked, undefined);
+
+  // a real change after that is a new revision, and the approval goes stale
+  git('switch', '-q', 'feature');
+  commit('a.txt', 'one\ntwo\nthree\n', 'review fix');
+  git('switch', '-q', 'main');
+  const next = await store.addRevision('001', { head: 'feature' });
+  assert.equal(next.restacked, undefined);
+  assert.equal(next.revisions.length, 2);
+  assert.equal(reviewState(next), 'stale');
 });

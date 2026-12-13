@@ -247,6 +247,13 @@ revision N", so say what changed in this revision.
 Pass `"base"` too if the base moved (an earlier CR in the stack changed). Optional
 `"description"` replaces the description. The page shows the new revision on reload; comments stay.
 
+**After fixing an earlier CR in a stack**, send the new `base` and `head` for every later CR, even
+those whose own change you didn't touch. If a CR's diff makes the same changes as its latest
+revision (same `git patch-id --stable`), the hub adds no revision: it moves the latest revision to
+the new commits, keeps its number, note and the owner's decision (an approval stays approved), and
+answers with `"restacked": true`. Any other change is a new revision as usual. A restack doesn't
+change the review state, so there is nothing to wait for on that CR.
+
 **If you only replied** (answered questions, no code change), there is no new revision, so tell
 the hub the CR is ready for review again:
 
