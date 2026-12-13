@@ -43,6 +43,11 @@ p code { font-size: .85em; background: var(--bg-muted); padding: 1px 6px; border
 .top nav a.star { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-secondary); color: var(--text); font-weight: 600; font-size: 15px; }
 .top nav a.star:hover { border-color: var(--text-muted); }
 .star .gh-mark { width: 16px; height: 16px; background: currentColor; mask: url(./assets/github.svg) center / contain no-repeat; }
+.theme { display: flex; gap: 2px; padding: 2px; border: 1px solid var(--border); border-radius: 8px; }
+.theme button { display: grid; place-items: center; width: 28px; height: 26px; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--text-muted); cursor: pointer; }
+.theme button svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.theme button:hover { color: var(--text); }
+.theme button[aria-pressed="true"] { background: var(--bg-muted); color: var(--text); }
 .top nav a:hover { color: var(--text); }
 
 /* Hero */
@@ -50,6 +55,8 @@ p code { font-size: .85em; background: var(--bg-muted); padding: 1px 6px; border
 .hero h1 { font-size: clamp(38px, 5.4vw, 68px); line-height: 1.05; letter-spacing: -0.03em; margin: 0 auto 20px; max-width: 900px; }
 .lede { max-width: 640px; font-size: 21px; color: var(--text-secondary); margin: 0 auto; }
 .lede-2 { display: block; margin-top: 6px; font-size: 16px; color: #959da7; }
+:root[data-theme="dark"] .lede-2 { color: #5b626b; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .lede-2 { color: #5b626b; } }
 
 footer { margin-top: 112px; border-top: 1px solid var(--border); padding: 28px 0 48px; font-size: 15px; color: var(--text-muted); display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
 footer a { color: var(--text-secondary); text-decoration: none; }
