@@ -1,9 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 type Theme = 'system' | 'light' | 'dark';
 
 export function ThemePicker() {
-  const [theme, setTheme] = useState<Theme>(() => (document.documentElement.dataset.theme as Theme | undefined) ?? 'system');
+  // The built page shows "system"; the choice the <head> script applied is read once React runs.
+  const [theme, setTheme] = useState<Theme>('system');
+  useEffect(() => setTheme((document.documentElement.dataset.theme as Theme | undefined) ?? 'system'), []);
   const pick = (t: Theme) => {
     if (t === 'system') delete document.documentElement.dataset.theme;
     else document.documentElement.dataset.theme = t;

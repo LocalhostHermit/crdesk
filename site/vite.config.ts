@@ -1,5 +1,7 @@
 import fs from 'node:fs';
-import { defineConfig, type Plugin } from 'vite';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { build, defineConfig, type Plugin, type ResolvedConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
 // The site serves the repo's install.sh at /install.sh (curl -fsSL https://crdesk.dev/install.sh | sh),
@@ -65,12 +67,41 @@ function releases(): Plugin {
   };
 }
 
+// After the browser build, renders every page to HTML and writes it into the page's <div id="root">,
+// so the text is in the HTML for search engines and link previews; React then takes it over
+// (main.tsx). The renderer is src/render.tsx, built for Node into a folder that is removed after.
+function prerender(): Plugin {
+  let config: ResolvedConfig;
+  return {
+    name: 'prerender',
+    apply: (_, env) => env.command === 'build' && !env.isSsrBuild,
+    configResolved(c) { config = c; },
+    async closeBundle() {
+      const outDir = path.resolve(config.root, config.build.outDir);
+      const tmp = path.resolve(config.root, '.prerender');
+      await build({ configFile: config.configFile, root: config.root, logLevel: 'warn', build: { ssr: 'src/render.tsx', outDir: tmp, emptyOutDir: true } });
+      try {
+        const { render } = await import(pathToFileURL(path.join(tmp, 'render.js')).href);
+        for (const file of fs.readdirSync(outDir).filter((f) => f.endsWith('.html'))) {
+          const p = path.join(outDir, file);
+          const html = fs.readFileSync(p, 'utf8');
+          const m = html.match(/<div id="root" data-page="([a-z]+)"><\/div>/);
+          if (!m) throw new Error(`${file} has no empty <div id="root" data-page>`);
+          fs.writeFileSync(p, html.replace(m[0], `<div id="root" data-page="${m[1]}">${render(m[1])}</div>`));
+        }
+      } finally {
+        fs.rmSync(tmp, { recursive: true, force: true });
+      }
+    },
+  };
+}
+
 export default defineConfig({
   // Relative paths by default, so a local build works from any folder. The Pages workflow sets
   // SITE_BASE to the site's absolute path, which 404.html needs: GitHub serves it at whatever
   // address was asked for, where relative paths would point to the wrong folder.
   base: process.env.SITE_BASE || './',
-  plugins: [react(), installScript(), releases()],
+  plugins: [react(), installScript(), releases(), prerender()],
   build: {
     rollupOptions: {
       input: { index: 'index.html', releases: 'releases.html', terms: 'terms.html', privacy: 'privacy.html', notfound: '404.html' },

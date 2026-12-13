@@ -4,3 +4,4 @@ node_modules/
 *.tmp
 # The built website (npm run build:site).
 site/dist/
+site/.prerender/
