@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { AUTHOR, REPO } from '../links';
+import { ThemePicker } from './ThemePicker';
 
 const BASE = import.meta.env.BASE_URL;
 
@@ -15,6 +16,7 @@ export function Layout({ main, children }: { main?: string; children: ReactNode 
             <span className="gh-mark" aria-hidden="true" />
             <span>Star<span className="wide"> on GitHub</span></span>
           </a>
+          <ThemePicker />
         </nav>
       </header>
 
