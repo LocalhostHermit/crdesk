@@ -1,12 +1,14 @@
 # Builds the website in site/ and publishes it with GitHub Pages, whenever main changes the site
-# or install.sh (which the site serves at /install.sh). Needs Pages set to "GitHub Actions" in the
-# repo's settings.
+# or install.sh (which the site serves at /install.sh), and when a release is published (the
+# releases page lists them). Needs Pages set to "GitHub Actions" in the repo's settings.
 name: Website
 
 on:
   push:
     branches: [main]
     paths: ['site/**', 'install.sh', '.github/workflows/site.yml']
+  release:
+    types: [published]
   workflow_dispatch:
 
 permissions:
@@ -30,6 +32,8 @@ jobs:
 
       - name: Build site/dist
         run: npm run build:site
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
 
       - uses: actions/upload-pages-artifact@v4
         with:
