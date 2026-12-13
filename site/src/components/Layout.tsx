@@ -11,7 +11,7 @@ export function Layout({ main, children }: { main?: string; children: ReactNode 
       <header className="top">
         <a className="mark" href={BASE}><img src={`${BASE}favicon.svg`} alt="" /><span>cr<b>desk</b></span></a>
         <nav>
-          <a className="wide" href={`${REPO}/releases`}>Releases</a>
+          <a className="wide" href={`${BASE}releases.html`}>Releases</a>
           <a className="star" href={REPO}>
             <span className="gh-mark" aria-hidden="true" />
             <span>Star<span className="wide"> on GitHub</span></span>
@@ -27,7 +27,7 @@ export function Layout({ main, children }: { main?: string; children: ReactNode 
         <nav>
           <a href={REPO}>GitHub</a>
           <span className="dot" aria-hidden="true">·</span>
-          <a href={`${REPO}/releases`}>Releases</a>
+          <a href={`${BASE}releases.html`}>Releases</a>
           <span className="dot" aria-hidden="true">·</span>
           <a href={`${BASE}terms.html`}>Terms</a>
           <span className="dot" aria-hidden="true">·</span>

@@ -20,13 +20,58 @@ function installScript(): Plugin {
   };
 }
 
+// The release history, read from GitHub's API when the site is built, so the page makes no
+// requests to GitHub itself. GITHUB_TOKEN (set in the workflow) raises the API's rate limit. A build
+// fails if the history can't be read; the dev server shows the page without it.
+const RELEASES_API = 'https://api.github.com/repos/shree-venkatesh/crdesk/releases?per_page=100';
+// A release's notes group their points under "## New", "## Fixes" and "## Other". Those headings
+// become <h3 class="cat-h new|fix|other"> (each release's version is the page's <h2>); any other
+// heading is left as GitHub renders it.
+const CATEGORIES: Record<string, string> = { New: 'new', Fixes: 'fix', Other: 'other' };
+function categorize(html: string) {
+  return html.replace(/<h2[^>]*>(New|Fixes|Other)<\/h2>/g, (_, name: string) => `<h3 class="cat-h ${CATEGORIES[name]}">${name}</h3>`);
+}
+
+function releases(): Plugin {
+  const id = '\0virtual:releases';
+  let building = false;
+  return {
+    name: 'releases',
+    configResolved(config) { building = config.command === 'build'; },
+    resolveId(source) { return source === 'virtual:releases' ? id : undefined; },
+    async load(source) {
+      if (source !== id) return;
+      let list = [];
+      try {
+        const res = await fetch(RELEASES_API, {
+          headers: {
+            accept: 'application/vnd.github.html+json',
+            'user-agent': 'crdesk-site-build',
+            ...(process.env.GITHUB_TOKEN ? { authorization: `Bearer ${process.env.GITHUB_TOKEN}` } : {}),
+          },
+        });
+        if (!res.ok) throw new Error(`GitHub answered ${res.status}`);
+        list = (await res.json())
+          .filter((r: { draft: boolean }) => !r.draft)
+          .map((r: { tag_name: string; name: string; published_at: string; html_url: string; body_html?: string }) => ({
+            tag: r.tag_name, name: r.name, date: r.published_at, url: r.html_url, html: categorize(r.body_html ?? ''),
+          }));
+      } catch (err) {
+        if (building) throw new Error(`couldn't read the release history: ${(err as Error).message}`);
+        this.warn(`release history not loaded: ${(err as Error).message}`);
+      }
+      return `export default ${JSON.stringify(list)};`;
+    },
+  };
+}
+
 export default defineConfig({
   // Relative paths, so the build works at crdesk.dev/ and at a GitHub Pages project path alike.
   base: './',
-  plugins: [react(), installScript()],
+  plugins: [react(), installScript(), releases()],
   build: {
     rollupOptions: {
-      input: { index: 'index.html', terms: 'terms.html', privacy: 'privacy.html' },
+      input: { index: 'index.html', releases: 'releases.html', terms: 'terms.html', privacy: 'privacy.html' },
     },
   },
 });
