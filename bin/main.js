@@ -8,6 +8,7 @@
  */
 import { execFileSync, spawn } from 'node:child_process';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -15,7 +16,7 @@ import { DEFAULT_PORT } from '../lib/config.js';
 import { repoRoot } from '../lib/git.js';
 import { migrateState } from '../lib/migrate.js';
 import { DATA_DIR, NAME, STATE_DIR } from '../lib/name.js';
-import { AGENTS, install, stableHubDir } from '../lib/install.js';
+import { AGENTS, findInstalled, install, refresh, stableHubDir } from '../lib/install.js';
 import { installKind } from '../lib/update.js';
 
 const HUB_DIR = fileURLToPath(new URL('..', import.meta.url));
@@ -38,6 +39,9 @@ Commands:
            are requested or the owner sends more comments, 1 on error.
   update   Update the hub and restart it if it's running. A git clone pulls its current
            branch (fast-forward only) and rebuilds; a Homebrew install runs brew upgrade.
+           Then it rewrites the agent files it installed, except ones you edited.
+  guide    Print the guide for coding agents: how to create CRs, read comments, reply and
+           wait for the owner.
   install AGENT
            Teach a coding agent to use the hub: writes its skill, command or rules file,
            for every project (in your home folder) or, with --project, for the repo you're
@@ -52,7 +56,9 @@ Options:
   --all        stop the hub and every repo (down)
   --cr NNN     the CR to wait for, e.g. 017 (wait, required)
   --project    install for the repo you're in, not for every project (install)
-  --force      replace a different file that's in the way (install)
+  --force      replace a different or edited file that's in the way (install)
+  --refresh    rewrite the agent files crdesk installed that are out of date, except
+               ones you edited (install, without AGENT)
   -h, --help   show this help
 
 Examples:
@@ -79,6 +85,7 @@ try {
       cr: { type: 'string' },
       project: { type: 'boolean', default: false },
       force: { type: 'boolean', default: false },
+      refresh: { type: 'boolean', default: false },
       help: { type: 'boolean', short: 'h', default: false },
     },
   }));
@@ -213,6 +220,12 @@ async function up({ addRepo = true } = {}) {
     writeJsonFile(STATE, { ...readJsonFile(STATE, {}), tailnet: true });
   }
   printLinks(await running(hub.port));
+  for (const f of findInstalled(agentFiles())) {
+    if (f.current) continue;
+    console.log(f.edited
+      ? `note: ${f.file} was edited, so ${NAME} doesn't update it; "${NAME} install ${f.agent}${f.project ? ' --project' : ''} --force" replaces it`
+      : `note: ${f.file} is from ${NAME} ${f.version} and out of date; "${NAME} install --refresh" updates it`);
+  }
 }
 
 async function stopHub(hub) {
@@ -255,6 +268,7 @@ async function update() {
 
   console.log('building...');
   execFileSync('npm', ['--prefix', HUB_DIR, 'run', 'build:diffx'], { stdio: 'inherit' });
+  refreshAgentFiles();
   await restartHub();
 }
 
@@ -293,6 +307,7 @@ async function brewUpdate() {
   brew('update', '--quiet');
   brew('upgrade', NAME);
   if (version() === before) return console.log('already up to date');
+  refreshAgentFiles(path.join(prefix, 'bin', NAME));
   await restartHub(path.join(prefix, 'bin', NAME));
 }
 
@@ -308,6 +323,7 @@ async function scriptUpdate() {
     env: { ...process.env, CRDESK_HOME: home, ...(bin ? { CRDESK_BIN: bin } : {}) },
   });
   if (version() === before) return;
+  refreshAgentFiles(path.join(home, 'current', 'bin', 'main.js'));
   await restartHub(path.join(home, 'current', 'bin', 'main.js'));
 }
 
@@ -386,20 +402,49 @@ async function wait() {
   fail('the hub closed the connection');
 }
 
+function guide() {
+  process.stdout.write(fs.readFileSync(path.join(HUB_DIR, 'docs', 'agent-guide.md'), 'utf8'));
+}
+
+// Where agent files are, and what this version writes into them.
+function agentFiles() {
+  return {
+    home: os.homedir(),
+    repos: readJsonFile(REPOS, []),
+    hub: stableHubDir(HUB_DIR),
+    version: readJsonFile(path.join(HUB_DIR, 'package.json'), {}).version,
+    guide: fs.readFileSync(path.join(HUB_DIR, 'docs', 'agent-guide.md'), 'utf8'),
+  };
+}
+
+// After an update, the new version rewrites the agent files (this process still runs the old code).
+function refreshAgentFiles(command = null) {
+  const [file, args] = command ? [command, []] : [process.execPath, [path.join(HUB_DIR, 'bin', 'main.js')]];
+  execFileSync(file, [...args, 'install', '--refresh'], { stdio: 'inherit' });
+}
+
 async function installAgent() {
+  if (values.refresh) {
+    for (const f of refresh(agentFiles())) {
+      if (f.edited) console.log(`left ${f.file} alone: it was edited since ${NAME} wrote it`);
+      else if (!f.current) console.log(`updated ${f.file}`);
+    }
+    return;
+  }
   const agent = positionals[1];
   const width = Math.max(...Object.keys(AGENTS).map((a) => a.length));
   const list = Object.entries(AGENTS).map(([id, a]) => `  ${id.padEnd(width)}  ${a.label}${a.global ? '' : ' (always for the repo you\'re in)'}`).join('\n');
   if (!agent) {
-    console.log(`Usage: ${NAME} install AGENT [--project] [--force]\n\nAgents:\n${list}`);
+    console.log(`Usage: ${NAME} install AGENT [--project] [--force]\n       ${NAME} install --refresh\n\nAgents:\n${list}`);
     return;
   }
   const spec = AGENTS[agent] ?? fail(`unknown agent: ${agent}\n\nAgents:\n${list}`);
   const project = values.project || !spec.global;
-  const base = project ? await requireRepo() : (process.env.HOME || fail('HOME is not set'));
-  const { file, status, note } = install(agent, { base, project, hub: stableHubDir(HUB_DIR), force: values.force });
+  const base = project ? await requireRepo() : os.homedir();
+  const { hub, version, guide } = agentFiles();
+  const { file, status, note } = install(agent, { base, project, hub, version, guide, force: values.force });
   if (status === 'skipped') fail(`skipped ${file}: ${note}`);
-  console.log(`${status === 'installed' ? 'installed' : 'already installed:'} ${file}`);
+  console.log(`${status === 'present' ? 'already installed:' : status} ${file}`);
   if (!values.project && !spec.global) console.log(`${spec.label} reads it only from a project, so it went into ${base}.`);
   console.log(`Next: ${spec.use}.`);
 }
@@ -408,7 +453,7 @@ if (values.help || positionals[0] === 'help') {
   process.stdout.write(USAGE);
   process.exit(0);
 }
-const commands = { up, down, status, wait, update, install: installAgent };
+const commands = { up, down, status, wait, update, guide, install: installAgent };
 const command = commands[positionals[0]];
 if (!command || positionals.length > (command === installAgent ? 2 : 1)) {
   fail(`${positionals[0] ? `unknown command: ${positionals.join(' ')}` : 'no command given'}\n\n${USAGE}`);
