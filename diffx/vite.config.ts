@@ -4,7 +4,9 @@ import react from '@vitejs/plugin-react'
 export default defineConfig({
   plugins: [react()],
   root: '.',
-  base: './',
+  // Every page loads its files from /assets/ at the root, so they're cached once for all CR pages
+  // (a CR page lives at /r/<repo>/cr/<id>/).
+  base: '/',
   define: {
     'process.env.NODE_ENV': JSON.stringify('production'),
   },

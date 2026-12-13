@@ -292,13 +292,16 @@ export function createApp(clientDir: string, customDiffArgs?: string[], commentS
       const content = await readFile(fullPath)
       const ext = extname(fullPath)
       const contentType = MIME_TYPES[ext] || 'application/octet-stream'
+      // Files under assets/ have a content hash in their name and never change; pages are checked
+      // with the server on every load, so a new build shows up at once.
+      const cacheControl = relativePath.startsWith('assets/') ? 'public, max-age=31536000, immutable' : 'no-cache'
       return new Response(content, {
-        headers: { 'Content-Type': contentType },
+        headers: { 'Content-Type': contentType, 'Cache-Control': cacheControl },
       })
     } catch {
       const indexContent = await readFile(join(clientDir, 'index.html'))
       return new Response(indexContent, {
-        headers: { 'Content-Type': 'text/html' },
+        headers: { 'Content-Type': 'text/html', 'Cache-Control': 'no-cache' },
       })
     }
   })
