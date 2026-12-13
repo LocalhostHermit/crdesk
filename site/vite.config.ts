@@ -66,12 +66,14 @@ function releases(): Plugin {
 }
 
 export default defineConfig({
-  // Relative paths, so the build works at crdesk.dev/ and at a GitHub Pages project path alike.
-  base: './',
+  // Relative paths by default, so a local build works from any folder. The Pages workflow sets
+  // SITE_BASE to the site's absolute path, which 404.html needs: GitHub serves it at whatever
+  // address was asked for, where relative paths would point to the wrong folder.
+  base: process.env.SITE_BASE || './',
   plugins: [react(), installScript(), releases()],
   build: {
     rollupOptions: {
-      input: { index: 'index.html', releases: 'releases.html', terms: 'terms.html', privacy: 'privacy.html' },
+      input: { index: 'index.html', releases: 'releases.html', terms: 'terms.html', privacy: 'privacy.html', notfound: '404.html' },
     },
   },
 });

@@ -30,10 +30,15 @@ jobs:
         with:
           node-version: 22
 
+      - id: pages
+        uses: actions/configure-pages@v5
+
       - name: Build site/dist
         run: npm run build:site
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          # "/" on a custom domain, "/crdesk/" on github.io
+          SITE_BASE: ${{ steps.pages.outputs.base_path }}/
 
       - uses: actions/upload-pages-artifact@v4
         with:
