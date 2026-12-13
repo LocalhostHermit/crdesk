@@ -1,10 +1,9 @@
 import { useRef, useState } from 'react';
 import { AGENTS, GUIDE_PROMPT, OTHER_LOGO } from '../agents';
+import copyIcon from '../assets/icons/copy.svg';
 import { copyText, selectText } from '../copy';
 
-const CopyIcon = () => (
-  <svg className="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2" /><path d="M5 15V5a2 2 0 0 1 2-2h10" /></svg>
-);
+const CopyIcon = () => <span className="ic" aria-hidden="true" style={{ maskImage: `url("${copyIcon}")` }} />;
 
 /** One row: clicking it copies `cmd`. */
 function Row({ cmd, name, shown, mark, prompt }: { cmd: string; name: string; shown: string; mark: React.ReactNode; prompt?: boolean }) {

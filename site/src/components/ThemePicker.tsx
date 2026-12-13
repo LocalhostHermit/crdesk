@@ -1,4 +1,12 @@
 import { useEffect, useState } from 'react';
+import dark from '../assets/icons/dark.svg';
+import light from '../assets/icons/light.svg';
+import system from '../assets/icons/system.svg';
+
+/** An icon from assets/icons, drawn in the text colour through a CSS mask. */
+export function Icon({ src }: { src: string }) {
+  return <span className="icon" aria-hidden="true" style={{ maskImage: `url("${src}")` }} />;
+}
 
 type Theme = 'system' | 'light' | 'dark';
 
@@ -15,16 +23,23 @@ export function ThemePicker() {
     } catch {}
     setTheme(t);
   };
-  const button = (t: Theme, label: string, icon: React.ReactNode) => (
-    <button data-theme={t} title={label} aria-label={label} aria-pressed={theme === t} onClick={() => pick(t)}>
-      <svg viewBox="0 0 24 24">{icon}</svg>
-    </button>
-  );
+  const icons: Record<Theme, string> = { system, light, dark };
+  const labels: Record<Theme, string> = { system: 'Match the system', light: 'Light', dark: 'Dark' };
+  const order: Theme[] = ['system', 'light', 'dark'];
+  const next = order[(order.indexOf(theme) + 1) % order.length];
   return (
-    <div className="theme" role="group" aria-label="Theme">
-      {button('system', 'Match the system', <><rect x="3" y="4" width="18" height="12" rx="2" /><path d="M8 20h8M12 16v4" /></>)}
-      {button('light', 'Light', <><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></>)}
-      {button('dark', 'Dark', <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />)}
-    </div>
+    <>
+      {/* Wide screens: three buttons. Phones: one button that steps through them. */}
+      <div className="theme" role="group" aria-label="Theme">
+        {order.map((t) => (
+          <button key={t} data-theme={t} title={labels[t]} aria-label={labels[t]} aria-pressed={theme === t} onClick={() => pick(t)}>
+            <Icon src={icons[t]} />
+          </button>
+        ))}
+      </div>
+      <button className="theme-toggle" title={`Theme: ${labels[theme]}`} aria-label={`Theme: ${labels[theme]}. Switch to ${labels[next]}`} onClick={() => pick(next)}>
+        <Icon src={icons[theme]} />
+      </button>
+    </>
   );
 }

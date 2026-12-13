@@ -45,10 +45,16 @@ p code, .legal li code, .after code { font-size: .85em; background: var(--bg-mut
 .star .gh-mark { width: 16px; height: 16px; background: currentColor; mask: url(./assets/github.svg) center / contain no-repeat; }
 .theme { display: flex; gap: 2px; padding: 2px; border: 1px solid var(--border); border-radius: 8px; }
 .theme button { display: grid; place-items: center; width: 28px; height: 26px; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--text-muted); cursor: pointer; }
-.theme button svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.icon { display: block; width: 16px; height: 16px; background: currentColor; mask: center / contain no-repeat; }
+.theme button .icon { width: 15px; height: 15px; }
 .theme button:hover { color: var(--text); }
 .theme button[aria-pressed="true"] { background: var(--bg-muted); color: var(--text); }
 .top nav a:hover { color: var(--text); }
+.theme-toggle { display: none; place-items: center; width: 32px; height: 32px; padding: 0; border: 1px solid var(--border); border-radius: 8px; background: none; color: var(--text-secondary); cursor: pointer; }
+.theme-toggle:hover { color: var(--text); border-color: var(--text-muted); }
+.to-top { position: fixed; right: 20px; bottom: 20px; z-index: 20; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 1px solid var(--border); border-radius: 50%; background: var(--bg-secondary); color: var(--text-secondary); cursor: pointer; opacity: 0; visibility: hidden; transform: translateY(8px); transition: opacity .15s, transform .15s, visibility .15s; }
+.to-top[data-shown="true"] { opacity: 1; visibility: visible; transform: none; }
+.to-top:hover { color: var(--text); border-color: var(--text-muted); }
 
 /* Hero */
 .hero { padding: 64px 0 0; text-align: center; }
@@ -114,8 +120,8 @@ h2 { font-size: 32px; line-height: 1.25; margin: 0 0 12px; letter-spacing: -0.01
 .agent .name { font-weight: 600; font-size: 17px; }
 .agent code { font-size: 14px; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .agent .did { font-size: 13px; color: var(--primary); }
-.agent .ic { width: 16px; height: 16px; fill: none; stroke: var(--text-muted); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.agent:hover .ic, .agent:focus-visible .ic { stroke: var(--text); }
+.agent .ic { width: 16px; height: 16px; background: var(--text-muted); mask: center / contain no-repeat; }
+.agent:hover .ic, .agent:focus-visible .ic { background: var(--text); }
 .agent:hover code { color: var(--text); }
 .agent:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; border-radius: 6px; }
 
@@ -174,7 +180,8 @@ footer .dot { color: var(--text-muted); }
 .notes pre { background: var(--bg-secondary); border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; overflow-x: auto; }
 .notes pre code { background: none; padding: 0; font-size: 14px; }
 .notes .highlight { margin: 8px 0; }
-.notes table { border-collapse: collapse; margin: 12px 0; font-size: 15px; font-variant-numeric: tabular-nums; }
+.notes :not(pre) > code { overflow-wrap: anywhere; }
+.notes table { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; margin: 12px 0; font-size: 15px; font-variant-numeric: tabular-nums; }
 .notes th, .notes td { padding: 6px 20px 6px 0; text-align: left; border-bottom: 1px solid var(--border); vertical-align: top; }
 .notes th { color: var(--text); font-weight: 600; }
 .notes td:first-child { color: var(--text); }
@@ -211,6 +218,9 @@ footer .dot { color: var(--text-muted); }
   body { font-size: 17px; }
   .top nav { gap: 16px; font-size: 15px; }
   .top nav .wide { display: none; }
+  .top nav .theme { display: none; }
+  .top nav .theme-toggle { display: grid; }
+  .to-top { right: 14px; bottom: 14px; }
   .hero { padding-top: 28px; }
   .lede { font-size: 18px; }
   .cmd code { font-size: 14px; }
@@ -220,6 +230,11 @@ footer .dot { color: var(--text-muted); }
   section { padding-top: 64px; }
   h2 { font-size: 26px; }
 }
+@media (max-width: 380px) {
+  .top nav { gap: 12px; }
+  .top nav a.star { padding: 0 8px; }
+  .top nav .star-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
 @media (prefers-reduced-motion: reduce) {
-  .layer { transition: none; }
+  .layer, .to-top { transition: none; }
 }
