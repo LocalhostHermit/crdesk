@@ -2,6 +2,8 @@
 
 Review code changes on your own machine instead of in GitHub pull requests.
 
+Website: [crdesk.dev](https://crdesk.dev)
+
 A coding agent puts its work up as change requests (CRs): a pair of commits (base and head) with
 a description and a walkthrough. One CR, or a stack of small ones (consecutive commits on one
 branch). You review them in your browser, comment, and approve or request changes; the agent
