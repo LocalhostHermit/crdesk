@@ -153,6 +153,8 @@ export function App() {
     return { additions, deletions }
   }, [patch])
 
+  const fileKinds = useMemo(() => new Map(files.map((f) => [f.name, { type: f.type, prevName: f.prevName }])), [files])
+
   const binaryFileMap = useMemo(() => {
     const map = new Map<string, (typeof binaryFiles)[number]>()
     for (const bf of binaryFiles) {
@@ -358,6 +360,7 @@ export function App() {
                 markdown={guide!}
                 slices={{
                   annotations: fileAnnotationsMap,
+                  kinds: fileKinds,
                   binaryFiles: binaryFileMap,
                   diffStyle,
                   tabSize: (file) => tabSizeMap[file] ?? settings.defaultTabSize,
