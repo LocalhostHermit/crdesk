@@ -67,6 +67,33 @@ function releases(): Plugin {
   };
 }
 
+// The site's address, for the absolute links that link previews need.
+const SITE_URL = 'https://crdesk.dev';
+
+// Adds the tags link previews read (Open Graph, and X's card) to each page, from the page's own
+// <title> and description, so each page states them once. Pages marked noindex (the 404) get none.
+function linkPreviews(): Plugin {
+  return {
+    name: 'link-previews',
+    transformIndexHtml(html, ctx) {
+      if (html.includes('<meta name="robots" content="noindex">')) return html;
+      const title = html.match(/<title>([^<]*)<\/title>/)?.[1];
+      const description = html.match(/<meta name="description" content="([^"]*)">/)?.[1];
+      if (!title || !description) throw new Error(`${ctx.filename} needs a <title> and a description`);
+      const file = path.basename(ctx.filename);
+      const url = `${SITE_URL}/${file === 'index.html' ? '' : file}`;
+      const tags = [
+        ['property', 'og:type', 'website'], ['property', 'og:site_name', 'crdesk'], ['property', 'og:url', url],
+        ['property', 'og:title', title], ['property', 'og:description', description],
+        ['property', 'og:image', `${SITE_URL}/og.png`], ['property', 'og:image:width', '1200'], ['property', 'og:image:height', '630'],
+        ['property', 'og:image:alt', 'crdesk: your agent writes the code, you review it, next to a review in the crdesk hub'],
+        ['name', 'twitter:card', 'summary_large_image'],
+      ];
+      return html.replace('</head>', tags.map(([k, n, v]) => `<meta ${k}="${n}" content="${v}">\n`).join('') + '</head>');
+    },
+  };
+}
+
 // After the browser build, renders every page to HTML and writes it into the page's <div id="root">,
 // so the text is in the HTML for search engines and link previews; React then takes it over
 // (main.tsx). The renderer is src/render.tsx, built for Node into a folder that is removed after.
@@ -101,7 +128,7 @@ export default defineConfig({
   // SITE_BASE to the site's absolute path, which 404.html needs: GitHub serves it at whatever
   // address was asked for, where relative paths would point to the wrong folder.
   base: process.env.SITE_BASE || './',
-  plugins: [react(), installScript(), releases(), prerender()],
+  plugins: [react(), installScript(), releases(), linkPreviews(), prerender()],
   build: {
     rollupOptions: {
       input: { index: 'index.html', releases: 'releases.html', terms: 'terms.html', privacy: 'privacy.html', notfound: '404.html' },
