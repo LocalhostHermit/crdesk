@@ -1,6 +1,7 @@
 import { useQueries, useQuery } from '@tanstack/react-query'
 import type { ReviewState } from '../ui/hooks/useReview'
 import type { ReviewComment } from '../types'
+import { PAGE_HEADER } from '../page-header'
 
 export interface Revision {
   n: number
@@ -32,7 +33,7 @@ export interface Repo {
 const REFRESH = 15000
 
 async function getJson<T>(url: string): Promise<T> {
-  const res = await fetch(url, { cache: 'no-store' })
+  const res = await fetch(url, { cache: 'no-store', headers: PAGE_HEADER })
   if (!res.ok) throw new Error(`${url}: ${res.status}`)
   return res.json()
 }

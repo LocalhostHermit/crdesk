@@ -2,7 +2,7 @@ import { useCallback } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 
 export type ReviewState = 'pending' | 'approved' | 'stale' | 'changes'
-export type Decision = 'approved' | 'changes' | 'clear'
+export type Decision = 'approved' | 'changes' | 'send' | 'clear'
 
 export interface Review {
   cr: string
@@ -10,8 +10,10 @@ export interface Review {
   branch: string | null
   state: ReviewState
   latest: number
-  decision: { state: 'approved' | 'changes'; revision: number; head: string; at: string } | null
+  decision: { state: 'approved' | 'changes'; revision: number; head: string; at: string; sent?: boolean } | null
   shipped: string | null
+  /** When the owner's comments were last sent to the agent (ISO), or null */
+  sentAt: string | null
   canDecide: boolean
   home: string
 }

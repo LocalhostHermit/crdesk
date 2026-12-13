@@ -1,10 +1,11 @@
-import { useState, useEffect, type ReactNode } from 'react'
+import { useState, useEffect, useContext, type ReactNode } from 'react'
 import { Bot, CheckCircle2, PencilLine, RotateCcw, Send, Trash2, User } from 'lucide-react'
 import type { ReviewComment } from '../../types'
 import { TimeAgo } from './TimeAgo'
 import { lineRange } from '../utils'
 import { CommentForm } from './CommentForm'
 import { canEdit } from '../../editable'
+import { SentAt, unsent } from '../sent'
 
 interface CommentBubbleProps {
   comment: ReviewComment
@@ -82,6 +83,7 @@ export function CommentBubble({ comment, onDelete, onReply, onResolve, onReopen,
     return () => clearInterval(timer)
   }, [])
 
+  const sentAt = useContext(SentAt)
   const range = lineRange(comment)
   const message = (id: string, agent: boolean, body: string, createdAt: number, edited: boolean, editable: boolean, replyId?: string) => (
     <div className="thread-msg" key={id}>
@@ -91,6 +93,9 @@ export function CommentBubble({ comment, onDelete, onReply, onResolve, onReopen,
           <TimeAgo className="" timestamp={createdAt} />
           {edited && ' · edited'}
         </span>
+        {!agent && !isResolved && sentAt !== undefined && unsent(createdAt, sentAt) && (
+          <span className="thread-unsent" title="Request changes, or Send to agent, sends it">Not sent to the agent yet</span>
+        )}
         {editable && editing === null && (
           <span className="thread-acts">
             <IconButton title="Edit" onClick={() => setEditing(id)}>

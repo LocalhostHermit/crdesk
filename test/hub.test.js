@@ -272,7 +272,7 @@ test('home page, and decisions on the CR page: pinned to the revision, same-orig
   const review = async (view = '') => (await call(hub, 'GET', `/cr/001/${view}api/review`)).json();
   const state = async () => (await (await call(hub, 'GET', '/api/crs/001')).json()).review;
 
-  assert.deepEqual(await review(), { cr: '001', title: 'T', branch: 'feature', state: 'pending', latest: 1, decision: null, shipped: null, canDecide: true, home: '/' });
+  assert.deepEqual(await review(), { cr: '001', title: 'T', branch: 'feature', state: 'pending', latest: 1, decision: null, shipped: null, sentAt: null, canDecide: true, home: '/' });
   assert.equal((await decide({ decision: 'approved', revision: 1 }, {})).status, 403);
   assert.equal((await decide({ decision: 'approved', revision: 1 }, { origin: 'http://evil.example', host: '127.0.0.1' })).status, 403);
   assert.equal((await decide({ decision: 'maybe', revision: 1 })).status, 400);
@@ -323,6 +323,9 @@ test('ready: back to review after replies only, never over an approval', { skip 
   assert.equal((await ready()).status, 409);
   assert.equal(await state(), 'changes');
   await call(hub, 'POST', `/cr/001/api/comments/${added.id}/replies`, { body: 'answered', author: 'agent' });
+  // The owner's comment was sent with "changes"; the agent has to read the comments first.
+  assert.equal((await ready()).status, 409);
+  await call(hub, 'GET', '/cr/001/api/comments');
   const res = await ready();
   assert.equal(res.status, 200);
   assert.equal((await res.json()).review, 'pending');
@@ -334,6 +337,47 @@ test('ready: back to review after replies only, never over an approval', { skip 
 
   assert.equal((await call(hub, 'GET', '/api/crs/001/ready')).status, 405);
   assert.equal((await call(hub, 'POST', '/api/crs/009/ready')).status, 404);
+});
+
+test('Send to agent: only while changes are requested; unread sent comments block a revision', { skip }, async () => {
+  const hub = await hubWithCr();
+  const decide = (decision) => hub(new Request(`http://127.0.0.1${base()}/cr/001/api/review`, {
+    method: 'POST', headers: { 'content-type': 'application/json', origin: 'http://127.0.0.1', host: '127.0.0.1' },
+    body: JSON.stringify({ decision, revision: 1 }),
+  }));
+  const cr = async () => (await call(hub, 'GET', '/api/crs/001')).json();
+  const added = await (await call(hub, 'POST', '/cr/001/api/comments', comment)).json();
+
+  // Nothing to send to while pending.
+  assert.equal((await decide('send')).status, 409);
+
+  await decide('changes');
+  const first = await cr();
+  assert.ok(first.sentAt);
+  assert.equal(first.agentReadAt, undefined);
+
+  // The agent reads the comments (no X-Review-Page); the page reading them doesn't count.
+  await hub(new Request(`http://127.0.0.1${base()}/cr/001/api/comments`, { headers: { 'x-review-page': '1' } }));
+  assert.equal((await cr()).agentReadAt, undefined);
+  await call(hub, 'GET', '/cr/001/api/comments');
+  assert.ok((await cr()).agentReadAt);
+
+  // A new owner reply isn't sent yet, so it doesn't block a revision; once sent, it does until read.
+  await new Promise((r) => setTimeout(r, 5));
+  await call(hub, 'POST', `/cr/001/api/comments/${added.id}/replies`, { body: 'one more thing', author: 'user' });
+  git('switch', '-q', 'feature');
+  commit('a.txt', 'one\ntwo\nthree\n', 'fix');
+  git('switch', '-q', 'main');
+  await new Promise((r) => setTimeout(r, 5));
+  const send = await decide('send');
+  assert.equal(send.status, 200);
+  const sent = await cr();
+  assert.equal(sent.review, 'changes');
+  assert.equal(sent.decision.sent, true);
+  assert.ok(Date.parse(sent.sentAt) > Date.parse(first.sentAt));
+  assert.equal((await call(hub, 'POST', '/api/crs/001/revisions', { head: 'feature' })).status, 409);
+  await call(hub, 'GET', '/cr/001/api/comments');
+  assert.equal((await call(hub, 'POST', '/api/crs/001/revisions', { head: 'feature' })).status, 201);
 });
 
 test('wait exits as soon as the owner decides: 10 approved, 11 changes requested', { skip }, async () => {

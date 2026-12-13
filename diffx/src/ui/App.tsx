@@ -26,6 +26,7 @@ import { crTourSteps } from './tour/crTour'
 import { useDescription } from './hooks/useDescription'
 import { useViews } from './hooks/useViews'
 import { useReview } from './hooks/useReview'
+import { SentAt, countUnsent } from './sent'
 import { SidebarStorage } from './sidebarStorage'
 
 function useWindowSize({ factor }: { factor: number }) {
@@ -53,6 +54,9 @@ export function App() {
   const description = useDescription()
   const views = useViews()
   const { review, decide } = useReview()
+  // Marks on comments not yet sent to the agent; none on a shipped CR or an older revision.
+  const sentAt = review && !review.shipped && review.canDecide ? (review.sentAt ? Date.parse(review.sentAt) : null) : undefined
+  const unsent = sentAt === undefined ? 0 : countUnsent(comments, sentAt)
 
   useEffect(() => {
     document.title = review ? `CR-${review.cr} · ${review.title} · crdesk` : repoName ? `${repoName} · crdesk` : 'crdesk'
@@ -287,6 +291,7 @@ export function App() {
   }
 
   return (
+    <SentAt.Provider value={sentAt}>
     <div className="app">
       <Toolbar
         repoName={repoName}
@@ -299,6 +304,7 @@ export function App() {
         onCopyComments={copyAllComments}
         views={views}
         review={review}
+        unsent={unsent}
         onDecide={decide}
         onHelp={tour.replay}
       />
@@ -405,5 +411,6 @@ export function App() {
       )}
       {tour.running && <Tour steps={tourSteps} onClose={tour.close} />}
     </div>
+    </SentAt.Provider>
   )
 }

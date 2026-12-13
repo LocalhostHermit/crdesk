@@ -17,6 +17,8 @@ interface ToolbarProps {
   onCopyComments: () => Promise<void>
   views: View[] | null
   review: Review | null
+  /** Owner comments and replies not yet sent to the agent */
+  unsent: number
   onDecide: (decision: Decision) => void
   onHelp: () => void
 }
@@ -32,6 +34,7 @@ export function Toolbar({
   onCopyComments,
   views,
   review,
+  unsent,
   onDecide,
   onHelp,
 }: ToolbarProps) {
@@ -112,7 +115,7 @@ export function Toolbar({
           {copyState === 'copied' ? <Check size={15} /> : <Copy size={15} />}
           {commentCount > 0 && <span className="btn-badge">{commentCount}</span>}
         </button>
-        {review && <ReviewControls review={review} onDecide={onDecide} />}
+        {review && <ReviewControls review={review} unsent={unsent} onDecide={onDecide} />}
         <HelpButton onClick={onHelp} />
         <ThemeToggle />
       </div>

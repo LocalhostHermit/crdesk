@@ -35,7 +35,7 @@ Commands:
   down     Stop serving the repo (its review data stays). The hub stops when none is left.
   status   Is the hub running, on which port, and which repos it serves.
   wait     Wait for the owner's decision on a CR: exits 10 when approved, 11 when changes
-           are requested, 1 on error.
+           are requested or the owner sends more comments, 1 on error.
   update   Update the hub and restart it if it's running. A git clone pulls its current
            branch (fast-forward only) and rebuilds; a Homebrew install runs brew upgrade.
   install AGENT
@@ -374,8 +374,9 @@ async function wait() {
         buffer = buffer.slice(end + 2);
         const data = message.split('\n').filter((l) => l.startsWith('data: ')).map((l) => l.slice(6)).join('\n');
         if (!data) continue;
-        const { cr, state, revision } = JSON.parse(data);
-        console.log(`CR-${cr} ${state === 'approved' ? 'approved' : 'changes requested'} (revision ${revision})`);
+        const { cr, state, revision, sent } = JSON.parse(data);
+        const what = state === 'approved' ? 'approved' : sent ? 'changes requested, with new comments sent' : 'changes requested';
+        console.log(`CR-${cr} ${what} (revision ${revision})`);
         process.exit(EXIT[state]);
       }
     }

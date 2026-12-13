@@ -790,6 +790,16 @@ body {
     color: var(--text-secondary);
 }
 
+/* An owner message the agent hasn't been sent yet */
+.thread-unsent {
+    font-size: var(--fs-xs);
+    color: var(--attention);
+    background: var(--attention-soft);
+    border-radius: var(--radius-sm);
+    padding: 1px 6px;
+    white-space: nowrap;
+}
+
 .thread-body {
     font-size: var(--fs-md);
     line-height: 1.55;
