@@ -47,7 +47,7 @@ export function Agents() {
           prompt
           cmd={GUIDE_PROMPT}
           name="Any other agent"
-          shown="A prompt to read the guide"
+          shown="A prompt to install the crdesk skill"
           mark={<span className="mark logo plain" aria-hidden="true" style={{ maskImage: `url("${OTHER_LOGO}")` }} />}
         />
       </ul>

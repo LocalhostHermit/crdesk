@@ -97,7 +97,12 @@ Any agent that can read a file and run a command can use crdesk. One command set
 | Cline | `crdesk install cline` | `~/.cline/data/workflows/crdesk.md` |
 | Aider | `crdesk install aider` | adds the guide to `read:` in `~/.aider.conf.yml` |
 
-Any other agent: point it at [docs/agent-guide.md](docs/agent-guide.md), or `crdesk guide`.
+Any other agent: paste this prompt. The agent saves the guide as a skill of its own, as
+`crdesk install` does for the agents above, and refreshes it when crdesk's version changes.
+
+```text
+Install crdesk as a skill for yourself, the way `crdesk install` does for other agents. Run `crdesk --version` and `crdesk guide`. In the folder where you load skills or rules for every project, save the guide's full output, unchanged, as a skill named crdesk that you use when I ask to put work up for review, open a CR, or mention crdesk. Put this line at its top, with the version filled in: "crdesk guide, version X. Before anything else, run `crdesk --version`. If it prints another version, run `crdesk guide`, replace the guide in this file with its output, update this line, and follow the new guide." Then tell me where you saved it.
+```
 
 <details>
 <summary>How the agent files stay current</summary>
