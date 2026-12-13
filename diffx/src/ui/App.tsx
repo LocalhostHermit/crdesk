@@ -352,6 +352,7 @@ export function App() {
                 markdown={guide!}
                 slices={{
                   annotations: fileAnnotationsMap,
+                  binaryFiles: binaryFileMap,
                   diffStyle,
                   tabSize: (file) => tabSizeMap[file] ?? settings.defaultTabSize,
                   softWrap: settings.softWrap,

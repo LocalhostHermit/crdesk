@@ -14,23 +14,27 @@ interface BinaryFileDiffProps {
   info: BinaryFileInfo
   viewed: boolean
   onViewedChange: (filePath: string, viewed: boolean) => void
+  /** No Viewed checkbox (the Guide view's slices) */
+  hideViewed?: boolean
 }
 
-export function BinaryFileDiff({ filePath, info, viewed, onViewedChange }: BinaryFileDiffProps) {
+export function BinaryFileDiff({ filePath, info, viewed, onViewedChange, hideViewed }: BinaryFileDiffProps) {
   const image = isImage(filePath)
 
   return (
     <div className={`file-diff-card ${viewed ? 'file-diff-viewed' : ''}`} id={`file-${filePath}`}>
       <div className="binary-diff-header">
         <span className="binary-diff-name">{filePath}</span>
-        <label className="viewed-label" onClick={(e) => e.stopPropagation()}>
-          <input
-            type="checkbox"
-            checked={viewed}
-            onChange={(e) => onViewedChange(filePath, e.target.checked)}
-          />
-          Viewed
-        </label>
+        {!hideViewed && (
+          <label className="viewed-label" onClick={(e) => e.stopPropagation()}>
+            <input
+              type="checkbox"
+              checked={viewed}
+              onChange={(e) => onViewedChange(filePath, e.target.checked)}
+            />
+            Viewed
+          </label>
+        )}
       </div>
       {!viewed && (
         <div className="binary-diff-body">

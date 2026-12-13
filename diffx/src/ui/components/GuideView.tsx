@@ -2,6 +2,8 @@ import { createContext, useContext, useMemo } from 'react'
 import { parsePatchFiles, type AnnotationSide, type DiffLineAnnotation } from '@pierre/diffs'
 import { buildGuide, slicePatch, uncoveredLines, type Slice } from '../../guide'
 import type { ReviewComment } from '../../types'
+import type { BinaryFileInfo } from '../hooks/useDiff'
+import { BinaryFileDiff } from './BinaryFileDiff'
 import { renderMarkdown } from '../markdown'
 import { FileDiffCard } from './FileDiffCard'
 import '../styles/guide.css'
@@ -9,6 +11,7 @@ import '../styles/guide.css'
 /** What a slice needs to render like the Diff view: comments, their actions and display settings. */
 export interface SliceContext {
   annotations: Map<string, DiffLineAnnotation<ReviewComment>[]>
+  binaryFiles: Map<string, BinaryFileInfo>
   diffStyle: 'split' | 'unified'
   tabSize: (file: string) => number
   softWrap: boolean
@@ -93,6 +96,14 @@ function DiffSlice({ slice }: { slice: Slice }) {
   }, [ctx.annotations, slice])
 
   if (slice.error) return <div className="guide-slice-error"><code>{slice.file}</code> {slice.error}</div>
+  const binary = ctx.binaryFiles.get(slice.file)
+  if (binary) {
+    return (
+      <div className="guide-slice">
+        <BinaryFileDiff filePath={slice.file} info={binary} viewed={false} onViewedChange={() => {}} hideViewed />
+      </div>
+    )
+  }
   if (!fileDiff) return null
   return (
     <div className="guide-slice">
