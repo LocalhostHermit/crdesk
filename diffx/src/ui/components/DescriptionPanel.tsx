@@ -5,6 +5,7 @@ import { renderMarkdown } from '../markdown'
 
 interface DescriptionPanelProps {
   description: string
+  title?: string
   onClose: () => void
 }
 
@@ -13,7 +14,7 @@ const MIN_WIDTH = 280
 const DEFAULT_WIDTH = 480
 const maxWidth = () => Math.max(MIN_WIDTH, Math.round(window.innerWidth * 0.7))
 
-export function DescriptionPanel({ description, onClose }: DescriptionPanelProps) {
+export function DescriptionPanel({ description, title, onClose }: DescriptionPanelProps) {
   const content = useMemo(() => renderMarkdown(description), [description])
   const [width, setWidth] = useState(() => Number(localStorage.getItem(WIDTH_KEY)) || DEFAULT_WIDTH)
   const shown = Math.min(Math.max(width, MIN_WIDTH), maxWidth())
@@ -31,7 +32,7 @@ export function DescriptionPanel({ description, onClose }: DescriptionPanelProps
     >
       <aside className="description-panel" style={{ width: shown }}>
         <div className="description-panel-header">
-          <span>Description</span>
+          <span className="description-panel-title">{title ?? 'Description'}</span>
           <button className="description-panel-close" onClick={onClose} title="Close description">
             <X size={14} />
           </button>

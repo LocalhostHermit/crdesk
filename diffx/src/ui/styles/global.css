@@ -1323,16 +1323,25 @@ body {
 
 .description-panel-header {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     justify-content: space-between;
+    gap: var(--sp-2);
     padding: 8px 12px 8px 16px;
     border-bottom: 1px solid var(--border);
     font-size: var(--fs-md);
     font-weight: 600;
 }
 
+/* A long CR title wraps instead of pushing the close button out */
+.description-panel-title {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    line-height: 1.4;
+}
+
 .description-panel-close {
     display: flex;
+    flex-shrink: 0;
     padding: 4px;
     border: none;
     background: transparent;

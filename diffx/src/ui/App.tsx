@@ -401,7 +401,11 @@ export function App() {
           <UpdateToast />
         </main>
         {description !== null && descriptionOpen && (
-          <DescriptionPanel description={description} onClose={toggleDescription} />
+          <DescriptionPanel
+            description={description}
+            title={review ? `CR-${review.cr} · ${review.title}` : undefined}
+            onClose={toggleDescription}
+          />
         )}
       </div>
       {tour.welcome && (
