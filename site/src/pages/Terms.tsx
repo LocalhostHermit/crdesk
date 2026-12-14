@@ -23,7 +23,7 @@ export function Terms() {
       <p>These terms may change at any time. The "Last updated" date above shows the last change. Significant changes are noted in the <a href="https://github.com/shree-venkatesh/crdesk/releases">GitHub changelog</a>.</p>
 
       <h2>Contact</h2>
-      <p>Questions go in an issue on <a href="https://github.com/shree-venkatesh/crdesk/issues">GitHub</a>.</p>
+      <p>Email <a href="mailto:hello@crdesk.dev">hello@crdesk.dev</a>, or open an issue on <a href="https://github.com/shree-venkatesh/crdesk/issues">GitHub</a>.</p>
   
     </Layout>
   );

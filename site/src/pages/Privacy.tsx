@@ -36,7 +36,7 @@ export function Privacy() {
       </ul>
 
       <h2>Contact</h2>
-      <p>Questions go in an issue on <a href="https://github.com/shree-venkatesh/crdesk/issues">GitHub</a>.</p>
+      <p>Email <a href="mailto:hello@crdesk.dev">hello@crdesk.dev</a>, or open an issue on <a href="https://github.com/shree-venkatesh/crdesk/issues">GitHub</a>.</p>
   
     </Layout>
   );

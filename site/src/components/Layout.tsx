@@ -33,6 +33,8 @@ export function Layout({ main, children }: { main?: string; children: ReactNode 
           <a href={`${BASE}terms.html`}>Terms</a>
           <span className="dot" aria-hidden="true">·</span>
           <a href={`${BASE}privacy.html`}>Privacy</a>
+          <span className="dot" aria-hidden="true">·</span>
+          <a href={`${BASE}contact.html`}>Contact</a>
         </nav>
       </footer>
       <ToTop />
