@@ -158,7 +158,7 @@ export default defineConfig({
   plugins: [react(), installScript(), releases(), pageTags(), searchFiles(), prerender()],
   build: {
     rollupOptions: {
-      input: { index: 'index.html', releases: 'releases.html', terms: 'terms.html', privacy: 'privacy.html', notfound: '404.html' },
+      input: { index: 'index.html', releases: 'releases.html', terms: 'terms.html', privacy: 'privacy.html', contact: 'contact.html', notfound: '404.html' },
     },
   },
 });
