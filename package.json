@@ -4,10 +4,10 @@
   "private": true,
   "description": "Review code changes locally, one or more change requests per page, on top of diffx. No GitHub PRs.",
   "license": "MIT",
-  "homepage": "https://github.com/shree-venkatesh/crdesk",
+  "homepage": "https://github.com/localhosthermit/crdesk",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/shree-venkatesh/crdesk.git"
+    "url": "git+https://github.com/localhosthermit/crdesk.git"
   },
   "type": "module",
   "bin": {

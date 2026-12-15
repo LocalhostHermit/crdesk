@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Prints the Homebrew formula (Formula/crdesk.rb in shree-venkatesh/homebrew-tap) for one release:
+# Prints the Homebrew formula (Formula/crdesk.rb in localhosthermit/homebrew-tap) for one release:
 # Homebrew downloads the single executable for the Mac or Linux machine it runs on, checks its
 # SHA-256, and puts it in bin/. The release workflow writes the tap's formula with it.
 #   scripts/formula.sh <version> <base-url> <sums-file>
-# <base-url> is where the files are, e.g. https://github.com/shree-venkatesh/crdesk/releases/download/v0.4.0;
+# <base-url> is where the files are, e.g. https://github.com/localhosthermit/crdesk/releases/download/v0.4.0;
 # <sums-file> has a "<sha256>  <file name>" line (sha256sum's format) for each of
 # crdesk-<version>-{macos,linux}-{arm64,x64}.
 set -euo pipefail
@@ -26,7 +26,7 @@ linux_arm="$(entry linux-arm64)"
 linux_intel="$(entry linux-x64)"
 
 cat <<EOF
-# Written by crdesk's release workflow (scripts/formula.sh in shree-venkatesh/crdesk) for each
+# Written by crdesk's release workflow (scripts/formula.sh in localhosthermit/crdesk) for each
 # release; edits here are replaced by the next one.
 class Crdesk < Formula
   desc "Review your coding agent's changes locally, as change requests, instead of in GitHub PRs"

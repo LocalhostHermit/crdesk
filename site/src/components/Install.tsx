@@ -3,7 +3,7 @@ import { copyText, selectText } from '../copy';
 
 const METHODS = [
   { label: 'Install script', cmd: 'curl -fsSL https://crdesk.dev/install.sh | sh' },
-  { label: 'Homebrew', cmd: 'brew install shree-venkatesh/tap/crdesk' },
+  { label: 'Homebrew', cmd: 'brew install localhosthermit/tap/crdesk' },
   { label: 'Windows', cmd: 'irm https://crdesk.dev/install.ps1 | iex' },
 ];
 

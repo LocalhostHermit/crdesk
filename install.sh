@@ -13,7 +13,7 @@
 # Releases before 0.4.0 installed a folder in ~/.local/share/crdesk (CRDESK_HOME); this removes it.
 set -eu
 
-repo=shree-venkatesh/crdesk
+repo=localhosthermit/crdesk
 api=${CRDESK_API:-https://api.github.com} # another server with GitHub's API, for tests
 bindir=${CRDESK_BIN:-$HOME/.local/bin}
 old=${CRDESK_HOME:-$HOME/.local/share/crdesk}

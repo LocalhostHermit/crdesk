@@ -2,7 +2,7 @@
 
 ## Reporting a problem
 Report security problems privately, through
-[GitHub's private vulnerability reporting](https://github.com/shree-venkatesh/crdesk/security/advisories/new),
+[GitHub's private vulnerability reporting](https://github.com/localhosthermit/crdesk/security/advisories/new),
 not in a public issue. Include the crdesk version (`crdesk --version`), your system, and the
 steps that show the problem.
 

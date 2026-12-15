@@ -28,7 +28,7 @@ function installScript(): Plugin {
 // The release history, read from GitHub's API when the site is built, so the page makes no
 // requests to GitHub itself. GITHUB_TOKEN (set in the workflow) raises the API's rate limit. A build
 // fails if the history can't be read; the dev server shows the page without it.
-const RELEASES_API = 'https://api.github.com/repos/shree-venkatesh/crdesk/releases?per_page=100';
+const RELEASES_API = 'https://api.github.com/repos/localhosthermit/crdesk/releases?per_page=100';
 // A release's notes group their points under "## New", "## Fixes" and "## Other". Those headings
 // become <h3 class="cat-h new|fix|other"> (each release's version is the page's <h2>); any other
 // heading is left as GitHub renders it.

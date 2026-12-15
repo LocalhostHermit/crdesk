@@ -24,7 +24,7 @@ export function Layout({ main, children }: { main?: string; children: ReactNode 
       <main className={main}>{children}</main>
 
       <footer>
-        <span>Created by <a href={AUTHOR}>Shree Venkatesh</a></span>
+        <span>Created by <a href={AUTHOR}>Localhost Hermit</a></span>
         <nav>
           <a href={REPO}>GitHub</a>
           <span className="dot" aria-hidden="true">·</span>

@@ -4,11 +4,11 @@
 #      Homebrew from before 0.4.0 update with it once, to 0.4.0 or later, which then moves them to
 #      the executable;
 #   2. builds the single executables for six platforms and attaches them (binaries.yml);
-#   3. writes the Homebrew formula (shree-venkatesh/homebrew-tap, Formula/crdesk.rb) for the four
+#   3. writes the Homebrew formula (localhosthermit/homebrew-tap, Formula/crdesk.rb) for the four
 #      macOS and Linux executables, with scripts/formula.sh and the checksums GitHub publishes.
 # Can also be run by hand from the Actions tab with a tag name.
 # Step 3 needs the secret HOMEBREW_TAP_DEPLOY_KEY: the private half of an SSH deploy key with write
-# access to shree-venkatesh/homebrew-tap only. Without it, step 3 is skipped.
+# access to localhosthermit/homebrew-tap only. Without it, step 3 is skipped.
 
 name: Release file and Homebrew formula
 
@@ -89,7 +89,7 @@ jobs:
       - uses: actions/checkout@v5
         if: env.HAS_KEY == 'true'
         with:
-          repository: shree-venkatesh/homebrew-tap
+          repository: localhosthermit/homebrew-tap
           ssh-key: ${{ secrets.HOMEBREW_TAP_DEPLOY_KEY }}
           path: tap
 
