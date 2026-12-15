@@ -8,7 +8,7 @@ export function Privacy() {
       <p className="updated">Last updated: December 2026</p>
 
       <h2>Who operates this</h2>
-      <p>crdesk is run by <a href="https://github.com/shree-venkatesh">Shree Venkatesh</a> as an independent open-source project. crdesk has no server and no accounts, so your code and reviews are never sent to the project.</p>
+      <p>crdesk is run by <a href="https://github.com/localhosthermit">Localhost Hermit</a> as an independent open-source project. crdesk has no server and no accounts, so your code and reviews are never sent to the project.</p>
 
       <h2>Local use</h2>
       <p>No data leaves your machine. Everything crdesk saves stays in local files:</p>
@@ -36,7 +36,7 @@ export function Privacy() {
       </ul>
 
       <h2>Contact</h2>
-      <p>Email <a href="mailto:hello@crdesk.dev">hello@crdesk.dev</a>, or open an issue on <a href="https://github.com/shree-venkatesh/crdesk/issues">GitHub</a>.</p>
+      <p>Email <a href="mailto:hello@crdesk.dev">hello@crdesk.dev</a>, or open an issue on <a href="https://github.com/localhosthermit/crdesk/issues">GitHub</a>.</p>
   
     </Layout>
   );

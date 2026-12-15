@@ -12,7 +12,7 @@ $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue' # the progress bar makes downloads much slower
 [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 
-$repo = 'shree-venkatesh/crdesk'
+$repo = 'localhosthermit/crdesk'
 $api = if ($env:CRDESK_API) { $env:CRDESK_API } else { 'https://api.github.com' } # another server with GitHub's API, for tests
 $bin = if ($env:CRDESK_BIN) { $env:CRDESK_BIN } else { Join-Path $env:LOCALAPPDATA 'Programs\crdesk' }
 

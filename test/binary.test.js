@@ -88,7 +88,7 @@ test('the single executable runs the CLI and the hub', { skip, timeout: 600_000 
     const server = http.createServer((req, res) => {
       const base = `http://127.0.0.1:${server.address().port}`;
       const asset = (name) => ({ url: `${base}/a/${name}`, name, uploader: { login: 'x' }, digest: name.endsWith('.tar.gz') ? 'sha256:00' : digest, browser_download_url: `${base}/dl/${name}` });
-      if (req.url === '/repos/shree-venkatesh/crdesk/releases/latest') {
+      if (req.url === '/repos/localhosthermit/crdesk/releases/latest') {
         return res.end(JSON.stringify({ tag_name: `v${tag}`, assets: [asset(`crdesk-${tag}.tar.gz`), asset(`crdesk-${tag}-${target}`)] }));
       }
       if (req.url.startsWith('/dl/')) return res.end(bytes);

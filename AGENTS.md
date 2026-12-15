@@ -66,7 +66,7 @@ Only when the owner asks for one:
 - runs `.github/workflows/binaries.yml`, which builds crdesk as a single executable
   (`scripts/build-binary.mjs`, Node 26) on six runners and attaches each to the release:
   `crdesk-X.Y.Z-{linux,macos}-{x64,arm64}` and `crdesk-X.Y.Z-windows-{x64,arm64}.exe`;
-- writes `Formula/crdesk.rb` in shree-venkatesh/homebrew-tap for the four macOS and Linux files
+- writes `Formula/crdesk.rb` in localhosthermit/homebrew-tap for the four macOS and Linux files
   (`scripts/formula.sh`, with the checksums GitHub publishes), pushing with the
   `HOMEBREW_TAP_DEPLOY_KEY` secret on this repo (the private half of a deploy key with write access
   to the tap only). Without it, the formula has to be updated by hand;

@@ -34,7 +34,7 @@ irm https://crdesk.dev/install.ps1 | iex
 Homebrew:
 
 ```bash
-brew install shree-venkatesh/tap/crdesk
+brew install localhosthermit/tap/crdesk
 ```
 
 Each one installs a single executable with Node built in, for x64 or arm64, and checks it against
@@ -134,7 +134,7 @@ The hub keeps its own state in `~/.local/state/crdesk/` (`%LOCALAPPDATA%\crdesk`
 Needs Node 22+.
 
 ```bash
-git clone https://github.com/shree-venkatesh/crdesk.git
+git clone https://github.com/localhosthermit/crdesk.git
 cd crdesk
 npm run build:diffx   # builds the pages (fetches pnpm and the build packages)
 npm link              # puts `crdesk` on your PATH, linked to this folder
@@ -144,7 +144,7 @@ npm link              # puts `crdesk` on your PATH, linked to this folder
 `site/` is the website.
 
 ## Bugs and ideas
-Found a bug, or want something crdesk doesn't do? [Open an issue](https://github.com/shree-venkatesh/crdesk/issues/new/choose).
+Found a bug, or want something crdesk doesn't do? [Open an issue](https://github.com/localhosthermit/crdesk/issues/new/choose).
 For a security problem, follow [SECURITY.md](SECURITY.md) instead.
 
 ## License and credits
