@@ -237,11 +237,15 @@ be told when it ends (e.g. Claude Code's `run_in_background`), do that; otherwis
 foreground.
 
 **With the Claude Code plugin** (`crdesk install claude-code`), skip `wait`. The plugin runs
-`crdesk watch` in the background of every session: it prints one line, which reaches you as a
-notification, each time the owner approves any CR of the repo, requests changes or sends more
-comments, even while you're idle. The line starts with `crdesk:` and names the CR, e.g.
+`crdesk watch --agent <session id>` in the background of every session: it prints one line, which
+reaches you as a notification, each time the owner approves one of your CRs, requests changes or
+sends more comments, even while you're idle. The line starts with `crdesk:` and names the CR, e.g.
 `crdesk: the owner requested changes on CR-017 (revision 2). Read the comments: curl -s ...`.
-Act on lines for CRs you're working on; another session in the same repo may own the others.
+
+A CR is yours when your session created it or last added a revision, replied or said `ready` on
+it. The hub knows which session sent a request from its `X-Crdesk-Agent` header, so add
+`-H "x-crdesk-agent: $CLAUDE_CODE_SESSION_ID"` to those requests. CRs no session has sent the
+header for reach every session's watch.
 
 ## 5. Send it back for review
 

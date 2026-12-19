@@ -338,6 +338,49 @@ test('revisions: views, changes since, read-only older revision, notes in the de
   }
 });
 
+test('with ?agent=, the repo stream sends only that session\'s CRs and unclaimed ones', { skip }, async () => {
+  const hub = await hubWithCr(); // CR 001, made without X-Crdesk-Agent
+  git('switch', '-q', '-c', 'other', 'main');
+  commit('b.txt', 'b\n', 'add b');
+  git('switch', '-q', 'main');
+  const created = await hub(new Request(`http://127.0.0.1${base()}/api/crs`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-crdesk-agent': 'session-a' },
+    body: JSON.stringify({ title: 'B', description: 'D', base: 'main', head: 'other' }),
+  }));
+  assert.equal(created.status, 201);
+  assert.equal((await (await call(hub, 'GET', '/api/crs/002')).json()).agent, 'session-a');
+
+  const decide = (cr, decision) => hub(new Request(`http://127.0.0.1${base()}/cr/${cr}/api/review`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', origin: 'http://127.0.0.1', host: '127.0.0.1' },
+    body: JSON.stringify({ decision, revision: 1 }),
+  }));
+  const open = async (agent) => {
+    const res = await hub(new Request(`http://127.0.0.1${base()}/api/decisions?agent=${agent}`));
+    const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+    let text = '';
+    return {
+      next: async () => {
+        while (!text.includes('data: ')) text += (await reader.read()).value;
+        const at = text.indexOf('data: ');
+        const line = text.slice(at + 6).split('\n')[0];
+        text = text.slice(at + 6 + line.length);
+        return JSON.parse(line).cr;
+      },
+      close: () => reader.cancel(),
+    };
+  };
+  const a = await open('session-a');
+  const b = await open('session-b');
+  assert.equal((await decide('002', 'approved')).status, 200); // session-a's CR: only a hears it
+  assert.equal((await decide('001', 'changes')).status, 200); // no session's CR: both hear it
+  assert.deepEqual([await a.next(), await a.next()], ['002', '001']);
+  assert.equal(await b.next(), '001');
+  await a.close();
+  await b.close();
+});
+
 test('decisions on every CR of a repo: one stream, from now on', { skip }, async () => {
   const hub = await hubWithCr();
   const decide = (decision) => hub(new Request(`http://127.0.0.1${base()}/cr/001/api/review`, {

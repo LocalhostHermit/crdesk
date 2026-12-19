@@ -47,6 +47,7 @@ Commands:
   watch    Print a line each time the owner approves a CR of the repo, requests changes or
            sends more comments, until stopped. Waits for the hub and the repo to be served,
            and reconnects when the hub restarts. Agent plugins run it in the background.
+           With --agent, only for the CRs that agent session works on.
   update   Update the hub and restart it if it's running. A git clone pulls its current
            branch (fast-forward only) and rebuilds; a Homebrew install runs brew upgrade.
            Then it rewrites the agent files it installed, except ones you edited.
@@ -67,6 +68,8 @@ Options:
   --tailnet      also share the hub on your tailnet with tailscale serve (up)
   --all          stop the hub and every repo (down)
   --cr NNN       the CR to wait for, e.g. 017 (wait, required)
+  --agent ID     the agent session whose CRs to watch: the ID it sends in X-Crdesk-Agent
+                 (watch)
   --project      install for the repo you're in, not for every project (install)
   --force        replace a different or edited file that's in the way (install)
   --refresh      rewrite the agent files crdesk installed that are out of date, except
@@ -96,6 +99,7 @@ try {
       tailnet: { type: 'boolean', default: false },
       all: { type: 'boolean', default: false },
       cr: { type: 'string' },
+      agent: { type: 'string' },
       project: { type: 'boolean', default: false },
       force: { type: 'boolean', default: false },
       refresh: { type: 'boolean', default: false },
@@ -420,10 +424,10 @@ async function wait() {
   fail('the hub closed the connection');
 }
 
-/** `watch`: one line per decision on any CR of the repo (lib/decisions.js); outside a git repo it exits at once. */
+/** `watch`: one line per decision on the repo's CRs (lib/decisions.js); outside a git repo it exits at once. */
 async function watchCommand() {
   const repo = await findRepo();
-  if (repo) await watch(repo, () => values.port ?? readJsonFile(STATE, null)?.port ?? DEFAULT_PORT);
+  if (repo) await watch(repo, () => values.port ?? readJsonFile(STATE, null)?.port ?? DEFAULT_PORT, values.agent);
 }
 
 function guide() {

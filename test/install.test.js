@@ -200,12 +200,13 @@ test('the Claude Code plugin: a local marketplace, a monitor running watch, and 
   const skill = render('claude-code', { ...at, project: false, plugin: true });
   assert.match(skill, /notification that starts with `crdesk:`/);
   assert.doesNotMatch(skill, /wait --cr <id>/);
+  assert.match(skill, /x-crdesk-agent: \$CLAUDE_CODE_SESSION_ID/);
   assert.ok(skill.includes(at.guide));
   const files = pluginFiles({ command: main, version: '1.2.3', skill });
   const market = JSON.parse(files['.claude-plugin/marketplace.json']);
   assert.deepEqual(market.plugins.map((p) => [p.name, p.source]), [[NAME, './plugin']]);
   assert.equal(JSON.parse(files['plugin/.claude-plugin/plugin.json']).version, '1.2.3');
-  assert.deepEqual(JSON.parse(files['plugin/monitors/monitors.json']).map((m) => m.command), [`${main} watch`]);
+  assert.deepEqual(JSON.parse(files['plugin/monitors/monitors.json']).map((m) => m.command), [`${main} watch --agent "$CLAUDE_CODE_SESSION_ID"`]);
   assert.equal(files[`plugin/skills/${NAME}/SKILL.md`], skill);
   const where = dir('plugin');
   assert.equal(writePlugin(where, { command: main, version: '1.2.3', skill }), true);
