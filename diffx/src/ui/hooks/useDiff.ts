@@ -13,6 +13,7 @@ interface DiffData {
   binaryFiles: BinaryFileInfo[]
   tabSizeMap: Record<string, number>
   untrackedFiles: string[]
+  revision: number | null
 }
 
 export interface DiffOptions {
@@ -30,9 +31,10 @@ export function useDiff(options: DiffOptions) {
     setError(null)
 
     fetch(`api/diff?staged=${options.staged}&untracked=${options.untracked}`)
-      .then((res) => {
+      .then(async (res) => {
         if (!res.ok) throw new Error(`HTTP ${res.status}`)
-        return res.json()
+        const revision = Number(res.headers.get('x-crdesk-revision')) || null
+        return { ...(await res.json()), revision }
       })
       .then((json) => setData(json))
       .catch((err) => setError(err.message))
@@ -47,6 +49,7 @@ export function useDiff(options: DiffOptions) {
     binaryFiles: data?.binaryFiles ?? [],
     tabSizeMap: data?.tabSizeMap ?? {},
     untrackedFiles: data?.untrackedFiles ?? [],
+    revision: data?.revision ?? null,
     loading,
     error,
   }

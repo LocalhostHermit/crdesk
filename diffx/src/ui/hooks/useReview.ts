@@ -26,7 +26,12 @@ async function fetchReview(): Promise<Review | null> {
   return res.json()
 }
 
-export function useReview() {
+/**
+ * Loads the CR's review state (checked every 15 s) and returns `decide`, which Approve and Request
+ * changes call. `decide` sends the revision this page shows, so if the agent added a newer revision
+ * after the page loaded, the hub refuses the decision instead of applying it to code you haven't seen.
+ */
+export function useReview(pageRevision: number | null = null) {
   const queryClient = useQueryClient()
   const { data: review = null } = useQuery({ queryKey: REVIEW_KEY, queryFn: fetchReview, refetchInterval: 15000 })
 
@@ -36,7 +41,7 @@ export function useReview() {
       const res = await fetch('api/review', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ decision, revision: review.latest }),
+        body: JSON.stringify({ decision, revision: pageRevision ?? review.latest }),
       })
       if (!res.ok) {
         const body = await res.json().catch(() => ({}))
@@ -44,7 +49,7 @@ export function useReview() {
       }
       await queryClient.invalidateQueries({ queryKey: REVIEW_KEY })
     },
-    [review, queryClient],
+    [review, pageRevision, queryClient],
   )
 
   return { review, decide }

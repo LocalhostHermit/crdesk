@@ -57,3 +57,8 @@
     margin-top: 4px;
     color: var(--danger);
 }
+
+/* With both showing, the update toast sits above the new-revision one. */
+.revision-toast ~ .update-toast {
+    bottom: 72px;
+}

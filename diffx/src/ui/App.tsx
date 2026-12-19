@@ -18,6 +18,7 @@ import { GuideView } from './components/GuideView'
 import { ViewControls } from './components/ViewControls'
 import { ScrollTop } from './components/ScrollTop'
 import { UpdateToast } from './components/UpdateToast'
+import { RevisionToast } from './components/RevisionToast'
 import { useNarrow } from './useNarrow'
 import { useGuide } from './hooks/useGuide'
 import { Tour, TourWelcome } from './tour/Tour'
@@ -47,7 +48,7 @@ function useWindowSize({ factor }: { factor: number }) {
 
 export function App() {
   const { settings, loaded, updateSettings } = useSettings()
-  const { patch, repoName, branch, customMode, binaryFiles, tabSizeMap, untrackedFiles, loading, error } = useDiff({
+  const { patch, repoName, branch, customMode, binaryFiles, tabSizeMap, untrackedFiles, revision: diffRevision, loading, error } = useDiff({
     staged: settings.staged,
     untracked: settings.untracked,
   })
@@ -55,7 +56,7 @@ export function App() {
     useComments()
   const description = useDescription()
   const views = useViews()
-  const { review, decide } = useReview()
+  const { review, decide } = useReview(diffRevision)
   // Marks on comments not yet sent to the agent; none on a shipped CR or an older revision.
   const sentAt = review && !review.shipped && review.canDecide ? (review.sentAt ? Date.parse(review.sentAt) : null) : undefined
   const unsent = sentAt === undefined ? 0 : countUnsent(comments, sentAt)
@@ -64,7 +65,15 @@ export function App() {
     document.title = review ? `CR-${review.cr} · ${review.title} · crdesk` : repoName ? `${repoName} · crdesk` : 'crdesk'
   }, [review, repoName])
   const readOnly = views?.find((v) => v.current)?.comments === false
-  const guide = useGuide()
+  // The agent added a revision after the diff loaded: the page keeps showing the one it has.
+  const newerRevision = !readOnly && review !== null && diffRevision !== null && review.latest > diffRevision
+  // The revision list is refreshed from the hub, so it names the newer revision as the latest;
+  // the entry for this page says which revision it shows until it's reloaded.
+  const shownViews =
+    newerRevision && views
+      ? views.map((v) => (v.current && v.label.endsWith('(latest)') ? { ...v, label: `Revision ${diffRevision}` } : v))
+      : views
+  const guide = useGuide(diffRevision)
   const [mode, setMode] = useState<'guide' | 'diff'>(() => (localStorage.getItem('diffx-mode') === 'diff' ? 'diff' : 'guide'))
   const changeMode = useCallback((next: 'guide' | 'diff') => {
     localStorage.setItem('diffx-mode', next)
@@ -175,7 +184,7 @@ export function App() {
 
   // Where each comment is drawn now: a later revision can move its lines, or remove them (null).
   // The hub's places follow git's diff; a comment it can't place is matched by its text instead.
-  const commentPlaces = useCommentPlaces(useMemo(() => comments.map((c) => c.id), [comments]))
+  const commentPlaces = useCommentPlaces(useMemo(() => comments.map((c) => c.id), [comments]), diffRevision)
   const placements = useMemo(() => {
     const byName = new Map(displayFiles.map((f) => [f.name, f]))
     const map = new Map<string, Placement | null>()
@@ -320,10 +329,11 @@ export function App() {
         deletions={diffStats.deletions}
         commentCount={comments.length}
         onCopyComments={copyAllComments}
-        views={views}
+        views={shownViews}
         review={review}
         unsent={unsent}
         onDecide={decide}
+        behind={newerRevision}
         onHelp={tour.replay}
       />
       <div className="app-body">
@@ -417,6 +427,7 @@ export function App() {
           </Virtualizer>
           )}
           <ScrollTop />
+          {newerRevision && <RevisionToast latest={review!.latest} shown={diffRevision!} />}
           <UpdateToast />
         </main>
         {description !== null && descriptionOpen && (

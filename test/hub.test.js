@@ -603,13 +603,21 @@ test('walkthrough: sent with the CR, coverage check, replaced, shown on the late
   assert.deepEqual(c.notCovered, [{ file: 'b.txt', lines: ['+alpha', '+beta'] }]);
   assert.deepEqual(c.errors, ['"Missing": a.txt: no line containing "nowhere"']);
 
-  // The page gets it on the latest view; older revisions say it covers the latest.
-  assert.equal(await (await call(hub, 'GET', '/cr/001/api/guide')).text(), partial);
+  // The page gets it on the latest view; older revisions say it covers the latest. The diff, the
+  // walkthrough and comment places name the latest revision, so a page left open can tell them apart.
+  const page = await call(hub, 'GET', '/cr/001/api/guide');
+  assert.equal(await page.text(), partial);
+  const revisionOf = async (p) => (await call(hub, 'GET', p)).headers.get('x-crdesk-revision');
+  assert.equal(page.headers.get('x-crdesk-revision'), '1');
+  assert.equal(await revisionOf('/cr/001/api/diff'), '1');
+  assert.equal(await revisionOf('/cr/001/api/comment-places'), '1');
   git('switch', '-q', 'walk');
   commit('a.txt', 'one\ntwo\nthree\nfour\n', 'four');
   git('switch', '-q', 'main');
   await call(hub, 'POST', '/api/crs/001/revisions', { head: 'walk', guide });
   assert.equal((await call(hub, 'GET', '/cr/001/rev/1/api/guide')).status, 404);
+  assert.equal(await revisionOf('/cr/001/api/guide'), '2');
+  assert.equal(await revisionOf('/cr/001/api/diff'), '2');
   assert.equal((await check()).uncovered, 1); // "four" is new and in no block
 
   assert.equal((await call(hub, 'PUT', '/api/crs/001/guide', {})).status, 400);

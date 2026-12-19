@@ -20,6 +20,8 @@ interface ToolbarProps {
   /** Owner comments and replies not yet sent to the agent */
   unsent: number
   onDecide: (decision: Decision) => void
+  /** The page shows an older revision than the CR's latest */
+  behind: boolean
   onHelp: () => void
 }
 
@@ -36,6 +38,7 @@ export function Toolbar({
   review,
   unsent,
   onDecide,
+  behind,
   onHelp,
 }: ToolbarProps) {
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle')
@@ -115,7 +118,7 @@ export function Toolbar({
           {copyState === 'copied' ? <Check size={15} /> : <Copy size={15} />}
           {commentCount > 0 && <span className="btn-badge">{commentCount}</span>}
         </button>
-        {review && <ReviewControls review={review} unsent={unsent} onDecide={onDecide} />}
+        {review && <ReviewControls review={review} unsent={unsent} onDecide={onDecide} behind={behind} />}
         <HelpButton onClick={onHelp} />
         <ThemeToggle />
       </div>

@@ -1,4 +1,4 @@
-import { Check, Send } from 'lucide-react'
+import { Check, RotateCw, Send } from 'lucide-react'
 import type { Decision, Review } from '../hooks/useReview'
 import { fullTime } from '../utils'
 
@@ -9,13 +9,17 @@ interface ReviewControlsProps {
   /** Owner comments and replies not yet sent to the agent */
   unsent: number
   onDecide: (decision: Decision) => void
+  /** The page shows an older revision than the CR's latest */
+  behind: boolean
 }
 
 /**
  * The CR's state as a chip, then the decisions: Approve is the one solid button. While changes
  * are requested, comments added after that are sent with "Send to agent", in Request changes' place.
+ * When the agent has added a revision since the page loaded, the decisions give way to one Reload
+ * button, so nothing is decided on code the page doesn't show.
  */
-export function ReviewControls({ review, unsent, onDecide }: ReviewControlsProps) {
+export function ReviewControls({ review, unsent, onDecide, behind }: ReviewControlsProps) {
   const { state, decision, latest } = review
   if (review.shipped) {
     return (
@@ -38,7 +42,13 @@ export function ReviewControls({ review, unsent, onDecide }: ReviewControlsProps
         {state === 'approved' ? <Check size={13} /> : <span className="review-dot" />}
         {text}
       </span>
-      {review.canDecide && (
+      {review.canDecide && behind && (
+        <button className="btn btn-sm btn-primary" onClick={() => location.reload()}>
+          <RotateCw size={13} />
+          Reload to review rev {latest}
+        </button>
+      )}
+      {review.canDecide && !behind && (
         <>
           {decided && (
             <button className="btn btn-sm btn-ghost" onClick={() => onDecide('clear')}>
