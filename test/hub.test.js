@@ -338,6 +338,30 @@ test('revisions: views, changes since, read-only older revision, notes in the de
   }
 });
 
+test('decisions on every CR of a repo: one stream, from now on', { skip }, async () => {
+  const hub = await hubWithCr();
+  const decide = (decision) => hub(new Request(`http://127.0.0.1${base()}/cr/001/api/review`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', origin: 'http://127.0.0.1', host: '127.0.0.1' },
+    body: JSON.stringify({ decision, revision: 1 }),
+  }));
+  assert.equal((await decide('changes')).status, 200);
+  // Opened after "changes": that one isn't repeated, only what happens next.
+  const res = await hub(new Request(`http://127.0.0.1${base()}/api/decisions`));
+  assert.match(res.headers.get('content-type'), /text\/event-stream/);
+  const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+  const events = [];
+  const next = async () => {
+    let text = '';
+    while (!text.includes('data: ')) text += (await reader.read()).value;
+    return JSON.parse(text.slice(text.indexOf('data: ') + 6).split('\n')[0]);
+  };
+  assert.equal((await decide('approved')).status, 200);
+  events.push(await next());
+  assert.deepEqual(events, [{ cr: '001', state: 'approved', revision: 1, sent: false }]);
+  await reader.cancel();
+});
+
 test('home page, and decisions on the CR page: pinned to the revision, same-origin only', { skip }, async () => {
   const hub = await hubWithCr();
   const page = await call(hub, 'GET', '/');

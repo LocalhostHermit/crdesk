@@ -12,6 +12,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { DEFAULT_PORT } from '../lib/config.js';
+import { decisions, watch } from '../lib/decisions.js';
 import { repoRoot } from '../lib/git.js';
 import { migrateState } from '../lib/migrate.js';
 import { DATA_DIR, NAME, STATE_DIR } from '../lib/name.js';
@@ -42,6 +43,9 @@ Commands:
   status   Is the hub running, on which port, and which repos it serves.
   wait     Wait for the owner's decision on a CR: exits 10 when approved, 11 when changes
            are requested or the owner sends more comments, 1 on error.
+  watch    Print a line each time the owner approves a CR of the repo, requests changes or
+           sends more comments, until stopped. Waits for the hub and the repo to be served,
+           and reconnects when the hub restarts. Agent plugins run it in the background.
   update   Update the hub and restart it if it's running. A git clone pulls its current
            branch (fast-forward only) and rebuilds; a Homebrew install runs brew upgrade.
            Then it rewrites the agent files it installed, except ones you edited.
@@ -57,7 +61,7 @@ Commands:
 
 Options:
   --repo DIR     the repo (any folder inside it); default: the git repo you're in
-                 (up, down, wait; serve takes it once per repo)
+                 (up, down, wait, watch; serve takes it once per repo)
   --port N       the hub's port; default ${DEFAULT_PORT}
   --tailnet      also share the hub on your tailnet with tailscale serve (up)
   --all          stop the hub and every repo (down)
@@ -403,27 +407,22 @@ async function wait() {
   const res = await get(`${hub}${site.url}api/crs/${values.cr}/decisions`);
   if (!res.ok) fail(`hub said ${res.status} for CR ${values.cr}: ${(await res.text().catch(() => '')).trim() || 'error'}`);
 
-  let buffer = '';
-  const decoder = new TextDecoder();
   try {
-    for await (const chunk of res.body) {
-      buffer += decoder.decode(chunk, { stream: true });
-      let end;
-      while ((end = buffer.indexOf('\n\n')) !== -1) {
-        const message = buffer.slice(0, end);
-        buffer = buffer.slice(end + 2);
-        const data = message.split('\n').filter((l) => l.startsWith('data: ')).map((l) => l.slice(6)).join('\n');
-        if (!data) continue;
-        const { cr, state, revision, sent } = JSON.parse(data);
-        const what = state === 'approved' ? 'approved' : sent ? 'changes requested, with new comments sent' : 'changes requested';
-        console.log(`CR-${cr} ${what} (revision ${revision})`);
-        process.exit(EXIT[state]);
-      }
+    for await (const { cr, state, revision, sent } of decisions(res.body)) {
+      const what = state === 'approved' ? 'approved' : sent ? 'changes requested, with new comments sent' : 'changes requested';
+      console.log(`CR-${cr} ${what} (revision ${revision})`);
+      process.exit(EXIT[state]);
     }
   } catch (err) {
     fail(`lost the connection to the hub: ${err.message}`);
   }
   fail('the hub closed the connection');
+}
+
+/** `watch`: one line per decision on any CR of the repo (lib/decisions.js); outside a git repo it exits at once. */
+async function watchCommand() {
+  const repo = await findRepo();
+  if (repo) await watch(repo, () => values.port ?? readJsonFile(STATE, null)?.port ?? DEFAULT_PORT);
 }
 
 function guide() {
@@ -489,7 +488,7 @@ if (serving) {
 } else if (values.help || positionals[0] === 'help') {
   process.stdout.write(USAGE);
 } else {
-  const commands = { up, down, status, wait, update, guide, install: installAgent };
+  const commands = { up, down, status, wait, watch: watchCommand, update, guide, install: installAgent };
   const command = commands[positionals[0]];
   if (!command || positionals.length > (command === installAgent ? 2 : 1)) {
     fail(`${positionals[0] ? `unknown command: ${positionals.join(' ')}` : 'no command given'}\n\n${USAGE}`);
