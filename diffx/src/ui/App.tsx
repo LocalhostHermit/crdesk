@@ -209,7 +209,7 @@ export function App() {
         list = []
         map.set(c.filePath, list)
       }
-      const placed: PlacedComment = { ...c, lineNumber: place.lineNumber, startLineNumber: place.startLineNumber, outdated: place.outdated }
+      const placed: PlacedComment = { ...c, lineNumber: place.lineNumber, startLineNumber: place.startLineNumber, changed: place.changed, outdated: place.outdated }
       list.push({
         side: place.side,
         lineNumber: place.lineNumber,

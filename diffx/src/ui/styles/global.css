@@ -1316,6 +1316,16 @@ body {
     font-weight: 600;
 }
 
+.thread-changed {
+    margin-left: 8px;
+    padding: 0 5px;
+    border-radius: var(--radius-sm);
+    background: var(--bg-tertiary);
+    color: var(--text-secondary);
+    font-size: var(--fs-xs);
+    font-weight: 600;
+}
+
 .ct-item-gone {
     margin-left: auto;
     padding: 0 5px;

@@ -55,7 +55,7 @@ function Item({ comment, onSelect, gone, outdated }: { comment: ReviewComment; o
           {fileName(comment.filePath)}:{lineRange(comment)}
         </span>
         {outdated && (
-          <span className="ct-item-gone" title="A later revision changed the code this comment was on">
+          <span className="ct-item-gone" title="A later revision deleted the code this comment was on">
             outdated
           </span>
         )}

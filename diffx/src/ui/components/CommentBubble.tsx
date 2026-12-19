@@ -127,7 +127,12 @@ export function CommentBubble({ comment, onDelete, onReply, onResolve, onReopen,
         <span>
           {range.includes('–') ? `Lines ${range}` : `Line ${range}`}
           {(comment as PlacedComment).outdated && (
-            <span className="thread-outdated" title="A later revision changed the code this comment was on">Outdated</span>
+            <span className="thread-outdated" title="A later revision deleted the code this comment was on">Outdated</span>
+          )}
+          {(comment as PlacedComment).changed && (
+            <span className="thread-changed" title="A later revision rewrote these lines; the thread is on the lines that replaced them">
+              Changed
+            </span>
           )}
         </span>
         <span className="thread-acts">

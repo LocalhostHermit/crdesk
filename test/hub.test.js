@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import zlib from 'node:zlib';
 import { createHub } from '../lib/hub.js';
 import { listen } from '../lib/http.js';
+import { carry } from '../lib/places.js';
 import { DATA_DIR } from '../lib/name.js';
 
 // Page settings are saved under HOME: keep them away from the real ones.
@@ -132,7 +133,7 @@ test('a new revision changes the diff and keeps the comments', { skip }, async (
   assert.equal((await (await call(hub, 'GET', '/cr/001/api/comments')).json()).length, 1);
 });
 
-test('comment places follow git across revisions: moved with their line, or outdated', { skip }, async () => {
+test('comment places follow git across revisions: moved with their line, onto rewritten lines, or outdated', { skip }, async () => {
   const hub = await hubWithCr();
   const add = async (c) => (await (await call(hub, 'POST', '/cr/001/api/comments', c)).json()).id;
   const two = await add(comment);
@@ -147,8 +148,18 @@ test('comment places follow git across revisions: moved with their line, or outd
 
   const places = await (await call(hub, 'GET', '/cr/001/api/comment-places')).json();
   assert.deepEqual(places[two], { side: 'additions', lineNumber: 3 });
-  assert.deepEqual(places[one], { side: 'additions', lineNumber: 1, outdated: true });
+  assert.deepEqual(places[one], { side: 'additions', lineNumber: 2, changed: true });
   assert.equal((await call(hub, 'GET', '/cr/001/rev/1/api/comment-places')).status, 404);
+});
+
+test('a line in a rewritten part goes to its most alike replacement; a deleted one has no place', () => {
+  // -U0 hunks: [oldStart, oldCount, newStart, newCount, removed lines, added lines]
+  const rewrite = [[2, 2, 2, 3, ['const a = 1', 'return a'], ['// sum', 'const a = 2', 'return a + b']]];
+  assert.deepEqual(carry(2, rewrite), { line: 3, changed: true });
+  assert.deepEqual(carry(3, rewrite), { line: 4, changed: true });
+  assert.deepEqual(carry(5, rewrite), { line: 6, changed: false });
+  assert.deepEqual(carry(2, [[2, 1, 2, 2, ['????'], ['xyz', 'abc']]]), { line: 2, changed: true });
+  assert.equal(carry(3, [[2, 2, 1, 0, ['a', 'b'], []]]), null);
 });
 
 test('CRs are separate, and unknown paths are 404', { skip }, async () => {

@@ -8,12 +8,14 @@ export interface Placement {
   side: Side
   lineNumber: number
   startLineNumber?: number
+  /** A later revision rewrote its lines; it's drawn on the lines that replaced them. */
+  changed?: boolean
   /** Its code is gone from the diff; it's drawn on its old line numbers, marked outdated. */
   outdated?: boolean
 }
 
-/** A comment as the page draws it: line numbers from its placement, and the outdated mark. */
-export type PlacedComment = ReviewComment & { outdated?: boolean }
+/** A comment as the page draws it: line numbers from its placement, and the changed or outdated mark. */
+export type PlacedComment = ReviewComment & { changed?: boolean; outdated?: boolean }
 
 /** A line's text, or null when the diff doesn't hold that line (outside a partial diff's hunks). */
 export function lineText(file: FileDiffMetadata, side: Side, lineNumber: number): string | null {
