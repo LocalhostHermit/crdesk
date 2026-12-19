@@ -206,8 +206,9 @@ threads with the page's buttons.
 the `X-Review-Page` header the CR page sends) marks the CR's comments as read by you. The
 owner's comments count as sent to you when they press **Request changes**, or **Send to agent** for
 comments added after that. While sent comments are newer than your last read, the hub refuses a
-revision or `ready` (409: "the owner sent comments ... you haven't read"): read them again, answer
-the new ones, then retry.
+reply, a revision or `ready` (409: "the owner sent comments ... you haven't read"): read them
+again, answer the new ones too, then retry. The owner may send more while you work, so a 409 on a
+reply means new comments, not a broken reply.
 
 ## 4. Wait for the owner's decision
 

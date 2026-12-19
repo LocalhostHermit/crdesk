@@ -401,10 +401,14 @@ test('ready: back to review after replies only, never over an approval', { skip 
   await call(hub, 'POST', `/cr/001/api/comments/${added.id}/replies`, { body: 'owner again', author: 'user' });
   assert.equal((await ready()).status, 409);
   assert.equal(await state(), 'changes');
-  await call(hub, 'POST', `/cr/001/api/comments/${added.id}/replies`, { body: 'answered', author: 'agent' });
-  // The owner's comment was sent with "changes"; the agent has to read the comments first.
+  // The owner's comment was sent with "changes"; the agent has to read the comments first, before
+  // replying as before "ready".
+  const answer = () => call(hub, 'POST', `/cr/001/api/comments/${added.id}/replies`, { body: 'answered', author: 'agent' });
+  assert.equal((await answer()).status, 409);
   assert.equal((await ready()).status, 409);
   await call(hub, 'GET', '/cr/001/api/comments');
+  assert.equal((await ready()).status, 409, 'read, but not answered yet');
+  assert.ok((await answer()).ok);
   const res = await ready();
   assert.equal(res.status, 200);
   assert.equal((await res.json()).review, 'pending');
@@ -455,7 +459,13 @@ test('Send to agent: only while changes are requested; unread sent comments bloc
   assert.equal(sent.decision.sent, true);
   assert.ok(Date.parse(sent.sentAt) > Date.parse(first.sentAt));
   assert.equal((await call(hub, 'POST', '/api/crs/001/revisions', { head: 'feature' })).status, 409);
+  // A reply from the agent waits too (with or without an author); the owner's own replies don't.
+  const reply = (body) => call(hub, 'POST', `/cr/001/api/comments/${added.id}/replies`, body);
+  assert.equal((await reply({ body: 'done', author: 'agent' })).status, 409);
+  assert.equal((await reply({ body: 'done' })).status, 409);
+  assert.ok((await reply({ body: 'and this', author: 'user' })).ok);
   await call(hub, 'GET', '/cr/001/api/comments');
+  assert.ok((await reply({ body: 'done', author: 'agent' })).ok);
   assert.equal((await call(hub, 'POST', '/api/crs/001/revisions', { head: 'feature' })).status, 201);
 });
 
