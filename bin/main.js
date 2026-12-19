@@ -16,7 +16,8 @@ import { decisions, watch } from '../lib/decisions.js';
 import { repoRoot } from '../lib/git.js';
 import { migrateState } from '../lib/migrate.js';
 import { DATA_DIR, NAME, STATE_DIR } from '../lib/name.js';
-import { AGENTS, findInstalled, install, refresh, stableHubDir } from '../lib/install.js';
+import { AGENTS, findInstalled, install, refresh, render, stableHubDir } from '../lib/install.js';
+import { PLUGIN_ID, PluginError, notOnPath, registerPlugin, removeOldSkill, writePlugin } from '../lib/claude-plugin.js';
 import { installKind, removeOldExecutable, replaceExecutable } from '../lib/update.js';
 import { GUIDE_COPY, serve } from '../lib/serve.js';
 import { OWN_DIR, SEA, agentCommand, self } from '../lib/self.js';
@@ -454,12 +455,44 @@ function refreshAgentFiles(command = null) {
   execFileSync(file, [...args, 'install', '--refresh'], { stdio: 'inherit' });
 }
 
+const PLUGIN_DIR = path.join(STATE_DIR, 'claude-code');
+
+/**
+ * `install claude-code` for every project: writes the plugin and has Claude Code install or update
+ * it (lib/claude-plugin.js), then removes the skill earlier versions wrote in ~/.claude/skills.
+ * With `quiet` (`install --refresh`), it does nothing when the plugin is current, and a refusal from
+ * Claude Code is a note instead of an error.
+ */
+function installClaudePlugin({ quiet = false } = {}) {
+  const at = agentFiles();
+  const skill = render('claude-code', { ...at, project: false, plugin: true });
+  const changed = writePlugin(PLUGIN_DIR, { command: at.command, version: at.version, skill });
+  if (quiet && !changed) return;
+
+  let done;
+  try {
+    done = registerPlugin(PLUGIN_DIR);
+  } catch (err) {
+    if (!(err instanceof PluginError)) throw err;
+    if (quiet) return console.log(`note: ${err.message}`);
+    fail(err.message);
+  }
+  if (!done) return console.log(notOnPath(PLUGIN_DIR));
+  console.log(`${done} the Claude Code plugin ${PLUGIN_ID} (from ${PLUGIN_DIR})`);
+
+  const removed = removeOldSkill(path.join(os.homedir(), AGENTS['claude-code'].global), values.force);
+  if (removed) console.log(removed);
+  // /reload-plugins re-reads the skill but leaves a running session's monitor as it was.
+  if (!quiet) console.log('Next: restart Claude Code (quit, then `claude --resume` to carry on a session) so it starts the plugin\'s monitor, then ask it to put work up for review.');
+}
+
 async function installAgent() {
   if (values.refresh) {
     for (const f of refresh(agentFiles())) {
       if (f.edited) console.log(`left ${f.file} alone: it was edited since ${NAME} wrote it`);
       else if (!f.current) console.log(`updated ${f.file}`);
     }
+    if (fs.existsSync(PLUGIN_DIR)) installClaudePlugin({ quiet: true });
     return;
   }
   const agent = positionals[1];
@@ -470,6 +503,7 @@ async function installAgent() {
     return;
   }
   const spec = AGENTS[agent] ?? fail(`unknown agent: ${agent}\n\nAgents:\n${list}`);
+  if (agent === 'claude-code' && !values.project) return installClaudePlugin();
   const project = values.project || !spec.global;
   const base = project ? await requireRepo() : os.homedir();
   const { command, version, guide } = agentFiles();

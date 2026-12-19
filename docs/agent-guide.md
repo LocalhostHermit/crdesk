@@ -236,6 +236,13 @@ Run it so that you notice when it exits: if your agent can run a command in the 
 be told when it ends (e.g. Claude Code's `run_in_background`), do that; otherwise run it in the
 foreground.
 
+**With the Claude Code plugin** (`crdesk install claude-code`), skip `wait`. The plugin runs
+`crdesk watch` in the background of every session: it prints one line, which reaches you as a
+notification, each time the owner approves any CR of the repo, requests changes or sends more
+comments, even while you're idle. The line starts with `crdesk:` and names the CR, e.g.
+`crdesk: the owner requested changes on CR-017 (revision 2). Read the comments: curl -s ...`.
+Act on lines for CRs you're working on; another session in the same repo may own the others.
+
 ## 5. Send it back for review
 
 **If you changed code**, commit the fixes, then add a revision with the new `head` (and `base`, if

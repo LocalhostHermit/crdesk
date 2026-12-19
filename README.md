@@ -16,7 +16,7 @@ on your own machine. Open source, local, and it works with any agent.
 4. You compare revision 2 with the one you last saw, and press **Approve**.
 5. When you say so, the agent pushes the approved commits. GitHub only ever sees finished work.
 
-The agent knows the moment you decide: `crdesk wait` exits on Approve or Request changes.
+The agent knows the moment you decide: in Claude Code the crdesk plugin tells it, and other agents run `crdesk wait`, which exits on Approve or Request changes.
 
 ## Install
 macOS or Linux:
@@ -87,7 +87,7 @@ Any agent that can read a file and run a command can use crdesk. One command set
 
 | Agent | Command | Writes |
 |---|---|---|
-| Claude Code | `crdesk install claude-code` | `~/.claude/skills/crdesk/SKILL.md` |
+| Claude Code | `crdesk install claude-code` | a plugin (skill, and a monitor that tells Claude when you decide), installed with `claude plugin install` |
 | Codex | `crdesk install codex` | `~/.agents/skills/crdesk/SKILL.md` |
 | Cursor | `crdesk install cursor` | `.cursor/skills/crdesk/SKILL.md` in the repo |
 | GitHub Copilot | `crdesk install copilot` | `~/.agents/skills/crdesk/SKILL.md` |

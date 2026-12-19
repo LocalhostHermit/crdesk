@@ -194,3 +194,41 @@ test('the install command: lists agents, installs into HOME or the repo, and ref
   fs.writeFileSync(file, old + 'mine\n');
   assert.match(run(repo, 'install', '--refresh').out, /left .* alone: it was edited/);
 });
+
+test('the Claude Code plugin: a local marketplace, a monitor running watch, and the skill without wait', async () => {
+  const { pluginFiles, writePlugin } = await import('../lib/claude-plugin.js');
+  const skill = render('claude-code', { ...at, project: false, plugin: true });
+  assert.match(skill, /notification that starts with `crdesk:`/);
+  assert.doesNotMatch(skill, /wait --cr <id>/);
+  assert.ok(skill.includes(at.guide));
+  const files = pluginFiles({ command: main, version: '1.2.3', skill });
+  const market = JSON.parse(files['.claude-plugin/marketplace.json']);
+  assert.deepEqual(market.plugins.map((p) => [p.name, p.source]), [[NAME, './plugin']]);
+  assert.equal(JSON.parse(files['plugin/.claude-plugin/plugin.json']).version, '1.2.3');
+  assert.deepEqual(JSON.parse(files['plugin/monitors/monitors.json']).map((m) => m.command), [`${main} watch`]);
+  assert.equal(files[`plugin/skills/${NAME}/SKILL.md`], skill);
+  const where = dir('plugin');
+  assert.equal(writePlugin(where, { command: main, version: '1.2.3', skill }), true);
+  assert.equal(writePlugin(where, { command: main, version: '1.2.3', skill }), false, 'nothing changed');
+  assert.equal(writePlugin(where, { command: main, version: '1.2.4', skill }), true);
+});
+
+test('the old Claude Code skill goes once the plugin is in, unless it was edited', async () => {
+  const { removeOldSkill } = await import('../lib/claude-plugin.js');
+  const write = (text) => {
+    const file = path.join(dir('old-skill'), NAME, 'SKILL.md');
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, text);
+    return file;
+  };
+  const ours = render('claude-code', { ...at, project: false });
+  assert.equal(removeOldSkill(path.join(dir('none'), 'SKILL.md'), false), null);
+  let file = write(ours);
+  assert.match(removeOldSkill(file, false), /^removed /);
+  assert.equal(fs.existsSync(file), false);
+  file = write(`${ours}\nmy note\n`);
+  assert.match(removeOldSkill(file, false), /still there \(edited\)/);
+  assert.match(removeOldSkill(file, true), /^removed /);
+  file = write('someone else\'s skill\n');
+  assert.match(removeOldSkill(file, true), new RegExp(`not from ${NAME}`));
+});
