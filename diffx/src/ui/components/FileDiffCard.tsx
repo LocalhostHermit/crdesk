@@ -6,6 +6,7 @@ import { BlockTip } from './BlockTip'
 import { CommentForm } from './CommentForm'
 import { CommentBubble } from './CommentBubble'
 import { DIFF_THEME, useTheme } from '../theme'
+import { LIGHT_DIFF_CSS } from '../diffColours'
 import { copyText } from '../utils'
 import { Check, Code, Copy, Image, MessageSquare } from 'lucide-react'
 import { ImagePreview } from './BinaryFileDiff'
@@ -217,7 +218,7 @@ export const FileDiffCard = memo(function FileDiffCard({
               theme: DIFF_THEME,
               themeType: theme,
               overflow: softWrap ? 'wrap' : 'scroll',
-              unsafeCSS: `:host { --diffs-tab-size: ${tabSize}; }`,
+              unsafeCSS: `:host { --diffs-tab-size: ${tabSize}; } ${LIGHT_DIFF_CSS}`,
               // Dragging across line numbers selects a block; releasing on more than one line opens
               // the comment form for the whole block. A block may start on a removed line and end
               // on an added one; the comment sits under its last line.

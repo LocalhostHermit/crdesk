@@ -3,38 +3,49 @@
  * dark value; color-scheme picks which: dark when the system is dark, unless a page fixes the
  * theme (the hub's theme toggle turns the dark rule below on or off; the website sets data-theme
  * on <html>).
+ *
+ * Light mode is Catppuccin Latte, following its style guide
+ * (github.com/catppuccin/catppuccin/blob/main/docs/style-guide.md): the comment on each says which
+ * of its colours and rules it uses. Dark mode keeps our own colours. Diffs keep GitHub's syntax
+ * colours in both; diffx/src/ui/diffColours.ts sets their light-mode background and line tints.
  */
 :root {
     color-scheme: light;
 
-    --bg: light-dark(#ffffff, #0d1117);
-    --bg-secondary: light-dark(#f6f8fa, #151b23);
-    --bg-muted: light-dark(#eef1f4, #212830);
-    --text: light-dark(#1f2328, #e6edf3);
-    --text-secondary: light-dark(#59636e, #9198a1);
-    --text-muted: light-dark(#818b98, #6e7681);
-    --border: light-dark(#d1d9e0, #30363d);
-    --border-strong: light-dark(#b7c0c9, #3d444d);
+    --bg: light-dark(#eff1f5, #0d1117); /* base: the page */
+    --bg-pane: light-dark(#e6e9ef, #151b23); /* mantle: secondary panes (bars, sidebar) */
+    --bg-panel: light-dark(#e6e9ef, #0d1117); /* mantle: the CR description panel */
+    --bg-secondary: light-dark(#e6e9ef, #151b23); /* mantle: surface elements (no rule says which) */
+    --bg-muted: light-dark(#ccd0da, #212830); /* surface 0: the selected tab */
+    --bg-hover: light-dark(#ccd0da, #151b23); /* surface 0: hovers */
+    --diff-bg-light: #e6e9ef; /* mantle: file cards in light mode */
+    --text: light-dark(#4c4f69, #e6edf3); /* text: body copy, headlines */
+    --text-secondary: light-dark(#6c6f85, #9198a1); /* subtext 0: labels */
+    --text-muted: light-dark(#8c8fa1, #6e7681); /* overlay 1: subtle */
+    --border: light-dark(#bcc0cc, #30363d); /* surface 1 (no rule for UI borders) */
+    --border-strong: light-dark(#acb0be, #3d444d); /* surface 2 */
 
-    --primary: light-dark(#0969da, #4493f8); /* actions, and the owner */
-    --primary-hover: light-dark(#0550ae, #79c0ff);
-    --primary-soft: light-dark(#ddf4ff, #11264a);
-    --agent: light-dark(#8250df, #ab7df8);
-    --agent-soft: light-dark(#fbefff, #231a3a);
-    --success: light-dark(#1a7f37, #3fb950); /* approved, additions */
-    --success-soft: light-dark(#dafbe1, #12261e);
-    --attention: light-dark(#9a6700, #d29922); /* needs review, changes requested, modified */
-    --attention-soft: light-dark(#fff8c5, #272115);
-    --danger: light-dark(#cf222e, #f85149); /* deletions, destructive */
-    --danger-soft: light-dark(#ffebe9, #2d1215);
+    --primary: light-dark(#1e66f5, #4493f8); /* blue: links, tags; actions, and the owner */
+    --primary-hover: light-dark(#04a5e5, #79c0ff); /* sky: links on hover */
+    --primary-soft: light-dark(color-mix(in srgb, #1e66f5 15%, #eff1f5), #11264a);
+    --agent: light-dark(#8250df, #ab7df8); /* no rule */
+    --agent-soft: light-dark(#fbefff, #231a3a); /* no rule */
+    --success: light-dark(#40a02b, #3fb950); /* green: success; approved, additions */
+    --success-soft: light-dark(color-mix(in srgb, #40a02b 15%, #eff1f5), #12261e);
+    --attention: light-dark(#df8e1d, #d29922); /* yellow: warnings; needs review, modified */
+    --attention-soft: light-dark(color-mix(in srgb, #df8e1d 15%, #eff1f5), #272115);
+    --danger: light-dark(#d20f39, #f85149); /* red: errors; deletions, destructive */
+    --danger-soft: light-dark(color-mix(in srgb, #d20f39 15%, #eff1f5), #2d1215);
 
-    --on-emphasis: #ffffff; /* text on a solid coloured background */
-    --comment-bg: light-dark(#fff8c5, #2d2000);
-    --comment-border: light-dark(#d4a72c, #9e6a03);
-    --focus-ring: light-dark(rgba(9, 105, 218, 0.15), rgba(68, 147, 248, 0.25));
-    --selected: light-dark(rgba(9, 105, 218, 0.1), rgba(68, 147, 248, 0.15));
-    --checker-a: light-dark(#f0f0f0, #2a2a2a);
-    --checker-b: light-dark(#ffffff, #1a1a1a);
+    --on-emphasis: light-dark(#eff1f5, #ffffff); /* base: text on an accent */
+    --comment-bg: light-dark(#fff8c5, #2d2000); /* no rule */
+    --comment-border: light-dark(#d4a72c, #9e6a03); /* no rule */
+    --focus-ring: light-dark(rgb(114 135 253 / 0.35), rgba(68, 147, 248, 0.25)); /* lavender: active border */
+    --selected: light-dark(rgb(124 127 147 / 0.2), rgba(68, 147, 248, 0.15)); /* overlay 2, 20%: a chosen item */
+    --selection: rgb(124 127 147 / 0.3); /* overlay 2, 30%: selected text (light mode only) */
+    --cursor: #dc8a78; /* rosewater: text cursor (light mode only) */
+    --checker-a: light-dark(#f0f0f0, #2a2a2a); /* no rule */
+    --checker-b: light-dark(#ffffff, #1a1a1a); /* no rule */
 }
 
 @media (prefers-color-scheme: dark) {

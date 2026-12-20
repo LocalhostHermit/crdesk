@@ -150,3 +150,8 @@ For a security problem, follow [SECURITY.md](SECURITY.md) instead.
 ## License and credits
 crdesk is MIT licensed: see [LICENSE](LICENSE). The review page started as a fork of
 [diffx](https://github.com/wong2/diffx) by wong2 (MIT), in `diffx/`.
+
+Light mode uses the [Catppuccin](https://github.com/catppuccin/catppuccin) Latte palette and
+follows its style guide (MIT). Dark mode uses colours from GitHub's
+[Primer](https://github.com/primer/primitives) (MIT), and diffs use GitHub's light and dark syntax
+themes as packaged by [Shiki](https://github.com/shikijs/textmate-grammars-themes) (MIT).

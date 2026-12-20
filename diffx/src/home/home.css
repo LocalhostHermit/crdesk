@@ -5,7 +5,7 @@
     gap: var(--sp-4);
     padding: 10px var(--sp-5);
     border-bottom: 1px solid var(--border);
-    background: var(--bg-secondary);
+    background: var(--bg-pane);
 }
 
 .home-header .tour-help {
@@ -212,7 +212,7 @@
 }
 
 .home-row:hover {
-    background: var(--bg-secondary);
+    background: var(--bg-hover);
 }
 
 .home-row.attn::before {

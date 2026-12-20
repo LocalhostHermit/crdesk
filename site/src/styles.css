@@ -27,6 +27,13 @@
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
 body { margin: 0; background: var(--bg); color: var(--text); font: 18px/1.6 var(--sans); }
+/* Light mode only: dark mode keeps the browser's selection and cursor */
+:root[data-theme="light"] ::selection { background: var(--selection); }
+:root[data-theme="light"] { caret-color: var(--cursor); }
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) ::selection { background: var(--selection); }
+  :root:not([data-theme="dark"]) { caret-color: var(--cursor); }
+}
 a { color: var(--primary); }
 code, pre { font-family: var(--mono); }
 :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: 4px; }
@@ -83,7 +90,7 @@ p code, .legal li code, .after code { font-size: .85em; background: var(--bg-mut
 .stage { position: relative; aspect-ratio: 2560 / 1388; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: var(--bg-secondary); box-shadow: var(--shadow); }
 .layer { position: absolute; inset: 0; transform-origin: 0 0; transition: transform .9s cubic-bezier(.65, 0, .35, 1); will-change: transform; }
 .layer video { display: block; width: 100%; height: 100%; object-fit: cover; }
-.pin { position: absolute; width: 30px; height: 30px; margin: -15px 0 0 -15px; padding: 0; border: 0; border-radius: 50%; background: var(--primary); color: #fff; font: 700 15px var(--sans); display: grid; place-items: center; cursor: pointer; box-shadow: 0 0 0 4px color-mix(in srgb, var(--primary) 25%, transparent); transition: opacity .3s; }
+.pin { position: absolute; width: 30px; height: 30px; margin: -15px 0 0 -15px; padding: 0; border: 0; border-radius: 50%; background: var(--primary); color: var(--on-emphasis); font: 700 15px var(--sans); display: grid; place-items: center; cursor: pointer; box-shadow: 0 0 0 4px color-mix(in srgb, var(--primary) 25%, transparent); transition: opacity .3s; }
 .stage.zoomed .pin, .stage.touring .pin { opacity: 0; pointer-events: none; }
 .hud { position: absolute; left: 12px; right: 12px; bottom: 12px; display: flex; align-items: center; gap: 12px; background: color-mix(in srgb, var(--bg) 92%, transparent); border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; opacity: 0; transform: translateY(8px); transition: opacity .3s, transform .3s; pointer-events: none; }
 .stage.zoomed .hud, .stage.touring .hud { opacity: 1; transform: none; pointer-events: auto; }
@@ -93,7 +100,7 @@ p code, .legal li code, .after code { font-size: .85em; background: var(--bg-mut
 .hud .bar i { display: block; height: 100%; width: 0; background: var(--primary); }
 .hud button { font: 500 14px var(--sans); background: var(--bg-secondary); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 5px 10px; cursor: pointer; }
 .controls { margin-top: 14px; }
-.tour { font: 700 15px var(--sans); background: var(--primary); color: #fff; border: 0; border-radius: 8px; padding: 9px 16px; cursor: pointer; }
+.tour { font: 700 15px var(--sans); background: var(--primary); color: var(--on-emphasis); border: 0; border-radius: 8px; padding: 9px 16px; cursor: pointer; }
 
 /* What each pin shows */
 .legend { list-style: none; padding: 0; margin: 32px 0 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px 40px; }
@@ -101,7 +108,7 @@ p code, .legal li code, .after code { font-size: .85em; background: var(--bg-mut
 .legend button:hover { background: var(--bg-secondary); }
 .legend button[aria-pressed="true"] { background: var(--bg-secondary); box-shadow: inset 0 0 0 1px var(--primary); }
 .legend button:focus-visible { outline: 2px solid var(--primary); }
-.legend .n { width: 26px; height: 26px; border-radius: 50%; background: var(--primary); color: #fff; font: 700 14px var(--sans); display: grid; place-items: center; margin-top: 3px; }
+.legend .n { width: 26px; height: 26px; border-radius: 50%; background: var(--primary); color: var(--on-emphasis); font: 700 14px var(--sans); display: grid; place-items: center; margin-top: 3px; }
 .legend h3 { margin: 0 0 4px; font-size: 18px; }
 .legend p { margin: 0; color: var(--text-secondary); font-size: 16px; }
 
