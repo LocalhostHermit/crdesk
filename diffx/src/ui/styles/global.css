@@ -14,12 +14,14 @@
  * toggle (theme.ts) turns the dark block on or off.
  */
 :root {
-    /* text */
-    --fs-xs: 11px; /* labels, badges */
-    --fs-sm: 12px; /* secondary text, chips */
-    --fs-md: 13px; /* body, buttons */
-    --fs-lg: 14px; /* titles */
-    --fs-xl: 16px; /* page headings */
+    /* text: GitHub Primer's type scale, in rem so the browser's font size setting applies */
+    --fs-xs: 0.75rem; /* 12px, caption: labels, badges */
+    --fs-sm: 0.75rem; /* 12px, body small: secondary text, chips */
+    --fs-md: 0.875rem; /* 14px, body medium: body, buttons */
+    --fs-lg: 1rem; /* 16px, body large / title small: titles, walkthrough text */
+    --fs-xl: 1.25rem; /* 20px, title medium: page headings */
+    --diffs-font-size: 0.8125rem; /* 13px: code in diffs (read by the diff library) */
+    --diffs-line-height: 1.25rem; /* 20px */
     --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
 
     /* space and corners */
