@@ -73,7 +73,8 @@ Options:
   --project      install for the repo you're in, not for every project (install)
   --force        replace a different or edited file that's in the way (install)
   --refresh      rewrite the agent files crdesk installed that are out of date, except
-                 ones you edited (install, without AGENT)
+                 ones you edited, and switch an old Claude Code skill to the plugin
+                 (install, without AGENT)
   -v, --version  print the version
   -h, --help     show this help
 
@@ -465,9 +466,10 @@ const PLUGIN_DIR = path.join(STATE_DIR, 'claude-code');
  * `install claude-code` for every project: writes the plugin and has Claude Code install or update
  * it (lib/claude-plugin.js), then removes the skill earlier versions wrote in ~/.claude/skills.
  * With `quiet` (`install --refresh`), it does nothing when the plugin is current, and a refusal from
- * Claude Code is a note instead of an error.
+ * Claude Code is a note instead of an error. `switching` (a refresh that replaces the old skill)
+ * still says to restart Claude Code.
  */
-function installClaudePlugin({ quiet = false } = {}) {
+function installClaudePlugin({ quiet = false, switching = false } = {}) {
   const at = agentFiles();
   const skill = render('claude-code', { ...at, project: false, plugin: true });
   const changed = writePlugin(PLUGIN_DIR, { command: at.command, version: at.version, skill });
@@ -487,16 +489,21 @@ function installClaudePlugin({ quiet = false } = {}) {
   const removed = removeOldSkill(path.join(os.homedir(), AGENTS['claude-code'].global), values.force);
   if (removed) console.log(removed);
   // /reload-plugins re-reads the skill but leaves a running session's monitor as it was.
-  if (!quiet) console.log('Next: restart Claude Code (quit, then `claude --resume` to carry on a session) so it starts the plugin\'s monitor, then ask it to put work up for review.');
+  if (!quiet || switching) console.log('Next: restart Claude Code (quit, then `claude --resume` to carry on a session) so it starts the plugin\'s monitor, then ask it to put work up for review.');
 }
 
 async function installAgent() {
   if (values.refresh) {
-    for (const f of refresh(agentFiles())) {
+    const found = refresh(agentFiles());
+    for (const f of found) {
       if (f.edited) console.log(`left ${f.file} alone: it was edited since ${NAME} wrote it`);
       else if (!f.current) console.log(`updated ${f.file}`);
     }
+    // The Claude Code skill earlier versions wrote in ~/.claude/skills is replaced by the plugin, as
+    // `install claude-code` would now do; an edited one stays.
+    const oldSkill = found.some((f) => f.agent === 'claude-code' && !f.project && !f.edited);
     if (fs.existsSync(PLUGIN_DIR)) installClaudePlugin({ quiet: true });
+    else if (oldSkill) installClaudePlugin({ quiet: true, switching: true });
     return;
   }
   const agent = positionals[1];

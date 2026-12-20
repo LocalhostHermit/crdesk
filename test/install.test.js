@@ -214,6 +214,27 @@ test('the Claude Code plugin: a local marketplace, a monitor running watch, and 
   assert.equal(writePlugin(where, { command: main, version: '1.2.4', skill }), true);
 });
 
+test('install --refresh (run by update) replaces the old Claude Code skill with the plugin', { skip: process.platform === 'win32' && 'uses a shell script as claude' }, () => {
+  const home = dir('switch-home');
+  const bin = dir('switch-bin');
+  const log = path.join(bin, 'calls');
+  // a stand-in for claude: knows no marketplace or plugin yet, and accepts every command
+  fs.writeFileSync(path.join(bin, 'claude'), `#!/bin/sh\necho "$*" >> "${log}"\ncase "$*" in *--json*) echo '[]';; esac\n`, { mode: 0o755 });
+  const skill = path.join(home, AGENTS['claude-code'].global);
+  fs.mkdirSync(path.dirname(skill), { recursive: true });
+  fs.writeFileSync(skill, render('claude-code', { command: 'node old/main.js', version: '0.0.1', guide: 'old guide\n', project: false }));
+  const r = spawnSync(process.execPath, [MAIN, 'install', '--refresh'], { encoding: 'utf8', env: { ...process.env, PATH: `${bin}${path.delimiter}${process.env.PATH}`, HOME: home, USERPROFILE: home, XDG_STATE_HOME: path.join(home, 'state') } });
+  const out = r.stdout + r.stderr;
+  assert.equal(r.status, 0, out);
+  assert.match(out, new RegExp(`installed the Claude Code plugin ${NAME}@${NAME}`));
+  assert.match(out, /restart Claude Code/);
+  assert.equal(fs.existsSync(skill), false, 'the old skill is gone');
+  assert.ok(fs.existsSync(path.join(home, 'state', NAME, 'claude-code', 'plugin', 'monitors', 'monitors.json')));
+  const calls = fs.readFileSync(log, 'utf8');
+  assert.match(calls, /^plugin marketplace add /m);
+  assert.match(calls, new RegExp(`^plugin install ${NAME}@${NAME}$`, 'm'));
+});
+
 test('the old Claude Code skill goes once the plugin is in, unless it was edited', async () => {
   const { removeOldSkill } = await import('../lib/claude-plugin.js');
   const write = (text) => {

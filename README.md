@@ -109,7 +109,8 @@ Install crdesk as a skill for yourself, the way `crdesk install` does for other 
 
 Each file holds the whole guide, a path to crdesk that survives updates, and the version that wrote
 it. An agent that finds a different version reinstalls the file and reads it again. `crdesk update`
-rewrites the files itself, and `crdesk up` points out any that are out of date. `--project` writes
+rewrites the files itself, and switches a Claude Code skill from before 0.5.0 to the plugin (then
+restart Claude Code). `crdesk up` points out any that are out of date. `--project` writes
 the file into the repo you're in instead of your home folder (Cursor always does). A file you
 edited is left alone unless you pass `--force`.
 
