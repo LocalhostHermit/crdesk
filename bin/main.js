@@ -18,7 +18,7 @@ import { migrateState } from '../lib/migrate.js';
 import { DATA_DIR, NAME, STATE_DIR } from '../lib/name.js';
 import { AGENTS, findInstalled, install, refresh, render, stableHubDir } from '../lib/install.js';
 import { PLUGIN_ID, PluginError, notOnPath, registerPlugin, removeOldSkill, writePlugin } from '../lib/claude-plugin.js';
-import { installKind, removeOldExecutable, replaceExecutable } from '../lib/update.js';
+import { brewUpgrade, installKind, removeOldExecutable, replaceExecutable } from '../lib/update.js';
 import { GUIDE_COPY, serve } from '../lib/serve.js';
 import { OWN_DIR, SEA, agentCommand, self } from '../lib/self.js';
 
@@ -320,11 +320,19 @@ version and drops your local commits on ${branch}:
 // Homebrew: upgrade the formula, then restart the hub with the new version's command.
 async function brewUpdate() {
   const prefix = (SEA ? process.execPath : path.resolve(HUB_DIR)).split(/[\\/]Cellar[\\/]/)[0];
-  const brew = (...args) => execFileSync(path.join(prefix, 'bin', 'brew'), args, { stdio: 'inherit' });
+  const brew = path.join(prefix, 'bin', 'brew');
   const version = () => execFileSync(path.join(prefix, 'bin', NAME), ['--version'], { encoding: 'utf8' }).trim();
   const before = version();
-  brew('update', '--quiet');
-  brew('upgrade', NAME);
+  try {
+    execFileSync(brew, ['update', '--quiet'], { stdio: 'inherit' });
+  } catch {
+    fail('brew update failed; see its output above');
+  }
+  try {
+    brewUpgrade(brew, NAME);
+  } catch (err) {
+    fail(err.message);
+  }
   if (version() === before) return console.log('already up to date');
   refreshAgentFiles(path.join(prefix, 'bin', NAME));
   await restartHub(path.join(prefix, 'bin', NAME));

@@ -7,7 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import crypto from 'node:crypto';
 import http from 'node:http';
-import { githubSlug, installKind, isNewer, releaseTarget, replaceExecutable, updateChecker, updateStarter } from '../lib/update.js';
+import { brewUpgrade, githubSlug, installKind, isNewer, releaseTarget, replaceExecutable, updateChecker, updateStarter } from '../lib/update.js';
 import { stableExecutable } from '../lib/self.js';
 import { createHub } from '../lib/hub.js';
 
@@ -81,6 +81,21 @@ test('updateStarter refuses with uncommitted changes or no upstream branch', () 
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test('brewUpgrade trusts only the formula Homebrew 6 refuses, then upgrades again', () => {
+  const refused = 'Error: Refusing to load formula localhosthermit/tap/crdesk from untrusted tap localhosthermit/tap. Run brew trust --formula localhosthermit/tap/crdesk or brew trust localhosthermit/tap to trust it.';
+  const calls = [];
+  const logs = [];
+  const answers = [{ status: 1, stderr: refused }, { status: 0, stderr: '' }, { status: 0, stderr: '' }];
+  brewUpgrade('/brew', 'crdesk', { run: (_, args) => (calls.push(args.join(' ')), answers.shift()), log: (l) => logs.push(l) });
+  assert.deepEqual(calls, ['upgrade crdesk', 'trust --formula localhosthermit/tap/crdesk', 'upgrade crdesk']);
+  assert.match(logs[0], /trust it\. Trusting this formula only/);
+
+  const failing = (stderr) => () => ({ status: 1, stderr });
+  assert.throws(() => brewUpgrade('/brew', 'crdesk', { run: failing('Warning: x\nError: no network\n'), log: () => {} }), { message: 'brew upgrade crdesk failed: Error: no network' });
+  const once = [{ status: 1, stderr: refused }, { status: 1, stderr: 'Error: Unknown command: brew trust' }];
+  assert.throws(() => brewUpgrade('/brew', 'crdesk', { run: () => once.shift(), log: () => {} }), /brew trust --formula localhosthermit\/tap\/crdesk failed: Error: Unknown command/);
 });
 
 test('installKind tells the executable, a clone, a Homebrew install, an install.sh install and anything else apart', () => {
