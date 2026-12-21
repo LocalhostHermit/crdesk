@@ -77,3 +77,10 @@ Only when the owner asks for one:
 Before that, `test.yml` runs the tests on the same six platforms on every push to `main` or to a
 `ci-*` branch, then builds the executable and runs it, installs it with `install.sh` or
 `install.ps1`, updates it, and installs it with the formula where the runner has Homebrew.
+
+`.github/workflows/share-release.yml` waits for a full release's own workflows to succeed, then
+starts localhosthermit.dev's Share release workflow, which posts the release on Bluesky and X if
+its notes end with a share block (`<!-- share`, then `bluesky: …` and `x: …` lines, then `-->`;
+format in localhosthermit.dev's `docs/sharing.md`). Publishing the release publishes those posts,
+with no other review, so only add a share block with the exact text the owner gave or approved.
+Without one, nothing is shared.

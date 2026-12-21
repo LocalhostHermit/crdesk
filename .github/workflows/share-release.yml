@@ -1,0 +1,74 @@
+# When a full release is published (or a pre-release is promoted to one), waits for that release's
+# own workflows (the release file, the executables and the Homebrew formula) to finish. If they all succeeded, starts the Share release workflow on
+# localhosthermit.dev with this repo and the tag, which shares the release on Bluesky and X if its
+# notes end with a share block:
+#
+#   <!-- share
+#   bluesky: <the exact text for Bluesky>
+#   x: <the exact text for X>
+#   -->
+#
+# GitHub doesn't show the block on the release page. Without one, nothing is shared. Pre-releases
+# are never shared. If a release workflow failed, nothing is shared: fix it, re-run it, then
+# re-run this. The format and the rules are in localhosthermit.dev's docs/sharing.md.
+#
+# Needs the secret SITE_SHARE_TOKEN: a fine-grained token with Actions read/write on
+# LocalhostHermit/localhosthermit.dev only. Without it, nothing is started; run Share release on
+# localhosthermit.dev by hand instead.
+
+name: Share release
+
+on:
+  release:
+    types: [released]
+
+permissions:
+  actions: read # to see whether the release's workflows succeeded
+
+concurrency:
+  group: share-release-${{ github.event.release.tag_name }}
+  cancel-in-progress: false
+
+jobs:
+  share:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      TAG: ${{ github.event.release.tag_name }}
+    steps:
+      - name: Wait for the release's workflows
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WORKFLOWS: release.yml
+        run: |
+          # Every run of these workflows for this tag must finish, and every one must succeed.
+          for minute in $(seq 1 110); do
+            pending=0; failed=0
+            for workflow in $WORKFLOWS; do
+              runs="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow "$workflow" --event release --branch "$TAG" --json status,conclusion --jq '.[] | "\(.status) \(.conclusion)"')"
+              if [ -z "$runs" ]; then pending=1; continue; fi
+              while read -r status conclusion; do
+                if [ "$status" != completed ]; then pending=1
+                elif [ "$conclusion" != success ]; then failed=1; fi
+              done <<< "$runs"
+            done
+            if [ "$failed" = 1 ]; then
+              echo "A release workflow for $TAG failed, so nothing is shared. Fix it, re-run it, then re-run this job." >&2
+              exit 1
+            fi
+            if [ "$pending" = 0 ]; then echo "The release workflows for $TAG succeeded."; exit 0; fi
+            sleep 60
+          done
+          echo "The release workflows for $TAG didn't finish in time; re-run this job once they have." >&2
+          exit 1
+
+      - name: Start sharing on localhosthermit.dev
+        env:
+          GH_TOKEN: ${{ secrets.SITE_SHARE_TOKEN }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "SITE_SHARE_TOKEN isn't set; run Share release on localhosthermit.dev by hand to share $TAG."
+            exit 0
+          fi
+          gh workflow run share-release.yml --repo LocalhostHermit/localhosthermit.dev \
+            -f repo="$GITHUB_REPOSITORY" -f tag="$TAG" -f dry_run=false
