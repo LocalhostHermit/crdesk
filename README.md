@@ -1,6 +1,6 @@
 <h1><img src="site/public/favicon.svg" width="32" height="32" alt=""> crdesk</h1>
 
-**Your agent writes the code. You review it.**
+**Local code review for your coding agent.**
 
 crdesk turns your coding agent's commits into change requests (CRs) you review in your browser,
 on your own machine. Open source, local, and it works with any agent.

@@ -92,7 +92,7 @@ function pageTags(): Plugin {
         ['property', 'og:type', 'website'], ['property', 'og:site_name', 'crdesk'], ['property', 'og:url', url],
         ['property', 'og:title', title], ['property', 'og:description', description],
         ['property', 'og:image', `${SITE_URL}/og.png`], ['property', 'og:image:width', '1200'], ['property', 'og:image:height', '630'],
-        ['property', 'og:image:alt', 'crdesk: your agent writes the code, you review it, next to a review in the crdesk hub'],
+        ['property', 'og:image:alt', 'crdesk: local code review for your coding agent, next to a review in the crdesk hub'],
         ['name', 'twitter:card', 'summary_large_image'],
       ];
       const meta = tags.map(([k, n, v]) => `<meta ${k}="${n}" content="${v}">\n`).join('');
