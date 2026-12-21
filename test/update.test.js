@@ -83,6 +83,30 @@ test('updateStarter refuses with uncommitted changes or no upstream branch', () 
   }
 });
 
+test('updateStarter reports the last line of a failed update, and GET /api/update passes it on', { skip: !built && 'diffx is not built' }, async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'update-failure-'));
+  try {
+    const git = (...args) => execFileSync('git', args, { cwd: dir });
+    git('init', '-q', 'origin');
+    fs.writeFileSync(path.join(dir, 'origin', 'a.txt'), 'one\n');
+    git('-C', 'origin', 'add', 'a.txt');
+    git('-C', 'origin', '-c', 'user.name=t', '-c', 'user.email=t@example.invalid', 'commit', '-q', '-m', 'base');
+    git('clone', '-q', 'origin', 'hub');
+    const fails = [process.execPath, ['-e', 'console.log("updating..."); console.error("brew upgrade crdesk failed: Error: no network"); process.exit(1)']];
+    const start = updateStarter(path.join(dir, 'hub'), 1, path.join(dir, 'update.log'), { command: fails });
+    assert.equal(start().status, 202);
+    assert.equal(start.failure(), null);
+    for (let i = 0; i < 100 && !start.failure(); i++) await new Promise((r) => setTimeout(r, 50));
+    assert.equal(start.failure(), 'brew upgrade crdesk failed: Error: no network');
+
+    const hub = await createHub({ checkUpdate: async () => ({ current: '0.0.0', latest: 'v0.1.0', url: 'u', newer: true }), startUpdate: start });
+    const body = await (await hub(new Request('http://127.0.0.1/api/update'))).json();
+    assert.equal(body.failed, 'brew upgrade crdesk failed: Error: no network');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('brewUpgrade trusts only the formula Homebrew 6 refuses, then upgrades again', () => {
   const refused = 'Error: Refusing to load formula localhosthermit/tap/crdesk from untrusted tap localhosthermit/tap. Run brew trust --formula localhosthermit/tap/crdesk or brew trust localhosthermit/tap to trust it.';
   const calls = [];

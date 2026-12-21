@@ -8,6 +8,7 @@ interface Update {
   latest: string | null
   url: string | null
   newer: boolean
+  failed?: string
 }
 
 const DISMISSED_KEY = 'diffx-dismissed-release'
@@ -16,18 +17,22 @@ const GIVE_UP_AFTER = 5 * 60 * 1000
 
 type Progress = { state: 'idle' } | { state: 'updating' } | { state: 'failed'; message: string }
 
-function reloadWhenRestarted(before: string | null, onGiveUp: () => void) {
+function reloadWhenRestarted(before: string | null, onFail: (message: string) => void) {
   const start = Date.now()
   let wentDown = false
   const poll = async () => {
     try {
       const res = await fetch('/api/update', { cache: 'no-store' })
       if (!res.ok) wentDown = true
-      else if (wentDown || (await res.json()).current !== before) return location.reload()
+      else {
+        const body: Update = await res.json()
+        if (wentDown || body.current !== before) return location.reload()
+        if (body.failed) return onFail(body.failed)
+      }
     } catch {
       wentDown = true
     }
-    if (Date.now() - start > GIVE_UP_AFTER) return onGiveUp()
+    if (Date.now() - start > GIVE_UP_AFTER) return onFail("the hub didn't restart; see update.log in its state folder")
     setTimeout(poll, 1000)
   }
   setTimeout(poll, 1000)
@@ -66,9 +71,7 @@ export function UpdateToast() {
     } catch {
       return setProgress({ state: 'failed', message: "couldn't reach the hub" })
     }
-    reloadWhenRestarted(update.current, () =>
-      setProgress({ state: 'failed', message: "the hub didn't restart; see update.log in its state folder" }),
-    )
+    reloadWhenRestarted(update.current, (message) => setProgress({ state: 'failed', message }))
   }
   if (progress.state === 'updating') {
     return (
