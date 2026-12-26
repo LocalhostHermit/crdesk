@@ -33,7 +33,7 @@ export function GuideView({ patch, markdown, slices }: GuideViewProps) {
 
   return (
     <Slices.Provider value={slices}>
-    <div className="guide">
+    <div className={slices.diffStyle === 'split' ? 'guide guide-split' : 'guide'}>
       {guide.intro && <div className="markdown guide-intro">{renderMarkdown(guide.intro)}</div>}
       {guide.errors.length > 0 && (
         <div className="guide-errors">
@@ -104,13 +104,15 @@ function DiffSlice({ slice }: { slice: Slice }) {
     )
   }
   if (!fileDiff) return null
+  // split only when the shown lines remove and add, so neither panel is empty; one column otherwise
+  const wide = ctx.diffStyle === 'split' && slice.rows.some((r) => r.t === 'del') && slice.rows.some((r) => r.t === 'add')
   return (
-    <div className="guide-slice">
+    <div className={wide ? 'guide-slice guide-slice-wide' : 'guide-slice'}>
       <FileDiffCard
         fileDiff={fileDiff}
         filePath={slice.file}
         annotations={annotations}
-        diffStyle={ctx.diffStyle}
+        diffStyle={wide ? 'split' : 'unified'}
         tabSize={ctx.tabSize(slice.file)}
         softWrap={ctx.softWrap}
         viewed={false}

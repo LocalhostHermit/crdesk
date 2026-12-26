@@ -5,6 +5,25 @@
     font-size: var(--fs-lg);
 }
 
+/* In split mode a changed file's code (two panels) gets twice the unified width, so each panel is
+   as wide as one unified diff. Everything else stays at the unified width, centred. */
+.guide-split {
+    max-width: calc(2 * (1000px - 48px) + 48px);
+}
+
+.guide.guide-split > :not(.guide-step),
+.guide.guide-split .guide-step > :not(.guide-slice-wide),
+.guide.guide-split .guide-more > :not(.guide-slice-wide, .guide-other),
+.guide.guide-split .guide-other > :not(.guide-slice-wide) {
+    max-width: calc(1000px - 48px);
+    margin-left: auto;
+    margin-right: auto;
+}
+
+.guide.guide-split .guide-more[open]:has(> .guide-slice-wide, > .guide-other[open] > .guide-slice-wide) {
+    max-width: none;
+}
+
 .guide-intro {
     margin-bottom: 20px;
 }
