@@ -27,8 +27,8 @@ From inside the repo under review:
 crdesk up
 ```
 
-(or `up --repo <repo>` from elsewhere; outside a git repo, plain `up` only starts the hub with the
-repos it already serves). One hub serves every repo on one port: if it isn't
+(or `up --repo <repo>` from elsewhere; `crdesk start` only starts the hub with the repos it
+already serves, as plain `up` does outside a git repo). One hub serves every repo on one port: if it isn't
 running, `up` builds it if needed and starts it in the background (it keeps running after your
 session ends); if it is, `up` adds this repo to it. It also makes git ignore the repo's review
 data folder (in `.git/info/exclude`, never committed), and prints the links:
@@ -365,4 +365,5 @@ One repo, under `$BASE`:
 
 Only when the owner asks. `crdesk down` (inside the repo, or `--repo <repo>`)
 stops serving that repo; its data stays. The hub stops when its last repo goes down, or with
-`down --all`, which also removes the tailnet entry. A running `wait` then exits with 1.
+`crdesk stop` (or `down --all`), which also removes the tailnet entry. A running `wait` then exits
+with 1.

@@ -37,10 +37,12 @@ const USAGE = `Usage: ${NAME} <command> [options]
 Local code review: one hub on 127.0.0.1 serves the change requests (CRs) of every repo you add.
 
 Commands:
-  up       Start the hub if it isn't running, add the repo, and print the links.
-           Inside a git repo, adds that repo; elsewhere, starts the hub with the repos it
-           already serves.
+  start    Start the hub with the repos it already serves, adding none, and print the links.
+  stop     Stop the hub, and its tailnet share if it has one. The repos' review data stays.
+  up       Start the hub if it isn't running, add the repo you're in, and print the links.
+           Outside a git repo it does what start does.
   down     Stop serving the repo (its review data stays). The hub stops when none is left.
+           With --all it does what stop does.
   status   Is the hub running, on which port, and which repos it serves.
   wait     Wait for the owner's decision on a CR: exits 10 when approved, 11 when changes
            are requested or the owner sends more comments, 12 when the CR is cancelled,
@@ -66,8 +68,8 @@ Options:
   --repo DIR     the repo (any folder inside it); default: the git repo you're in
                  (up, down, wait, watch; serve takes it once per repo)
   --port N       the hub's port; default ${DEFAULT_PORT}
-  --tailnet      also share the hub on your tailnet with tailscale serve (up)
-  --all          stop the hub and every repo (down)
+  --tailnet      also share the hub on your tailnet with tailscale serve (start, up)
+  --all          stop the hub and every repo, like stop (down)
   --cr NNN       the CR to wait for, e.g. 017 (wait, required)
   --agent ID     the agent session whose CRs to watch: the ID it sends in X-Crdesk-Agent
                  (watch)
@@ -256,12 +258,21 @@ async function stopHub(hub) {
   console.log(`${NAME} stopped (port ${hub.port})`);
 }
 
+/** `start`: the hub with the repos it already serves. */
+function start() {
+  return up({ addRepo: false });
+}
+
+/** `stop`: the whole hub, whichever repo you're in. */
+async function stop() {
+  const hub = await running(values.port === undefined ? undefined : Number(values.port));
+  if (!hub) return console.log(`${NAME} is not running`);
+  return stopHub(hub);
+}
+
 async function down() {
   const hub = await running(values.port === undefined ? undefined : Number(values.port));
-  if (values.all) {
-    if (!hub) return console.log(`${NAME} is not running`);
-    return stopHub(hub);
-  }
+  if (values.all) return stop();
   const repo = await requireRepo();
   writeJsonFile(REPOS, readJsonFile(REPOS, []).filter((r) => r !== repo));
   if (!hub) return console.log(`${NAME} is not running; ${repo} won't be served next time`);
@@ -542,7 +553,7 @@ if (serving) {
 } else if (values.help || positionals[0] === 'help') {
   process.stdout.write(USAGE);
 } else {
-  const commands = { up, down, status, wait, watch: watchCommand, update, guide, install: installAgent };
+  const commands = { start, stop, up, down, status, wait, watch: watchCommand, update, guide, install: installAgent };
   const command = commands[positionals[0]];
   if (!command || positionals.length > (command === installAgent ? 2 : 1)) {
     fail(`${positionals[0] ? `unknown command: ${positionals.join(' ')}` : 'no command given'}\n\n${USAGE}`);

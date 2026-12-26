@@ -120,9 +120,11 @@ edited is left alone unless you pass `--force`.
 
 ```bash
 crdesk up [--tailnet]      # start the hub (adding this repo) and print the links
+crdesk start [--tailnet]   # start the hub with the repos it already serves
 crdesk status              # the links, or "not running"
-crdesk down [--all]        # stop serving this repo, or stop the hub
-crdesk wait --cr 017       # wait for Approve (exit 10) or Request changes (exit 11)
+crdesk down                # stop serving this repo
+crdesk stop                # stop the hub
+crdesk wait --cr 017       # wait for Approve (exit 10), Request changes (11) or a cancel (12)
 crdesk install <agent>     # set up a coding agent; with no agent, list them
 crdesk update              # update the way you installed it, and restart the hub
 crdesk guide               # print the guide for coding agents

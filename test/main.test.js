@@ -75,7 +75,7 @@ test('guide prints the agent guide', () => {
   assert.equal(r.out, fs.readFileSync(new URL('../docs/agent-guide.md', import.meta.url), 'utf8'));
 });
 
-test('up / down / status', { skip }, async () => {
+test('up / down / status / start / stop', { skip }, async () => {
   const port = String(await freePort());
   const a = makeRepo('alpha');
   const b = makeRepo('beta');
@@ -121,8 +121,17 @@ test('up / down / status', { skip }, async () => {
   assert.equal(run(b, 'up', '--port', port).code, 0);
   assert.deepEqual(await served(port), ['beta']);
 
-  // The last repo going down stops the hub.
+  // stop, from inside a repo, stops the whole hub; start brings it back with the saved repos and
+  // adds none, even from inside another repo.
   const pid2 = hubPid();
-  assert.match(run(b, 'down', '--port', port).out, /stopped serving[\s\S]*stopped \(port/);
+  assert.match(run(b, 'stop', '--port', port).out, /stopped \(port/);
   assert.ok(!alive(pid2));
+  assert.match(run(tmp, 'stop', '--port', port).out, /not running/);
+  assert.equal(run(a, 'start', '--port', port).code, 0);
+  assert.deepEqual(await served(port), ['beta']);
+
+  // The last repo going down stops the hub.
+  const pid3 = hubPid();
+  assert.match(run(b, 'down', '--port', port).out, /stopped serving[\s\S]*stopped \(port/);
+  assert.ok(!alive(pid3));
 });
