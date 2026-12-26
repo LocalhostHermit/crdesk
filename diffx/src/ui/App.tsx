@@ -331,9 +331,7 @@ export function App() {
         onCopyComments={copyAllComments}
         views={shownViews}
         review={review}
-        unsent={unsent}
-        onDecide={decide}
-        behind={newerRevision}
+        controls={{ unsent, onDecide: decide, behind: newerRevision }}
         onHelp={tour.replay}
       />
       <div className="app-body">

@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { ArrowLeft, Check, ChevronDown, ChevronRight, Copy, Folder, GitBranch } from 'lucide-react'
 import type { View } from '../hooks/useViews'
-import type { Decision, Review } from '../hooks/useReview'
-import { ReviewControls } from './ReviewControls'
+import type { Review } from '../hooks/useReview'
+import { ReviewControls, type ReviewControlsProps } from './ReviewControls'
 import { ThemeToggle } from './ThemeToggle'
 import { HelpButton } from '../tour/HelpButton'
 
@@ -17,11 +17,8 @@ interface ToolbarProps {
   onCopyComments: () => Promise<void>
   views: View[] | null
   review: Review | null
-  /** Owner comments and replies not yet sent to the agent */
-  unsent: number
-  onDecide: (decision: Decision) => void
-  /** The page shows an older revision than the CR's latest */
-  behind: boolean
+  /** Passed on to the review controls */
+  controls: Omit<ReviewControlsProps, 'review'>
   onHelp: () => void
 }
 
@@ -36,9 +33,7 @@ export function Toolbar({
   onCopyComments,
   views,
   review,
-  unsent,
-  onDecide,
-  behind,
+  controls,
   onHelp,
 }: ToolbarProps) {
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle')
@@ -120,7 +115,7 @@ export function Toolbar({
           {copyState === 'copied' ? <Check size={15} /> : <Copy size={15} />}
           {commentCount > 0 && <span className="btn-badge">{commentCount}</span>}
         </button>
-        {review && <ReviewControls review={review} unsent={unsent} onDecide={onDecide} behind={behind} />}
+        {review && <ReviewControls review={review} {...controls} />}
         {review?.next && review.state === 'approved' && (
           <a className="btn btn-sm btn-ghost toolbar-next" href={crLink(review.next.id)} title={`Next CR: CR-${review.next.id} · ${review.next.title}`}>
             <span className="toolbar-next-label">Next CR</span>

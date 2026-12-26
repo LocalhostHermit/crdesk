@@ -1,29 +1,22 @@
 import { createContext, useContext, useMemo } from 'react'
-import { parsePatchFiles, type AnnotationSide, type DiffLineAnnotation, type FileDiffMetadata } from '@pierre/diffs'
+import { parsePatchFiles, type DiffLineAnnotation, type FileDiffMetadata } from '@pierre/diffs'
 import { buildGuide, slicePatch, uncoveredLines, type Slice } from '../../guide'
-import type { ReviewComment } from '../../types'
-import type { BinaryFileInfo } from '../hooks/useDiff'
+import type { BinaryFileInfo, CommentActions, DiffStyle, ReviewComment } from '../../types'
 import { BinaryFileDiff } from './BinaryFileDiff'
 import { renderMarkdown } from '../markdown'
 import { FileDiffCard } from './FileDiffCard'
 import '../styles/guide.css'
 
 /** What a slice needs to render like the Diff view: comments, their actions and display settings. */
-export interface SliceContext {
+export interface SliceContext extends CommentActions {
   annotations: Map<string, DiffLineAnnotation<ReviewComment>[]>
   /** Each file's kind of change (and old name) in the whole diff; a slice alone always reads as modified. */
   kinds: Map<string, Pick<FileDiffMetadata, 'type' | 'prevName'>>
   binaryFiles: Map<string, BinaryFileInfo>
-  diffStyle: 'split' | 'unified'
+  diffStyle: DiffStyle
   tabSize: (file: string) => number
   softWrap: boolean
   readOnly: boolean
-  onAddComment: (filePath: string, side: AnnotationSide, lineNumber: number, lineContent: string, body: string, startLineNumber?: number, startSide?: AnnotationSide) => void
-  onDeleteComment: (id: string) => void
-  onReplyComment: (id: string, body: string) => void
-  onResolveComment: (id: string) => void
-  onReopenComment: (id: string) => void
-  onEditComment: (id: string, body: string, replyId?: string) => void
 }
 
 const Slices = createContext<SliceContext | null>(null)

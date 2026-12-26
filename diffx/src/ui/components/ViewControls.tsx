@@ -1,4 +1,5 @@
 import { FileText } from 'lucide-react'
+import type { DiffStyle } from '../../types'
 import '../styles/view-controls.css'
 import { PanelButton } from './PanelButton'
 import { Segmented } from './Segmented'
@@ -7,7 +8,7 @@ import { SettingsMenu, type SettingsMenuProps } from './SettingsMenu'
 interface ViewControlsProps extends SettingsMenuProps {
   mode: 'guide' | 'diff' | null
   onModeChange: (mode: 'guide' | 'diff') => void
-  diffStyle: 'split' | 'unified'
+  diffStyle: DiffStyle
   canSplit: boolean
   onDiffStyleChange: (style: 'split' | 'unified') => void
   descriptionOpen: boolean | null

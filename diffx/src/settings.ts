@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { homedir } from 'node:os'
+import type { DiffStyle } from './types.js'
 
 const CONFIG_DIR = join(homedir(), '.config', 'diffx')
 const SETTINGS_FILE = join(CONFIG_DIR, 'settings.json')
@@ -8,7 +9,7 @@ const SETTINGS_FILE = join(CONFIG_DIR, 'settings.json')
 export interface Settings {
   staged: boolean
   untracked: boolean
-  diffStyle: 'split' | 'unified'
+  diffStyle: DiffStyle
   defaultTabSize: number
   browser?: string
 }

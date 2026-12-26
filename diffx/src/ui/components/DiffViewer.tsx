@@ -1,13 +1,12 @@
 import { memo, useMemo } from 'react'
-import type { FileDiffMetadata, DiffLineAnnotation, AnnotationSide } from '@pierre/diffs'
-import type { ReviewComment } from '../../types'
-import type { BinaryFileInfo } from '../hooks/useDiff'
+import type { FileDiffMetadata, DiffLineAnnotation } from '@pierre/diffs'
+import type { BinaryFileInfo, CommentActions, DiffStyle, ReviewComment } from '../../types'
 import { FileDiffCard } from './FileDiffCard'
 import { BinaryFileDiff } from './BinaryFileDiff'
 
-interface DiffViewerProps {
+interface DiffViewerProps extends CommentActions {
   files: FileDiffMetadata[]
-  diffStyle: 'split' | 'unified'
+  diffStyle: DiffStyle
   tabSizeMap: Record<string, number>
   defaultTabSize: number
   softWrap: boolean
@@ -15,12 +14,6 @@ interface DiffViewerProps {
   binaryFiles: Map<string, BinaryFileInfo>
   onViewedChange: (filePath: string, viewed: boolean) => void
   fileAnnotationsMap: Map<string, DiffLineAnnotation<ReviewComment>[]>
-  onAddComment: (filePath: string, side: AnnotationSide, lineNumber: number, lineContent: string, body: string) => void
-  onDeleteComment: (id: string) => void
-  onReplyComment: (id: string, body: string) => void
-  onResolveComment: (id: string) => void
-  onReopenComment: (id: string) => void
-  onEditComment: (id: string, body: string, replyId?: string) => void
   readOnly?: boolean
 }
 

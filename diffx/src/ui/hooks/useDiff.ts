@@ -1,9 +1,5 @@
 import { useState, useEffect } from 'react'
-
-export interface BinaryFileInfo {
-  path: string
-  type: 'added' | 'deleted' | 'changed' | 'untracked'
-}
+import type { BinaryFileInfo } from '../../types'
 
 interface DiffData {
   patch: string

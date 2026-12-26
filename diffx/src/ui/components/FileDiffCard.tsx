@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, memo } from 'react'
 import { FileDiff } from '@pierre/diffs/react'
 import type { DiffLineAnnotation, FileDiffMetadata, AnnotationSide, SelectedLineRange } from '@pierre/diffs'
-import type { ReviewComment } from '../../types'
+import type { CommentActions, DiffStyle, ReviewComment } from '../../types'
 import { BlockTip } from './BlockTip'
 import { CommentForm } from './CommentForm'
 import { CommentBubble } from './CommentBubble'
@@ -79,22 +79,16 @@ function CopyPath({ path }: { path: string }) {
   )
 }
 
-interface FileDiffCardProps {
+interface FileDiffCardProps extends CommentActions {
   id?: string
   fileDiff: FileDiffMetadata
   filePath: string
   annotations: DiffLineAnnotation<ReviewComment>[]
-  diffStyle: 'split' | 'unified'
+  diffStyle: DiffStyle
   tabSize: number
   softWrap: boolean
   viewed: boolean
   onViewedChange: (filePath: string, viewed: boolean) => void
-  onAddComment: (filePath: string, side: AnnotationSide, lineNumber: number, lineContent: string, body: string, startLineNumber?: number, startSide?: AnnotationSide) => void
-  onDeleteComment: (id: string) => void
-  onReplyComment: (id: string, body: string) => void
-  onResolveComment: (id: string) => void
-  onReopenComment: (id: string) => void
-  onEditComment: (id: string, body: string, replyId?: string) => void
   readOnly?: boolean
   /** Without the Viewed checkbox (for slices in the Guide view). */
   hideViewed?: boolean

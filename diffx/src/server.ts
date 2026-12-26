@@ -8,6 +8,7 @@ import { InMemoryCommentStore } from './comments.js'
 import type { CommentStore } from './comments.js'
 import { isSafePath } from './path.js'
 import { canEdit } from './editable.js'
+import type { BinaryFileInfo } from './types.js'
 
 const MIME_TYPES: Record<string, string> = {
   '.html': 'text/html',
@@ -23,11 +24,6 @@ const MIME_TYPES: Record<string, string> = {
   '.webp': 'image/webp',
   '.bmp': 'image/bmp',
   '.avif': 'image/avif',
-}
-
-export interface BinaryFileInfo {
-  path: string
-  type: 'added' | 'deleted' | 'changed' | 'untracked'
 }
 
 function parseFilePaths(patch: string): string[] {

@@ -5,7 +5,7 @@ import { fullTime } from '../utils'
 
 const LABEL = { pending: 'Needs review', approved: 'Approved', changes: 'Changes requested', stale: 'Changed since approval' }
 
-interface ReviewControlsProps {
+export interface ReviewControlsProps {
   review: Review
   /** Owner comments and replies not yet sent to the agent */
   unsent: number

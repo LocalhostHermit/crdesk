@@ -20,3 +20,22 @@ export interface ReviewComment {
   editedAt?: number
   replies: CommentReply[]
 }
+
+/** The diff layout: side by side or one column. */
+export type DiffStyle = 'split' | 'unified'
+
+/** A binary file in the diff, shown as an image or a note instead of lines. */
+export interface BinaryFileInfo {
+  path: string
+  type: 'added' | 'deleted' | 'changed' | 'untracked'
+}
+
+/** What the page does with comments, for every view that shows them. */
+export interface CommentActions {
+  onAddComment: (filePath: string, side: ReviewComment['side'], lineNumber: number, lineContent: string, body: string, startLineNumber?: number, startSide?: ReviewComment['side']) => void
+  onDeleteComment: (id: string) => void
+  onReplyComment: (id: string, body: string) => void
+  onResolveComment: (id: string) => void
+  onReopenComment: (id: string) => void
+  onEditComment: (id: string, body: string, replyId?: string) => void
+}

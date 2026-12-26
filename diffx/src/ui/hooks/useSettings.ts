@@ -1,9 +1,10 @@
 import { useState, useEffect, useCallback } from 'react'
+import type { DiffStyle } from '../../types'
 
 export interface Settings {
   staged: boolean
   untracked: boolean
-  diffStyle: 'split' | 'unified'
+  diffStyle: DiffStyle
   defaultTabSize: number
   softWrap: boolean
   hideResolved?: boolean

@@ -1,4 +1,4 @@
-import type { BinaryFileInfo } from '../hooks/useDiff'
+import type { BinaryFileInfo } from '../../types'
 
 const IMAGE_EXTENSIONS = new Set([
   '.png', '.jpg', '.jpeg', '.gif', '.webp', '.bmp', '.svg', '.ico', '.avif',
