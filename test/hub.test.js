@@ -10,7 +10,7 @@ import zlib from 'node:zlib';
 import { createHub } from '../lib/hub.js';
 import { listen } from '../lib/http.js';
 import { carry } from '../lib/places.js';
-import { DATA_DIR } from '../lib/name.js';
+import { DATA_DIR, REF_PREFIX } from '../lib/name.js';
 
 // Page settings are saved under HOME: keep them away from the real ones.
 process.env.HOME = process.env.USERPROFILE = fs.mkdtempSync(path.join(os.tmpdir(), 'crdesk-home-'));
@@ -336,6 +336,46 @@ test('revisions: views, changes since, read-only older revision, notes in the de
   for (const url of ['/cr/001/rev/2/', '/cr/001/since/2/', '/cr/001/rev/9/']) {
     assert.equal((await call(hub, 'GET', url)).status, 404, url);
   }
+});
+
+test('changes since a revision whose base moved show only what changed in the CR itself', { skip }, async () => {
+  const hub = await hubWithCr();
+  const base1 = git('rev-parse', 'main');
+  commit('b.txt', 'below\n', 'a CR below lands'); // on main: moves the base
+  git('switch', '-q', 'feature');
+  git('-c', 'user.name=t', '-c', 'user.email=t@example.invalid', 'rebase', '-q', 'main');
+  commit('a.txt', 'one\ntwo\nthree\n', 'review fix');
+  git('switch', '-q', 'main');
+  await call(hub, 'POST', '/api/crs/001/revisions', { base: 'main', head: 'feature', note: 'rebased, added three' });
+
+  const since = (await (await call(hub, 'GET', '/cr/001/since/1/api/diff')).json()).patch;
+  assert.match(since, /\+three/);
+  assert.doesNotMatch(since, /b\.txt/);
+  assert.doesNotMatch(since, /\+two/);
+  const replayed = git('rev-parse', `${REF_PREFIX}/001/since-1`);
+  assert.equal(git('rev-parse', `${replayed}^`), git('rev-parse', 'main'));
+  assert.notEqual(base1, git('rev-parse', 'main'));
+});
+
+test('changes since a revision: a file that conflicts on the new base compares the two heads\' versions', { skip }, async () => {
+  const hub = await hubWithCr();
+  git('switch', '-q', 'feature');
+  commit('c.txt', 'c\n', 'the CR also adds c');
+  git('switch', '-q', 'main');
+  await call(hub, 'POST', '/api/crs/001/revisions', { head: 'feature', note: 'adds c' });
+  commit('a.txt', 'one\nTWO\n', 'a CR below rewrites the same line');
+  commit('b.txt', 'below\n', 'and adds b');
+  git('switch', '-q', 'feature');
+  git('reset', '-q', '--hard', 'main');
+  commit('a.txt', 'one\nTWO\nthree\n', 'redone on the new base');
+  commit('c.txt', 'c\n', 'c again');
+  git('switch', '-q', 'main');
+  await call(hub, 'POST', '/api/crs/001/revisions', { base: 'main', head: 'feature', note: 'redone' });
+
+  const since = (await (await call(hub, 'GET', '/cr/001/since/2/api/diff')).json()).patch;
+  assert.match(since, /^diff --git a\/a\.txt/m);
+  assert.match(since, /\+TWO/);
+  assert.doesNotMatch(since, /b\.txt|c\.txt/);
 });
 
 test('with ?agent=, the repo stream sends only that session\'s CRs and unclaimed ones', { skip }, async () => {
