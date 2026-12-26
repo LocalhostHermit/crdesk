@@ -28,7 +28,7 @@ test('githubSlug reads https and ssh remotes', () => {
   assert.equal(githubSlug('https://gitlab.com/me/hub'), null);
 });
 
-test('updateChecker asks at most once an hour and survives failures', async () => {
+test('updateChecker keeps an answer for an hour and a failure for 5 minutes', async () => {
   let clock = 0;
   let calls = 0;
   let answer = async () => ({ tag: 'v9.0.0', url: 'https://example.invalid/r' });
@@ -43,6 +43,17 @@ test('updateChecker asks at most once an hour and survives failures', async () =
   clock += 2 * 60 * 1000;
   assert.deepEqual(await check(), { current: version, canUpdate: true, latest: null, url: null, newer: false });
   assert.equal(calls, 2);
+
+  answer = async () => ({ tag: 'v9.1.0', url: 'https://example.invalid/r2' });
+  clock += 4 * 60 * 1000;
+  await check();
+  assert.equal(calls, 2, 'a failure is kept for 5 minutes');
+  clock += 60 * 1000;
+  assert.equal((await check()).latest, 'v9.1.0');
+  assert.equal(calls, 3);
+  clock += 59 * 60 * 1000;
+  await check();
+  assert.equal(calls, 3, 'a success is kept for an hour');
 });
 
 test('GET /api/update answers from the checker', { skip: !built && 'diffx is not built' }, async () => {
