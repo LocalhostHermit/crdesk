@@ -18,4 +18,8 @@ test('watchLine says what the owner did and where the comments are', () => {
   assert.equal(watchLine({ cr: '008', state: 'approved', revision: 1 }, base), 'crdesk: the owner approved CR-008 (revision 1).');
   assert.match(watchLine({ cr: '007', state: 'changes', revision: 2, sent: true }, base), /sent more comments on CR-007 \(revision 2\)\. Read them: curl -s http:\/\/127\.0\.0\.1:39700\/r\/x\/cr\/007\/api\/comments$/);
   assert.match(watchLine({ cr: '007', state: 'changes', revision: 2, sent: false }, base), /requested changes on CR-007/);
+  assert.equal(
+    watchLine({ cr: '006', state: 'cancelled', revision: 3, sent: false, base: '0123456789abcdef0123' }, base),
+    'crdesk: CR-006 was cancelled. Move any CRs stacked on it onto its base 0123456789ab (git rebase --onto 0123456789ab <its head> <branch>) and add a revision to each with the new base.',
+  );
 });

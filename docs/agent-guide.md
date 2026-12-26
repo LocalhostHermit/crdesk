@@ -230,6 +230,7 @@ its own CR, so several agents can work on different CRs of the same hub at the s
 |---|---|---|
 | 10 | approved | nothing; push only when the owner says "push" |
 | 11 | changes requested (or more comments sent) | step 3: read the CR's open threads and answer them, then step 5 |
+| 12 | cancelled | step 7: move any CRs stacked on it |
 | 1 | error (hub not running, connection lost) | check the hub, run it again |
 
 Run it so that you notice when it exits: if your agent can run a command in the background and
@@ -238,8 +239,8 @@ foreground.
 
 **With the Claude Code plugin** (`crdesk install claude-code`), skip `wait`. The plugin runs
 `crdesk watch --agent <session id>` in the background of every session: it prints one line, which
-reaches you as a notification, each time the owner approves one of your CRs, requests changes or
-sends more comments, even while you're idle. The line starts with `crdesk:` and names the CR, e.g.
+reaches you as a notification, each time the owner approves one of your CRs, requests changes,
+sends more comments or cancels it, even while you're idle. The line starts with `crdesk:` and names the CR, e.g.
 `crdesk: the owner requested changes on CR-017 (revision 2). Read the comments: curl -s ...`.
 
 A CR is yours when your session created it or last added a revision, replied or said `ready` on
@@ -313,6 +314,26 @@ The CR's `status` becomes `shipped` (it starts `open`): the home page moves it t
 and it takes no new revisions or decisions. It's refused (409) unless the CR's `review` is
 `approved`. Marking it again changes nothing.
 
+## 7. Cancelled CRs
+
+A CR that won't ship is cancelled: by the owner on its page, or by you when the owner asks:
+
+```bash
+curl -s -X POST $BASE/api/crs/<id>/cancel
+```
+
+Its `status` becomes `cancelled`: it leaves review (the home page has a Cancelled tab), keeps its
+comments, and takes no revisions or decisions. `POST $BASE/api/crs/<id>/reopen` brings it back in
+the review state it had. A shipped CR can't be cancelled.
+
+When a CR is cancelled, `wait` on it exits 12 and the plugin's watch prints
+`crdesk: CR-017 was cancelled. ...` with its base. No CR may build on a cancelled one: move every
+CR stacked on it onto its base, then add a revision to each with the new `base` and `head`:
+
+```bash
+git rebase --onto <cancelled CR's base> <cancelled CR's head> <branch>
+```
+
 ## Other API calls
 
 Hub level, under `http://127.0.0.1:<port>`:
@@ -328,7 +349,7 @@ One repo, under `$BASE`:
 | Call | Returns |
 |---|---|
 | `GET /api/crs` | all CRs, each with its `review` state |
-| `GET /api/crs/<id>` | one CR: title, status (`open` or `shipped`), revisions (base, head, note, file and line counts) |
+| `GET /api/crs/<id>` | one CR: title, status (`open`, `shipped` or `cancelled`), revisions (base, head, note, file and line counts) |
 | `GET /api/crs/<id>/description` | the description |
 | `GET /api/crs/<id>/revisions/<n>/patch` | the saved diff of revision n |
 | `GET /api/crs/<id>/guide` | the walkthrough (markdown) |
@@ -336,6 +357,8 @@ One repo, under `$BASE`:
 | `GET /api/crs/<id>/guide/check` | the walkthrough's coverage (step 2) |
 | `POST /api/crs/<id>/ready` | back to review after replies only (step 5) |
 | `POST /api/crs/<id>/shipped` | marks a pushed CR shipped (step 6) |
+| `POST /api/crs/<id>/cancel` | cancels a CR that won't ship (step 7) |
+| `POST /api/crs/<id>/reopen` | reopens a cancelled CR (step 7) |
 | `GET /api/crs/<id>/decisions` | a stream that sends the CR's approve / request changes as it happens (what `wait` uses) |
 
 ## Stopping

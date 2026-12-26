@@ -43,10 +43,11 @@ Commands:
   down     Stop serving the repo (its review data stays). The hub stops when none is left.
   status   Is the hub running, on which port, and which repos it serves.
   wait     Wait for the owner's decision on a CR: exits 10 when approved, 11 when changes
-           are requested or the owner sends more comments, 1 on error.
-  watch    Print a line each time the owner approves a CR of the repo, requests changes or
-           sends more comments, until stopped. Waits for the hub and the repo to be served,
-           and reconnects when the hub restarts. Agent plugins run it in the background.
+           are requested or the owner sends more comments, 12 when the CR is cancelled,
+           1 on error.
+  watch    Print a line each time the owner approves a CR of the repo, requests changes,
+           sends more comments or cancels a CR, until stopped. Waits for the hub and the repo
+           to be served, and reconnects when the hub restarts. Agent plugins run it in the background.
            With --agent, only for the CRs that agent session works on.
   update   Update the hub and restart it if it's running. A git clone pulls its current
            branch (fast-forward only) and rebuilds; a Homebrew install runs brew upgrade.
@@ -403,7 +404,7 @@ async function status() {
  * hear about their CR.
  */
 async function wait() {
-  const EXIT = { approved: 10, changes: 11 };
+  const EXIT = { approved: 10, changes: 11, cancelled: 12 };
   if (!/^\d{3,}$/.test(values.cr ?? '')) fail('--cr NNN is required: the CR to wait for, like 017');
   const repo = await requireRepo();
   const port = values.port ?? readJsonFile(STATE, null)?.port ?? DEFAULT_PORT;
@@ -423,7 +424,7 @@ async function wait() {
 
   try {
     for await (const { cr, state, revision, sent } of decisions(res.body)) {
-      const what = state === 'approved' ? 'approved' : sent ? 'changes requested, with new comments sent' : 'changes requested';
+      const what = state === 'approved' || state === 'cancelled' ? state : sent ? 'changes requested, with new comments sent' : 'changes requested';
       console.log(`CR-${cr} ${what} (revision ${revision})`);
       process.exit(EXIT[state]);
     }

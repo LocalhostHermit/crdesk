@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Check, RotateCw, Send } from 'lucide-react'
+import { Ban, Check, RotateCcw, RotateCw, Send } from 'lucide-react'
 import type { Decision, Review } from '../hooks/useReview'
 import { fullTime } from '../utils'
 
@@ -10,6 +10,7 @@ export interface ReviewControlsProps {
   /** Owner comments and replies not yet sent to the agent */
   unsent: number
   onDecide: (decision: Decision) => void
+  onCancel: (cancel: boolean) => void
   /** The page shows an older revision than the CR's latest */
   behind: boolean
 }
@@ -21,7 +22,7 @@ export interface ReviewControlsProps {
  * button, so nothing is decided on code the page doesn't show. Approve with unsent comments asks
  * first: approving wakes the agent as done, and it would never get them.
  */
-export function ReviewControls({ review, unsent, onDecide, behind }: ReviewControlsProps) {
+export function ReviewControls({ review, unsent, onDecide, onCancel, behind }: ReviewControlsProps) {
   const { state, decision, latest } = review
   const [confirming, setConfirming] = useState(false)
   const confirmRef = useRef<HTMLSpanElement>(null)
@@ -50,6 +51,23 @@ export function ReviewControls({ review, unsent, onDecide, behind }: ReviewContr
       </div>
     )
   }
+  if (review.cancelled) {
+    return (
+      <div className="review-controls">
+        <span className="review-pill review-pill-cancelled" title={`Cancelled ${fullTime(Date.parse(review.cancelled))}`}>
+          <Ban size={13} />
+          Cancelled
+        </span>
+        <button className="btn btn-sm btn-ghost" onClick={() => onCancel(false)}>
+          <RotateCcw size={13} />
+          Reopen
+        </button>
+      </div>
+    )
+  }
+  const cancel = () => {
+    if (window.confirm(`Cancel CR-${review.cr}? It leaves review and won't ship; you can reopen it. The agent moves any CRs stacked on it onto its base.`)) onCancel(true)
+  }
   const text =
     state === 'stale' ? `Approved rev ${decision!.revision}, now rev ${latest}` : state === 'approved' ? `Approved · rev ${decision!.revision}` : LABEL[state]
   const decided = state === 'approved' || state === 'changes' || state === 'stale'
@@ -69,6 +87,12 @@ export function ReviewControls({ review, unsent, onDecide, behind }: ReviewContr
       )}
       {review.canDecide && !behind && (
         <>
+          {state !== 'approved' && (
+            <button className="btn btn-sm review-cancel" onClick={cancel} title="Cancel this CR: it leaves review and won't ship">
+              <Ban size={13} />
+              <span className="review-cancel-label">Cancel CR</span>
+            </button>
+          )}
           {decided && (
             <button className="btn btn-sm btn-ghost" onClick={() => onDecide('clear')}>
               Undo

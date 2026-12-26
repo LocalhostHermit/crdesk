@@ -428,6 +428,42 @@ test('the owner deletes only unsent comments and replies, and a comment only wit
   assert.equal((await del('/cr/001/api/comments/nope/replies/x')).status, 404);
 });
 
+test('a cancelled CR leaves review until reopened, and its stream says so with its base', { skip }, async () => {
+  const hub = await hubWithCr();
+  const decide = (decision) => hub(new Request(`http://127.0.0.1${base()}/cr/001/api/review`, {
+    method: 'POST', headers: { 'content-type': 'application/json', origin: 'http://127.0.0.1', host: '127.0.0.1' }, body: JSON.stringify({ decision, revision: 1 }),
+  }));
+  assert.equal((await decide('changes')).status, 200);
+
+  const res = await hub(new Request(`http://127.0.0.1${base()}/api/decisions`));
+  const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+  assert.equal((await call(hub, 'POST', '/api/crs/001/cancel')).status, 200);
+  let text = '';
+  while (!text.includes('data: ')) text += (await reader.read()).value;
+  reader.cancel();
+  assert.deepEqual(JSON.parse(text.slice(text.indexOf('data: ') + 6).split('\n')[0]), { cr: '001', state: 'cancelled', revision: 1, sent: false, base: git('rev-parse', 'main') });
+
+  const cr = await (await call(hub, 'GET', '/api/crs/001')).json();
+  assert.equal(cr.status, 'cancelled');
+  assert.match(cr.cancelledAt, /^\d{4}-/);
+  const review = await (await call(hub, 'GET', '/cr/001/api/review')).json();
+  assert.equal(review.canDecide, false);
+  assert.equal(review.cancelled, cr.cancelledAt);
+  assert.equal((await decide('approved')).status, 409);
+  git('switch', '-q', 'feature');
+  commit('a.txt', 'one\ntwo\nthree\n', 'more');
+  git('switch', '-q', 'main');
+  assert.equal((await call(hub, 'POST', '/api/crs/001/revisions', { head: 'feature' })).status, 409);
+  assert.equal((await call(hub, 'POST', '/api/crs/001/shipped')).status, 409);
+  assert.equal((await call(hub, 'POST', '/api/crs/001/cancel')).status, 200, 'cancelling again changes nothing');
+
+  const reopened = await (await call(hub, 'POST', '/api/crs/001/reopen')).json();
+  assert.equal(reopened.status, 'open');
+  assert.equal(reopened.review, 'changes', 'back in the state it had');
+  assert.equal(reopened.cancelledAt, undefined);
+  assert.equal((await call(hub, 'POST', '/api/crs/001/revisions', { head: 'feature' })).status, 201);
+});
+
 test('with ?agent=, the repo stream sends only that session\'s CRs and unclaimed ones', { skip }, async () => {
   const hub = await hubWithCr(); // CR 001, made without X-Crdesk-Agent
   git('switch', '-q', '-c', 'other', 'main');
@@ -519,7 +555,7 @@ test('home page, and decisions on the CR page: pinned to the revision, same-orig
   const review = async (view = '') => (await call(hub, 'GET', `/cr/001/${view}api/review`)).json();
   const state = async () => (await (await call(hub, 'GET', '/api/crs/001')).json()).review;
 
-  assert.deepEqual(await review(), { cr: '001', title: 'T', branch: 'feature', state: 'pending', latest: 1, decision: null, shipped: null, sentAt: null, canDecide: true, home: '/', next: null });
+  assert.deepEqual(await review(), { cr: '001', title: 'T', branch: 'feature', state: 'pending', latest: 1, decision: null, shipped: null, sentAt: null, canDecide: true, cancelled: null, home: '/', next: null });
   assert.equal((await decide({ decision: 'approved', revision: 1 }, {})).status, 403);
   assert.equal((await decide({ decision: 'approved', revision: 1 }, { origin: 'http://evil.example', host: '127.0.0.1' })).status, 403);
   assert.equal((await decide({ decision: 'maybe', revision: 1 })).status, 400);

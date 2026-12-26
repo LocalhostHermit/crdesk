@@ -15,6 +15,8 @@ export interface Review {
   /** When the owner's comments were last sent to the agent (ISO), or null */
   sentAt: string | null
   canDecide: boolean
+  /** When the CR was cancelled (ISO), or null */
+  cancelled: string | null
   home: string
   next: { id: string; title: string } | null
 }
@@ -53,5 +55,20 @@ export function useReview(pageRevision: number | null = null) {
     [review, pageRevision, queryClient],
   )
 
-  return { review, decide }
+  /** Cancels the CR, or reopens it, through the repo's CR API. */
+  const setCancelled = useCallback(
+    async (cancel: boolean) => {
+      if (!review) return
+      const url = window.location.pathname.replace(/\/cr\/\d+\/.*$/, `/api/crs/${review.cr}/${cancel ? 'cancel' : 'reopen'}`)
+      const res = await fetch(url, { method: 'POST' })
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}))
+        alert(body.error ?? `Failed (${res.status})`)
+      }
+      await queryClient.invalidateQueries({ queryKey: REVIEW_KEY })
+    },
+    [review, queryClient],
+  )
+
+  return { review, decide, setCancelled }
 }

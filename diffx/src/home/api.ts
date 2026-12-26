@@ -14,8 +14,9 @@ export interface Cr {
   id: string
   title: string
   review: ReviewState
-  status: 'open' | 'shipped'
+  status: 'open' | 'shipped' | 'cancelled'
   shippedAt?: string
+  cancelledAt?: string
   revisions: Revision[]
   openThreads?: number
   repo: string

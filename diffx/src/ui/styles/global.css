@@ -1591,5 +1591,19 @@ body {
 .review-pill-approved { background: var(--success-soft); color: var(--success); }
 .review-pill-changes { background: var(--danger-soft); color: var(--danger); }
 .review-pill-shipped { background: var(--bg-muted); color: var(--text-secondary); }
+.review-pill-cancelled { background: var(--bg-muted); color: var(--text-secondary); }
+
+/* Cancel CR: quiet grey text with its label, turning red on hover */
+.review-cancel {
+    gap: 4px;
+    color: var(--text-secondary);
+    border-color: transparent;
+    background: transparent;
+}
+
+.review-cancel:hover:not(:disabled) {
+    color: var(--danger);
+    background: var(--danger-soft);
+}
 
 .review-approve { font-weight: 600; }

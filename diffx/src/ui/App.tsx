@@ -56,9 +56,9 @@ export function App() {
     useComments()
   const description = useDescription()
   const views = useViews()
-  const { review, decide } = useReview(diffRevision)
+  const { review, decide, setCancelled } = useReview(diffRevision)
   // Marks on comments not yet sent to the agent; none on a shipped CR or an older revision.
-  const sentAt = review && !review.shipped && review.canDecide ? (review.sentAt ? Date.parse(review.sentAt) : null) : undefined
+  const sentAt = review && !review.shipped && !review.cancelled && review.canDecide ? (review.sentAt ? Date.parse(review.sentAt) : null) : undefined
   const unsent = sentAt === undefined ? 0 : countUnsent(comments, sentAt)
 
   useEffect(() => {
@@ -331,7 +331,7 @@ export function App() {
         onCopyComments={copyAllComments}
         views={shownViews}
         review={review}
-        controls={{ unsent, onDecide: decide, behind: newerRevision }}
+        controls={{ unsent, onDecide: decide, onCancel: setCancelled, behind: newerRevision }}
         onHelp={tour.replay}
       />
       <div className="app-body">

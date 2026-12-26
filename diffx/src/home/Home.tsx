@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Check, ChevronDown, ChevronRight, MessageSquare, Search } from 'lucide-react'
+import { Ban, Check, ChevronDown, ChevronRight, MessageSquare, Search } from 'lucide-react'
 import { type Cr, crKey, useCrs } from './api'
 import { ThemeToggle } from '../ui/components/ThemeToggle'
 import { ScrollTop } from '../ui/components/ScrollTop'
@@ -10,17 +10,22 @@ import { Tour, TourWelcome, type TourStep } from '../ui/tour/Tour'
 import { useTour } from '../ui/tour/useTour'
 import { HelpButton } from '../ui/tour/HelpButton'
 
-type TabKey = 'all' | 'review' | 'changes' | 'approved' | 'shipped'
+type TabKey = 'all' | 'review' | 'changes' | 'approved' | 'shipped' | 'cancelled'
 
 const shipped = (cr: Cr) => cr.status === 'shipped'
-const waiting = (cr: Cr) => !shipped(cr) && (cr.review === 'pending' || cr.review === 'stale')
+const cancelled = (cr: Cr) => cr.status === 'cancelled'
+const open = (cr: Cr) => cr.status === 'open'
+const waiting = (cr: Cr) => open(cr) && (cr.review === 'pending' || cr.review === 'stale')
+/** Tabs of CRs that are out of review, newest first, shown a page at a time. */
+const closedTab = (tab: TabKey) => tab === 'shipped' || tab === 'cancelled'
 
 const TABS: { key: TabKey; label: string; match: (cr: Cr) => boolean }[] = [
-  { key: 'all', label: 'All', match: (cr) => !shipped(cr) },
+  { key: 'all', label: 'All', match: open },
   { key: 'review', label: 'Needs review', match: waiting },
-  { key: 'changes', label: 'Changes requested', match: (cr) => !shipped(cr) && cr.review === 'changes' },
-  { key: 'approved', label: 'Approved', match: (cr) => !shipped(cr) && cr.review === 'approved' },
+  { key: 'changes', label: 'Changes requested', match: (cr) => open(cr) && cr.review === 'changes' },
+  { key: 'approved', label: 'Approved', match: (cr) => open(cr) && cr.review === 'approved' },
   { key: 'shipped', label: 'Shipped', match: shipped },
+  { key: 'cancelled', label: 'Cancelled', match: cancelled },
 ]
 
 const TAB_KEY = 'reviews-filter'
@@ -34,7 +39,7 @@ const TOUR: TourStep[] = [
   {
     target: '.home-tabs',
     title: 'Find CRs by state',
-    body: <p><b>All</b> is everything not shipped yet. The other tabs narrow it to what needs your review, what you sent back, what you approved, and what has shipped.</p>,
+    body: <p><b>All</b> is everything still in review. The other tabs narrow it to what needs your review, what you sent back and what you approved, or show what has shipped or was cancelled.</p>,
   },
   {
     target: '.repo-card-h',
@@ -67,7 +72,8 @@ const latest = (cr: Cr) => cr.revisions[cr.revisions.length - 1]
 /** Waiting on you first, then changes requested, then approved; newest first within each. */
 const rank = (cr: Cr) => (waiting(cr) ? 0 : cr.review === 'changes' ? 1 : 2)
 const byAttention = (a: Cr, b: Cr) => rank(a) - rank(b) || Date.parse(latest(b).createdAt) - Date.parse(latest(a).createdAt)
-const byShipped = (a: Cr, b: Cr) => Date.parse(b.shippedAt ?? '') - Date.parse(a.shippedAt ?? '')
+const closedAt = (cr: Cr) => Date.parse(cr.shippedAt ?? cr.cancelledAt ?? '')
+const byClosed = (a: Cr, b: Cr) => closedAt(b) - closedAt(a)
 
 /** A home folder shown as ~. */
 const tidyPath = (p: string) => p.replace(/^(\/home|\/Users)\/[^/]+/, '~')
@@ -103,7 +109,7 @@ export function Home() {
   // Repos with something waiting on you come first, then those with changes requested.
   const need = (key: string) => {
     const mine = crs.filter((cr) => cr.repo === key)
-    return mine.filter(waiting).length * 1000 + mine.filter((cr) => !shipped(cr) && cr.review === 'changes').length
+    return mine.filter(waiting).length * 1000 + mine.filter((cr) => open(cr) && cr.review === 'changes').length
   }
   const ordered = [...repos].sort((a, b) => need(b.key) - need(a.key) || a.key.localeCompare(b.key))
   // A repo shows when it has CRs in this tab; on All, every repo shows (an empty one as one line).
@@ -141,16 +147,16 @@ export function Home() {
               <span className="home-c-rev">Revision</span>
               <span className="home-c-size">Size</span>
               <span className="home-c-thr">Threads</span>
-              <span className="home-c-ago">{tab === 'shipped' ? 'Shipped' : 'Updated'}</span>
+              <span className="home-c-ago">{tab === 'shipped' ? 'Shipped' : tab === 'cancelled' ? 'Cancelled' : 'Updated'}</span>
             </div>
             {cards.length === 0 && <p className="home-empty">{isLoading ? 'Loading…' : 'Nothing here.'}</p>}
             {cards.map((repo) => {
               const all = crs.filter((cr) => cr.repo === repo.key)
-              let rows = inTab.filter((cr) => cr.repo === repo.key).sort(tab === 'shipped' ? byShipped : byAttention)
-              const open = rows.length > 0 && !collapsed.has(repo.key)
+              let rows = inTab.filter((cr) => cr.repo === repo.key).sort(closedTab(tab) ? byClosed : byAttention)
+              const expanded = rows.length > 0 && !collapsed.has(repo.key)
               let fold = 0
               let more = 0
-              if (tab === 'shipped') {
+              if (closedTab(tab)) {
                 const limit = shownShipped[repo.key] ?? SHIPPED_PAGE
                 more = rows.length - limit
                 rows = rows.slice(0, limit)
@@ -163,15 +169,15 @@ export function Home() {
               }
               return (
                 <section className="repo-card" key={repo.key}>
-                  <button className="repo-card-h" onClick={() => rows.length && toggle(repo.key)} aria-expanded={open}>
-                    {open ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                  <button className="repo-card-h" onClick={() => rows.length && toggle(repo.key)} aria-expanded={expanded}>
+                    {expanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
                     <b>{repo.key}</b>
                     <span className="repo-path" title={repo.path}>
                       {tidyPath(repo.path)}
                     </span>
                     <Summary crs={all} onShipped={() => choose('shipped')} />
                   </button>
-                  {open && (
+                  {expanded && (
                     <>
                       {rows.map((cr) => (
                         <Row key={crKey(cr)} cr={cr} openThreads={cr.openThreads} />
@@ -226,8 +232,8 @@ function Summary({ crs, onShipped }: { crs: Cr[]; onShipped: () => void }) {
   const n = (f: (cr: Cr) => boolean) => crs.filter(f).length
   const parts: [number, string, string][] = [
     [n(waiting), 'attention', 'to review'],
-    [n((cr) => !shipped(cr) && cr.review === 'changes'), 'danger', 'changes requested'],
-    [n((cr) => !shipped(cr) && cr.review === 'approved'), 'success', 'approved'],
+    [n((cr) => open(cr) && cr.review === 'changes'), 'danger', 'changes requested'],
+    [n((cr) => open(cr) && cr.review === 'approved'), 'success', 'approved'],
   ]
   const ship = n(shipped)
   return (
@@ -269,7 +275,7 @@ function Row({ cr, openThreads }: { cr: Cr; openThreads?: number }) {
   const isShipped = shipped(cr)
   const [cls, label] = STATE[cr.review]
   const total = rev.additions + rev.deletions
-  const when = isShipped && cr.shippedAt ? cr.shippedAt : rev.createdAt
+  const when = (isShipped && cr.shippedAt) || (cancelled(cr) && cr.cancelledAt) || rev.createdAt
   return (
     <a className={`home-row${waiting(cr) ? ' attn' : ''}`} href={href}>
       <span>
@@ -277,6 +283,11 @@ function Row({ cr, openThreads }: { cr: Cr; openThreads?: number }) {
           <span className="home-state shipped">
             <Check size={12} />
             Shipped
+          </span>
+        ) : cancelled(cr) ? (
+          <span className="home-state shipped">
+            <Ban size={12} />
+            Cancelled
           </span>
         ) : (
           <span className={`home-state ${cls}`}>
