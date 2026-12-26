@@ -135,3 +135,48 @@ test('up / down / status / start / stop', { skip }, async () => {
   assert.match(run(b, 'down', '--port', port).out, /stopped serving[\s\S]*stopped \(port/);
   assert.ok(!alive(pid3));
 });
+
+test('uninstall lists what it removes, asks, then removes it; --purge also deletes review data', { skip }, async () => {
+  const port = String(await freePort());
+  const repo = makeRepo('gamma');
+  assert.equal(run(repo, 'up', '--port', port).code, 0);
+  const g = (...args) => execFileSync('git', ['-C', repo, ...args]);
+  g('switch', '-q', '-c', 'f');
+  fs.writeFileSync(path.join(repo, 'a.txt'), 'b\n');
+  g('-c', 'user.name=t', '-c', 'user.email=t@example.invalid', 'commit', '-q', '-am', 'change');
+  g('switch', '-q', 'main');
+  const created = await fetch(`http://127.0.0.1:${port}/r/gamma/api/crs`, {
+    method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ title: 'T', description: 'D', base: 'main', head: 'f' }),
+  });
+  assert.equal(created.status, 201);
+  assert.ok(fs.existsSync(path.join(repo, DATA_DIR)));
+  assert.notEqual(execFileSync('git', ['-C', repo, 'for-each-ref', `refs/${NAME}/`], { encoding: 'utf8' }), '');
+  assert.equal(run(repo, 'install', 'codex').code, 0);
+  assert.equal(run(repo, 'install', 'gemini').code, 0);
+  const aider = path.join(tmp, 'home', '.aider.conf.yml');
+  fs.writeFileSync(aider, 'model: x\n');
+  assert.equal(run(repo, 'install', 'aider').code, 0);
+  assert.match(fs.readFileSync(aider, 'utf8'), /read:/);
+  const skill = path.join(tmp, 'home', '.agents', 'skills', NAME, 'SKILL.md');
+  const gemini = path.join(tmp, 'home', '.gemini', 'commands', `${NAME}.toml`);
+  fs.appendFileSync(gemini, '\n# mine\n');
+  const pid = hubPid();
+
+  const asked = run(repo, 'uninstall', '--port', port);
+  assert.equal(asked.code, 1, 'without a terminal to ask on, it needs --yes');
+  assert.match(asked.out, /will:[\s\S]*stop the hub[\s\S]*delete .*SKILL\.md[\s\S]*keep .*\.toml \(you edited it\)[\s\S]*add --yes/);
+  assert.ok(alive(pid));
+
+  const done = run(repo, 'uninstall', '--yes', '--purge', '--port', port);
+  assert.equal(done.code, 0, done.out);
+  assert.ok(!alive(pid));
+  assert.ok(!fs.existsSync(skill));
+  assert.ok(!fs.existsSync(path.dirname(skill)), "crdesk's empty skill folder goes too");
+  assert.ok(fs.existsSync(gemini), 'an edited file stays');
+  assert.equal(fs.readFileSync(aider, 'utf8'), 'model: x\n', "the guide comes out of Aider's config");
+  assert.ok(!fs.existsSync(path.join(state, NAME)));
+  assert.ok(!fs.existsSync(path.join(repo, DATA_DIR)));
+  assert.equal(execFileSync('git', ['-C', repo, 'for-each-ref', `refs/${NAME}/`], { encoding: 'utf8' }), '');
+  assert.doesNotMatch(fs.readFileSync(path.join(repo, '.git', 'info', 'exclude'), 'utf8'), new RegExp(`^${DATA_DIR.replace('.', '\\.')}/$`, 'm'));
+  assert.match(done.out, /a git clone: delete it yourself/);
+});

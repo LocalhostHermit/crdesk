@@ -6,7 +6,7 @@
  * State, outside any repo, in STATE_DIR: hub.json (pid, port, tailnet), hub.log, repos.json (the
  * repos to serve, so a restarted hub serves them all again).
  */
-import { execFileSync, spawn } from 'node:child_process';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -18,6 +18,7 @@ import { migrateState } from '../lib/migrate.js';
 import { DATA_DIR, NAME, STATE_DIR } from '../lib/name.js';
 import { AGENTS, findInstalled, install, refresh, render, stableHubDir } from '../lib/install.js';
 import { PLUGIN_ID, PluginError, notOnPath, registerPlugin, removeOldSkill, writePlugin } from '../lib/claude-plugin.js';
+import { describePlan, purgeRepo, removeAgentFile, uninstallPlan } from '../lib/uninstall.js';
 import { brewUpgrade, installKind, removeOldExecutable, replaceExecutable } from '../lib/update.js';
 import { GUIDE_COPY, serve } from '../lib/serve.js';
 import { OWN_DIR, SEA, agentCommand, self } from '../lib/self.js';
@@ -58,6 +59,12 @@ Commands:
            given.
   guide    Print the guide for coding agents: how to create CRs, read comments, reply and
            wait for the owner.
+  uninstall
+           Remove crdesk from this computer: stop the hub, remove the Claude Code plugin,
+           the agent files it installed that you haven't edited, the guide in Aider's config,
+           its state folder and the executable (brew uninstall for Homebrew; on Windows its
+           folder also comes off your PATH). Lists what it will remove and asks first.
+           Each repo's review data stays unless you pass --purge.
   install AGENT
            Teach a coding agent to use the hub: writes its skill, command or rules file,
            for every project (in your home folder) or, with --project, for the repo you're
@@ -75,6 +82,8 @@ Options:
                  (watch)
   --project      install for the repo you're in, not for every project (install)
   --force        replace a different or edited file that's in the way (install)
+  --yes, -y      don't ask before removing (uninstall)
+  --purge        also delete each repo's review data and hidden refs (uninstall)
   --refresh      rewrite the agent files crdesk installed that are out of date, except
                  ones you edited, and switch an old Claude Code skill to the plugin
                  (install, without AGENT)
@@ -107,6 +116,8 @@ try {
       project: { type: 'boolean', default: false },
       force: { type: 'boolean', default: false },
       refresh: { type: 'boolean', default: false },
+      yes: { type: 'boolean', short: 'y', default: false },
+      purge: { type: 'boolean', default: false },
       help: { type: 'boolean', short: 'h', default: false },
       version: { type: 'boolean', short: 'v', default: false },
     },
@@ -546,6 +557,89 @@ async function installAgent() {
   console.log(`Next: ${spec.use}.`);
 }
 
+/** The Windows user PATH, as install.ps1 sets it. */
+function windowsUserPath() {
+  const r = spawnSync('powershell.exe', ['-NoProfile', '-Command', "[Environment]::GetEnvironmentVariable('Path', 'User')"], { encoding: 'utf8' });
+  return r.status === 0 ? r.stdout.trim() : '';
+}
+
+/** `uninstall`: shows what it will remove, asks (unless --yes), then removes it. */
+async function uninstall() {
+  const at = agentFiles();
+  const kind = installKind(HUB_DIR);
+  const steps = uninstallPlan({
+    installed: findInstalled(at),
+    pluginDir: PLUGIN_DIR,
+    install: kind,
+    exe: process.execPath,
+    hubDir: HUB_DIR,
+    stateDir: STATE_DIR,
+    repos: at.repos,
+    purge: values.purge,
+    aiderConfig: path.join(os.homedir(), '.aider.conf.yml'),
+    aiderGuide: SEA ? GUIDE_COPY : path.join(stableHubDir(HUB_DIR), 'docs', 'agent-guide.md'),
+    userPath: process.platform === 'win32' ? windowsUserPath() : null,
+  });
+  const hub = await running(values.port === undefined ? undefined : Number(values.port));
+  console.log(`${NAME} uninstall will:\n${hub ? `  stop the hub on port ${hub.port}\n` : ''}${describePlan(steps)}`);
+  if (!values.yes) {
+    if (!process.stdin.isTTY) fail('add --yes to uninstall without being asked');
+    const { createInterface } = await import('node:readline/promises');
+    const rl = createInterface({ input: process.stdin, output: process.stdout });
+    const answer = await rl.question('Go ahead? [y/N] ');
+    rl.close();
+    if (!/^y(es)?$/i.test(answer.trim())) return console.log('nothing removed');
+  }
+
+  if (hub?.pid) await stopHub(hub);
+  else if (hub) console.log(`note: the hub on port ${hub.port} wasn't started by "up"; stop it yourself`);
+  for (const step of steps) {
+    if (step.kind === 'plugin') {
+      for (const args of [['plugin', 'uninstall', PLUGIN_ID], ['plugin', 'marketplace', 'remove', NAME]]) {
+        const r = spawnSync('claude', args, { stdio: 'ignore', shell: process.platform === 'win32' });
+        if (r.status !== 0) console.log(`note: "claude ${args.join(' ')}" didn't work; run it yourself`);
+      }
+      console.log('removed the Claude Code plugin');
+    } else if (step.kind === 'file') {
+      removeAgentFile(step.path);
+      console.log(`deleted ${step.path}`);
+    } else if (step.kind === 'data') {
+      purgeRepo(path.dirname(step.path));
+      console.log(`deleted ${step.path}`);
+    } else if (step.kind === 'aider') {
+      fs.writeFileSync(step.path, step.text);
+      console.log(`took the guide out of ${step.path}`);
+    } else if (step.kind === 'path') {
+      const kept = windowsUserPath().split(';').filter((p) => p && p.toLowerCase() !== step.path.toLowerCase()).join(';');
+      const r = spawnSync('powershell.exe', ['-NoProfile', '-Command', "[Environment]::SetEnvironmentVariable('Path', $env:KEPT, 'User')"], { env: { ...process.env, KEPT: kept }, stdio: 'ignore' });
+      console.log(r.status === 0 ? `took ${step.path} off your PATH` : `note: take ${step.path} off your PATH yourself`);
+    }
+  }
+  const exe = steps.find((s) => s.kind === 'exe');
+  if (exe?.install === 'homebrew') {
+    if (spawnSync('brew', ['uninstall', NAME], { stdio: 'inherit' }).status !== 0) console.log(`note: run "brew uninstall ${NAME}" yourself`);
+  } else if (exe?.install === 'script') {
+    fs.rmSync(exe.path, { recursive: true, force: true });
+    console.log(`deleted ${exe.path}`);
+  } else if (exe?.install === 'binary') {
+    if (process.platform === 'win32') {
+      // a running .exe can't be deleted: a detached shell deletes it once this process has exited
+      spawn('cmd.exe', ['/d', '/c', `ping -n 3 127.0.0.1 >nul & del /f /q "${exe.path}"`], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
+    } else {
+      fs.rmSync(exe.path, { force: true });
+    }
+    console.log(`removed ${exe.path}`);
+  }
+  if (steps.some((s) => s.kind === 'state')) {
+    fs.rmSync(STATE_DIR, { recursive: true, force: true });
+    console.log(`deleted ${STATE_DIR}`);
+  }
+  for (const s of steps.filter((s) => s.kind === 'kept' || s.kind === 'note')) {
+    console.log(`${s.kind === 'kept' ? 'kept' : 'left'} ${s.path} (${s.note})`);
+  }
+  console.log(`${NAME} is uninstalled.`);
+}
+
 if (serving) {
   // the hub keeps the process running
 } else if (values.version) {
@@ -553,7 +647,7 @@ if (serving) {
 } else if (values.help || positionals[0] === 'help') {
   process.stdout.write(USAGE);
 } else {
-  const commands = { start, stop, up, down, status, wait, watch: watchCommand, update, guide, install: installAgent };
+  const commands = { start, stop, up, down, status, wait, watch: watchCommand, update, uninstall, guide, install: installAgent };
   const command = commands[positionals[0]];
   if (!command || positionals.length > (command === installAgent ? 2 : 1)) {
     fail(`${positionals[0] ? `unknown command: ${positionals.join(' ')}` : 'no command given'}\n\n${USAGE}`);

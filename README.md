@@ -127,6 +127,7 @@ crdesk stop                # stop the hub
 crdesk wait --cr 017       # wait for Approve (exit 10), Request changes (11) or a cancel (12)
 crdesk install <agent>     # set up a coding agent; with no agent, list them
 crdesk update              # update the way you installed it, and restart the hub
+crdesk uninstall [--purge] # remove crdesk (asks first); --purge also deletes review data
 crdesk guide               # print the guide for coding agents
 crdesk --help              # every command and option
 ```
