@@ -27,7 +27,7 @@ import { crTourSteps } from './tour/crTour'
 import { useDescription } from './hooks/useDescription'
 import { useViews } from './hooks/useViews'
 import { useReview } from './hooks/useReview'
-import { SentAt, countUnsent } from './sent'
+import { SentAt, countForAgent, countUnsent } from './sent'
 import { SidebarStorage } from './sidebarStorage'
 import { lineText, placeComment, type Placement, type PlacedComment } from './commentPlacement'
 import { useCommentPlaces } from './hooks/useCommentPlaces'
@@ -60,6 +60,7 @@ export function App() {
   // Marks on comments not yet sent to the agent; none on a shipped CR or an older revision.
   const sentAt = review && !review.shipped && !review.cancelled && review.canDecide ? (review.sentAt ? Date.parse(review.sentAt) : null) : undefined
   const unsent = sentAt === undefined ? 0 : countUnsent(comments, sentAt)
+  const forAgent = sentAt === undefined ? 0 : countForAgent(comments)
 
   useEffect(() => {
     document.title = review ? `CR-${review.cr} · ${review.title} · crdesk` : repoName ? `${repoName} · crdesk` : 'crdesk'
@@ -331,7 +332,7 @@ export function App() {
         onCopyComments={copyAllComments}
         views={shownViews}
         review={review}
-        controls={{ unsent, onDecide: decide, onCancel: setCancelled, behind: newerRevision }}
+        controls={{ unsent, forAgent, onDecide: decide, onCancel: setCancelled, behind: newerRevision }}
         onHelp={tour.replay}
       />
       <div className="app-body">

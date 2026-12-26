@@ -59,6 +59,8 @@ async function hubWithCr() {
 }
 
 const comment = { filePath: 'a.txt', side: 'additions', lineNumber: 2, lineContent: 'two', body: 'why?' };
+// A comment for the agent, so Request changes has something to send.
+const ask = (hub, id = '001') => call(hub, 'POST', `/cr/${id}/api/comments`, comment);
 
 test('a CR is served under /cr/NNN/: its diff and the page; its assets come from /assets/', { skip }, async () => {
   const hub = await hubWithCr();
@@ -446,6 +448,7 @@ test('a cancelled CR leaves review until reopened, and its stream says so with i
   const decide = (decision) => hub(new Request(`http://127.0.0.1${base()}/cr/001/api/review`, {
     method: 'POST', headers: { 'content-type': 'application/json', origin: 'http://127.0.0.1', host: '127.0.0.1' }, body: JSON.stringify({ decision, revision: 1 }),
   }));
+  await ask(hub);
   assert.equal((await decide('changes')).status, 200);
 
   const res = await hub(new Request(`http://127.0.0.1${base()}/api/decisions`));
@@ -474,6 +477,7 @@ test('a cancelled CR leaves review until reopened, and its stream says so with i
   assert.equal(reopened.status, 'open');
   assert.equal(reopened.review, 'changes', 'back in the state it had');
   assert.equal(reopened.cancelledAt, undefined);
+  await call(hub, 'GET', '/cr/001/api/comments'); // the agent reads what was sent
   assert.equal((await call(hub, 'POST', '/api/crs/001/revisions', { head: 'feature' })).status, 201);
 });
 
@@ -513,6 +517,7 @@ test('with ?agent=, the repo stream sends only that session\'s CRs and unclaimed
   const a = await open('session-a');
   const b = await open('session-b');
   assert.equal((await decide('002', 'approved')).status, 200); // session-a's CR: only a hears it
+  await ask(hub, '001');
   assert.equal((await decide('001', 'changes')).status, 200); // no session's CR: both hear it
   assert.deepEqual([await a.next(), await a.next()], ['002', '001']);
   assert.equal(await b.next(), '001');
@@ -527,6 +532,7 @@ test('decisions on every CR of a repo: one stream, from now on', { skip }, async
     headers: { 'content-type': 'application/json', origin: 'http://127.0.0.1', host: '127.0.0.1' },
     body: JSON.stringify({ decision, revision: 1 }),
   }));
+  await ask(hub);
   assert.equal((await decide('changes')).status, 200);
   // Opened after "changes": that one isn't repeated, only what happens next.
   const res = await hub(new Request(`http://127.0.0.1${base()}/api/decisions`));
@@ -583,12 +589,15 @@ test('home page, and decisions on the CR page: pinned to the revision, same-orig
   assert.equal((await review('rev/1/')).canDecide, false);
   assert.equal((await decide({ decision: 'approved', revision: 2 }, undefined, 'rev/1/')).status, 403);
   assert.equal((await decide({ decision: 'approved', revision: 1 })).status, 409);
+  assert.equal((await decide({ decision: 'changes', revision: 2 }, undefined, 'since/1/')).status, 409, 'nothing for the agent yet');
+  await ask(hub);
   assert.equal((await decide({ decision: 'changes', revision: 2 }, undefined, 'since/1/')).status, 200);
   assert.equal(await state(), 'changes');
 
   git('switch', '-q', 'feature');
   commit('a.txt', 'one\ntwo\nthree\nfour\n', 'second fix');
   git('switch', '-q', 'main');
+  await call(hub, 'GET', '/cr/001/api/comments'); // the agent reads what was sent
   await call(hub, 'POST', '/api/crs/001/revisions', { head: 'feature' });
   assert.equal(await state(), 'pending');
   assert.equal((await decide({ decision: 'changes', revision: 3 })).status, 200);
@@ -614,7 +623,9 @@ test('ready: back to review after replies only, never over an approval', { skip 
   // Changes requested: refused until the agent has replied since.
   await call(hub, 'POST', `/cr/001/api/comments/${added.id}/replies`, { body: 'old answer', author: 'agent' });
   await new Promise((r) => setTimeout(r, 5));
-  await decide('changes');
+  assert.equal((await decide('changes')).status, 409, 'the agent answered last: nothing to act on');
+  await ask(hub);
+  assert.equal((await decide('changes')).status, 200);
   await call(hub, 'POST', `/cr/001/api/comments/${added.id}/replies`, { body: 'owner again', author: 'user' });
   assert.equal((await ready()).status, 409);
   assert.equal(await state(), 'changes');
@@ -716,6 +727,8 @@ test('wait exits as soon as the owner decides: 10 approved, 11 changes requested
     assert.deepEqual(await first, { code: 10, out: 'CR-001 approved (revision 1)\n' });
     assert.ok(Date.now() - t0 < 1000);
     await settle();
+    await ask(hub, '001');
+    await ask(hub, '002');
     await decide('changes', '002');
     assert.deepEqual(await second, { code: 11, out: 'CR-002 changes requested (revision 1)\n' });
 

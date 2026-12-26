@@ -10,6 +10,11 @@ export const SentAt = createContext<number | null | undefined>(undefined)
 /** An owner message written after the last send: the agent hasn't been sent it. */
 export const unsent = (createdAt: number, sentAt: number | null) => sentAt === null || createdAt > sentAt
 
+/** Open threads where the owner wrote last: the ones Request changes gives the agent to act on. */
+export function countForAgent(comments: ReviewComment[]): number {
+  return comments.filter((c) => c.status === 'open' && (c.replies?.at(-1)?.author ?? 'user') === 'user').length
+}
+
 /** How many owner messages in open threads haven't been sent to the agent. */
 export function countUnsent(comments: ReviewComment[], sentAt: number | null): number {
   let n = 0

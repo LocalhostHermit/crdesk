@@ -9,6 +9,8 @@ export interface ReviewControlsProps {
   review: Review
   /** Owner comments and replies not yet sent to the agent */
   unsent: number
+  /** Open threads where the owner wrote last: without one, Request changes has nothing to send */
+  forAgent: number
   onDecide: (decision: Decision) => void
   onCancel: (cancel: boolean) => void
   /** The page shows an older revision than the CR's latest */
@@ -20,9 +22,10 @@ export interface ReviewControlsProps {
  * are requested, comments added after that are sent with "Send to agent", in Request changes' place.
  * When the agent has added a revision since the page loaded, the decisions give way to one Reload
  * button, so nothing is decided on code the page doesn't show. Approve with unsent comments asks
- * first: approving wakes the agent as done, and it would never get them.
+ * first: approving wakes the agent as done, and it would never get them. Request changes needs an
+ * open thread where the owner wrote last, so the agent always has something to act on.
  */
-export function ReviewControls({ review, unsent, onDecide, onCancel, behind }: ReviewControlsProps) {
+export function ReviewControls({ review, unsent, forAgent, onDecide, onCancel, behind }: ReviewControlsProps) {
   const { state, decision, latest } = review
   const [confirming, setConfirming] = useState(false)
   const confirmRef = useRef<HTMLSpanElement>(null)
@@ -99,7 +102,12 @@ export function ReviewControls({ review, unsent, onDecide, onCancel, behind }: R
             </button>
           )}
           {state !== 'changes' && state !== 'approved' && (
-            <button className="btn btn-sm review-changes" onClick={() => onDecide('changes')}>
+            <button
+              className="btn btn-sm review-changes"
+              disabled={forAgent === 0}
+              title={forAgent === 0 ? 'Add a comment for the agent first' : undefined}
+              onClick={() => onDecide('changes')}
+            >
               Request changes
             </button>
           )}
