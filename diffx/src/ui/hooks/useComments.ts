@@ -31,12 +31,23 @@ export function useComments() {
   })
 
   const removeMutation = useMutation({
-    mutationFn: async (id: string) => {
-      await fetch(`api/comments/${id}`, { method: 'DELETE' })
-      return id
+    mutationFn: async ({ id, replyId }: { id: string; replyId?: string }) => {
+      const res = await fetch(replyId ? `api/comments/${id}/replies/${replyId}` : `api/comments/${id}`, { method: 'DELETE' })
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}))
+        alert(body.error ?? `Delete failed (${res.status})`)
+        await queryClient.invalidateQueries({ queryKey: COMMENTS_KEY })
+        return null
+      }
+      return { id, replyId }
     },
-    onSuccess: (id) => {
-      queryClient.setQueryData<ReviewComment[]>(COMMENTS_KEY, (prev = []) => prev.filter((c) => c.id !== id))
+    onSuccess: (removed) => {
+      if (!removed) return
+      queryClient.setQueryData<ReviewComment[]>(COMMENTS_KEY, (prev = []) =>
+        removed.replyId
+          ? prev.map((c) => (c.id === removed.id ? { ...c, replies: c.replies.filter((r) => r.id !== removed.replyId) } : c))
+          : prev.filter((c) => c.id !== removed.id),
+      )
     },
   })
 
@@ -80,8 +91,8 @@ export function useComments() {
   )
 
   const removeComment = useCallback(
-    (id: string) => {
-      removeMutation.mutate(id)
+    (id: string, replyId?: string) => {
+      removeMutation.mutate({ id, replyId })
     },
     [removeMutation],
   )

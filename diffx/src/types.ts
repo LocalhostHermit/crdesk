@@ -33,7 +33,7 @@ export interface BinaryFileInfo {
 /** What the page does with comments, for every view that shows them. */
 export interface CommentActions {
   onAddComment: (filePath: string, side: ReviewComment['side'], lineNumber: number, lineContent: string, body: string, startLineNumber?: number, startSide?: ReviewComment['side']) => void
-  onDeleteComment: (id: string) => void
+  onDeleteComment: (id: string, replyId?: string) => void
   onReplyComment: (id: string, body: string) => void
   onResolveComment: (id: string) => void
   onReopenComment: (id: string) => void

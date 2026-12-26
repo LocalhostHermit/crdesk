@@ -116,8 +116,10 @@ test('comments are saved to disk and survive a new hub', { skip }, async () => {
 
   await call(again, 'PUT', `/cr/001/api/comments/${created.id}`, { status: 'resolved' });
   assert.equal(JSON.parse(fs.readFileSync(file, 'utf8'))[0].status, 'resolved');
-  await call(again, 'DELETE', `/cr/001/api/comments/${created.id}`);
-  assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')), []);
+  const lone = await (await call(again, 'POST', '/cr/001/api/comments', comment)).json();
+  assert.equal(JSON.parse(fs.readFileSync(file, 'utf8')).length, 2);
+  await call(again, 'DELETE', `/cr/001/api/comments/${lone.id}`);
+  assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')).map((c) => c.id), [created.id]);
 });
 
 test('a new revision changes the diff and keeps the comments', { skip }, async () => {
@@ -393,6 +395,37 @@ test('the review info names the next CR: stacks bottom up, then by number', { sk
   assert.equal(await next('003'), '002');
   assert.equal(await next('002'), null);
   assert.equal((await (await call(hub, 'GET', '/cr/001/api/review')).json()).next.title, 'Above');
+});
+
+test('the owner deletes only unsent comments and replies, and a comment only without replies', { skip }, async () => {
+  const hub = await hubWithCr();
+  const add = async () => (await (await call(hub, 'POST', '/cr/001/api/comments', comment)).json()).id;
+  const reply = async (id, author) => (await (await call(hub, 'POST', `/cr/001/api/comments/${id}/replies`, { body: 'r', author })).json()).replies.at(-1).id;
+  const del = (url) => call(hub, 'DELETE', url);
+
+  const lone = await add();
+  assert.equal((await del(`/cr/001/api/comments/${lone}`)).status, 200);
+
+  const threaded = await add();
+  const mine = await reply(threaded, 'user');
+  assert.equal((await del(`/cr/001/api/comments/${threaded}`)).status, 409, 'it has a reply');
+  assert.equal((await del(`/cr/001/api/comments/${threaded}/replies/${mine}`)).status, 200);
+  assert.equal((await (await call(hub, 'GET', '/cr/001/api/comments')).json())[0].replies.length, 0);
+  await call(hub, 'GET', '/cr/001/api/comments'); // the agent reads
+  const theirs = await reply(threaded, 'agent');
+  assert.equal((await del(`/cr/001/api/comments/${threaded}/replies/${theirs}`)).status, 409, "the agent's reply");
+
+  const sent = await add();
+  const decide = (body) => hub(new Request(`http://127.0.0.1${base()}/cr/001/api/review`, {
+    method: 'POST', headers: { 'content-type': 'application/json', origin: 'http://127.0.0.1', host: '127.0.0.1' }, body: JSON.stringify(body),
+  }));
+  await new Promise((r) => setTimeout(r, 5));
+  assert.equal((await decide({ decision: 'changes', revision: 1 })).status, 200);
+  assert.equal((await del(`/cr/001/api/comments/${sent}`)).status, 409, 'sent with Request changes');
+  await new Promise((r) => setTimeout(r, 5));
+  const after = await add();
+  assert.equal((await del(`/cr/001/api/comments/${after}`)).status, 200, 'added after the send');
+  assert.equal((await del('/cr/001/api/comments/nope/replies/x')).status, 404);
 });
 
 test('with ?agent=, the repo stream sends only that session\'s CRs and unclaimed ones', { skip }, async () => {

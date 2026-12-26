@@ -7,6 +7,7 @@ export interface CommentStore {
   remove(id: string): Promise<boolean>
   addReply(commentId: string, reply: CommentReply): Promise<ReviewComment | null>
   editReply(commentId: string, replyId: string, body: string, editedAt: number): Promise<ReviewComment | null>
+  removeReply(commentId: string, replyId: string): Promise<ReviewComment | null>
 }
 
 export class InMemoryCommentStore implements CommentStore {
@@ -50,5 +51,13 @@ export class InMemoryCommentStore implements CommentStore {
     reply.body = body
     reply.editedAt = editedAt
     return this.comments.find((c) => c.id === commentId) ?? null
+  }
+
+  async removeReply(commentId: string, replyId: string): Promise<ReviewComment | null> {
+    const comment = this.comments.find((c) => c.id === commentId)
+    const index = comment?.replies.findIndex((r) => r.id === replyId) ?? -1
+    if (!comment || index < 0) return null
+    comment.replies.splice(index, 1)
+    return comment
   }
 }

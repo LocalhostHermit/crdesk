@@ -7,7 +7,7 @@ import { loadSettings, saveSettings } from './settings.js'
 import { InMemoryCommentStore } from './comments.js'
 import type { CommentStore } from './comments.js'
 import { isSafePath } from './path.js'
-import { canEdit } from './editable.js'
+import { canDelete, canEdit } from './editable.js'
 import type { BinaryFileInfo } from './types.js'
 
 const MIME_TYPES: Record<string, string> = {
@@ -87,7 +87,16 @@ function diffContainsFileVersion(patch: string, path: string, oldOid: string, ne
   return false
 }
 
-export function createApp(clientDir: string, customDiffArgs?: string[], commentStore?: CommentStore, options: { cwd?: string } = {}) {
+/**
+ * `options.cwd` runs git there; `options.sentAt` says when the owner's comments were last sent to
+ * the agent (ms, or null), so a sent comment or reply can't be deleted.
+ */
+export function createApp(
+  clientDir: string,
+  customDiffArgs?: string[],
+  commentStore?: CommentStore,
+  options: { cwd?: string; sentAt?: () => Promise<number | null> } = {},
+) {
   const app = new Hono()
   if (options.cwd) {
     const cwd = options.cwd
@@ -271,11 +280,26 @@ export function createApp(clientDir: string, customDiffArgs?: string[], commentS
     return c.json(updated)
   })
 
+  const DELETE_REFUSED = "only your own comments and replies that the agent hasn't been sent, and a comment only while it has no replies"
+
   app.delete('/api/comments/:id', async (c) => {
     const id = c.req.param('id')
+    const comment = (await store.getAll()).find((x) => x.id === id)
+    if (!comment) return c.json({ error: 'Comment not found' }, 404)
+    if (!canDelete(comment, undefined, await options.sentAt?.())) return c.json({ error: DELETE_REFUSED }, 409)
     const removed = await store.remove(id)
     if (!removed) return c.json({ error: 'Comment not found' }, 404)
     return c.json({ ok: true })
+  })
+
+  app.delete('/api/comments/:id/replies/:replyId', async (c) => {
+    const { id, replyId } = c.req.param()
+    const comment = (await store.getAll()).find((x) => x.id === id)
+    if (!comment?.replies.some((r) => r.id === replyId)) return c.json({ error: 'Reply not found' }, 404)
+    if (!canDelete(comment, replyId, await options.sentAt?.())) return c.json({ error: DELETE_REFUSED }, 409)
+    const updated = await store.removeReply(id, replyId)
+    if (!updated) return c.json({ error: 'Reply not found' }, 404)
+    return c.json(updated)
   })
 
   app.get('/*', async (c) => {

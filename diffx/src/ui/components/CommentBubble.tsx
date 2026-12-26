@@ -4,13 +4,13 @@ import type { ReviewComment } from '../../types'
 import { TimeAgo } from './TimeAgo'
 import { lineRange } from '../utils'
 import { CommentForm } from './CommentForm'
-import { canEdit } from '../../editable'
+import { canDelete, canEdit } from '../../editable'
 import { SentAt, unsent } from '../sent'
 import type { PlacedComment } from '../commentPlacement'
 
 interface CommentBubbleProps {
   comment: ReviewComment
-  onDelete: (id: string) => void
+  onDelete: (id: string, replyId?: string) => void
   onReply: (id: string, body: string) => void
   onResolve: (id: string) => void
   onReopen: (id: string) => void
@@ -102,6 +102,11 @@ export function CommentBubble({ comment, onDelete, onReply, onResolve, onReopen,
             <IconButton title="Edit" onClick={() => setEditing(id)}>
               <PencilLine size={14} />
             </IconButton>
+            {replyId !== undefined && canDelete(comment, replyId, sentAt) && (
+              <IconButton title="Delete reply" onClick={() => onDelete(comment.id, replyId)}>
+                <Trash2 size={14} />
+              </IconButton>
+            )}
           </span>
         )}
       </div>
@@ -151,9 +156,11 @@ export function CommentBubble({ comment, onDelete, onReply, onResolve, onReopen,
               <IconButton title="Resolve" onClick={() => onResolve(comment.id)}>
                 <CheckCircle2 size={15} />
               </IconButton>
-              <IconButton title="Delete" onClick={() => onDelete(comment.id)}>
-                <Trash2 size={14} />
-              </IconButton>
+              {canDelete(comment, undefined, sentAt) && (
+                <IconButton title="Delete" onClick={() => onDelete(comment.id)}>
+                  <Trash2 size={14} />
+                </IconButton>
+              )}
             </>
           )}
         </span>
