@@ -16,6 +16,7 @@ export interface Review {
   sentAt: string | null
   canDecide: boolean
   home: string
+  next: { id: string; title: string } | null
 }
 
 const REVIEW_KEY = ['review']

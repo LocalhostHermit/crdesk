@@ -1519,6 +1519,13 @@ body {
     text-decoration: none;
 }
 
+/* Next CR: after the review controls, once the CR is approved */
+.toolbar-next {
+    gap: 2px;
+    color: var(--text);
+    text-decoration: none;
+}
+
 .review-controls {
     display: flex;
     align-items: center;

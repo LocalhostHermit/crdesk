@@ -5,6 +5,13 @@
     }
 }
 
+/* Below 1100px, Next CR shows only its arrow; its title still names the CR. */
+@media (max-width: 1100px) {
+    .toolbar-next-label {
+        display: none;
+    }
+}
+
 /* Below 1100px, hide the wordmark and the viewed counter. Each file's Viewed box still shows
    whether it's viewed. */
 @media (max-width: 1100px) {

@@ -55,7 +55,7 @@ export function ReviewControls({ review, unsent, onDecide, behind }: ReviewContr
               Undo
             </button>
           )}
-          {state !== 'changes' && (
+          {state !== 'changes' && state !== 'approved' && (
             <button className="btn btn-sm review-changes" onClick={() => onDecide('changes')}>
               Request changes
             </button>

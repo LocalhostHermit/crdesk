@@ -378,6 +378,23 @@ test('changes since a revision: a file that conflicts on the new base compares t
   assert.doesNotMatch(since, /b\.txt|c\.txt/);
 });
 
+test('the review info names the next CR: stacks bottom up, then by number', { skip }, async () => {
+  const hub = await hubWithCr(); // 001: main..feature
+  git('switch', '-q', '-c', 'other', 'main');
+  commit('b.txt', 'b\n', 'add b');
+  git('switch', '-q', '-c', 'above', 'feature');
+  commit('a.txt', 'one\ntwo\nthree\n', 'add three');
+  git('switch', '-q', 'main');
+  await call(hub, 'POST', '/api/crs', { title: 'Other', description: 'D', base: 'main', head: 'other' }); // 002
+  await call(hub, 'POST', '/api/crs', { title: 'Above', description: 'D', base: 'feature', head: 'above' }); // 003, on 001
+
+  const next = async (id) => (await (await call(hub, 'GET', `/cr/${id}/api/review`)).json()).next?.id ?? null;
+  assert.equal(await next('001'), '003');
+  assert.equal(await next('003'), '002');
+  assert.equal(await next('002'), null);
+  assert.equal((await (await call(hub, 'GET', '/cr/001/api/review')).json()).next.title, 'Above');
+});
+
 test('with ?agent=, the repo stream sends only that session\'s CRs and unclaimed ones', { skip }, async () => {
   const hub = await hubWithCr(); // CR 001, made without X-Crdesk-Agent
   git('switch', '-q', '-c', 'other', 'main');
@@ -469,7 +486,7 @@ test('home page, and decisions on the CR page: pinned to the revision, same-orig
   const review = async (view = '') => (await call(hub, 'GET', `/cr/001/${view}api/review`)).json();
   const state = async () => (await (await call(hub, 'GET', '/api/crs/001')).json()).review;
 
-  assert.deepEqual(await review(), { cr: '001', title: 'T', branch: 'feature', state: 'pending', latest: 1, decision: null, shipped: null, sentAt: null, canDecide: true, home: '/' });
+  assert.deepEqual(await review(), { cr: '001', title: 'T', branch: 'feature', state: 'pending', latest: 1, decision: null, shipped: null, sentAt: null, canDecide: true, home: '/', next: null });
   assert.equal((await decide({ decision: 'approved', revision: 1 }, {})).status, 403);
   assert.equal((await decide({ decision: 'approved', revision: 1 }, { origin: 'http://evil.example', host: '127.0.0.1' })).status, 403);
   assert.equal((await decide({ decision: 'maybe', revision: 1 })).status, 400);

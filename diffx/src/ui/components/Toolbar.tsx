@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowLeft, Check, ChevronDown, Copy, Folder, GitBranch } from 'lucide-react'
+import { ArrowLeft, Check, ChevronDown, ChevronRight, Copy, Folder, GitBranch } from 'lucide-react'
 import type { View } from '../hooks/useViews'
 import type { Decision, Review } from '../hooks/useReview'
 import { ReviewControls } from './ReviewControls'
@@ -56,6 +56,8 @@ export function Toolbar({
   const shownBranch = review ? (review.branch ?? `CR-${review.cr}`) : branch
   const copyTitle =
     copyState === 'copied' ? 'Copied' : copyState === 'failed' ? 'Copy failed' : `Copy ${commentCount} comment${commentCount === 1 ? '' : 's'}`
+
+  const crLink = (id: string) => window.location.pathname.replace(/\/cr\/\d+\/.*$/, `/cr/${id}/`)
 
   return (
     <div className="toolbar">
@@ -119,6 +121,12 @@ export function Toolbar({
           {commentCount > 0 && <span className="btn-badge">{commentCount}</span>}
         </button>
         {review && <ReviewControls review={review} unsent={unsent} onDecide={onDecide} behind={behind} />}
+        {review?.next && review.state === 'approved' && (
+          <a className="btn btn-sm btn-ghost toolbar-next" href={crLink(review.next.id)} title={`Next CR: CR-${review.next.id} · ${review.next.title}`}>
+            <span className="toolbar-next-label">Next CR</span>
+            <ChevronRight size={14} />
+          </a>
+        )}
         <HelpButton onClick={onHelp} />
         <ThemeToggle />
       </div>
