@@ -69,9 +69,8 @@ function initialTab(): TabKey {
 }
 
 const latest = (cr: Cr) => cr.revisions[cr.revisions.length - 1]
-/** Waiting on you first, then changes requested, then approved; newest first within each. */
-const rank = (cr: Cr) => (waiting(cr) ? 0 : cr.review === 'changes' ? 1 : 2)
-const byAttention = (a: Cr, b: Cr) => rank(a) - rank(b) || Date.parse(latest(b).createdAt) - Date.parse(latest(a).createdAt)
+/** Review order: each stack from its bottom CR up, then by number, whatever each CR's state. */
+const byOrder = (a: Cr, b: Cr) => (a.position ?? 0) - (b.position ?? 0)
 const closedAt = (cr: Cr) => Date.parse(cr.shippedAt ?? cr.cancelledAt ?? '')
 const byClosed = (a: Cr, b: Cr) => closedAt(b) - closedAt(a)
 
@@ -152,7 +151,7 @@ export function Home() {
             {cards.length === 0 && <p className="home-empty">{isLoading ? 'Loading…' : 'Nothing here.'}</p>}
             {cards.map((repo) => {
               const all = crs.filter((cr) => cr.repo === repo.key)
-              let rows = inTab.filter((cr) => cr.repo === repo.key).sort(closedTab(tab) ? byClosed : byAttention)
+              let rows = inTab.filter((cr) => cr.repo === repo.key).sort(closedTab(tab) ? byClosed : byOrder)
               const expanded = rows.length > 0 && !collapsed.has(repo.key)
               let fold = 0
               let more = 0

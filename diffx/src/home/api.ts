@@ -18,6 +18,8 @@ export interface Cr {
   shippedAt?: string
   cancelledAt?: string
   revisions: Revision[]
+  /** Place in review order (stacks bottom up, then by number); null if shipped or cancelled */
+  position: number | null
   openThreads?: number
   repo: string
   base: string

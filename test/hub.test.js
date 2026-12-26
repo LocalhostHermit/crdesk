@@ -397,6 +397,19 @@ test('the review info names the next CR: stacks bottom up, then by number', { sk
   assert.equal((await (await call(hub, 'GET', '/cr/001/api/review')).json()).next.title, 'Above');
 });
 
+test('the CR list gives each open CR its place in review order', { skip }, async () => {
+  const hub = await hubWithCr(); // 001: main..feature
+  git('switch', '-q', '-c', 'other', 'main');
+  commit('b.txt', 'b\n', 'add b');
+  git('switch', '-q', '-c', 'above', 'feature');
+  commit('a.txt', 'one\ntwo\nthree\n', 'add three');
+  git('switch', '-q', 'main');
+  await call(hub, 'POST', '/api/crs', { title: 'Other', description: 'D', base: 'main', head: 'other' }); // 002
+  await call(hub, 'POST', '/api/crs', { title: 'Above', description: 'D', base: 'feature', head: 'above' }); // 003, on 001
+  const list = await (await call(hub, 'GET', '/api/crs')).json();
+  assert.deepEqual(list.map((cr) => [cr.id, cr.position]), [['001', 0], ['002', 2], ['003', 1]]);
+});
+
 test('the owner deletes only unsent comments and replies, and a comment only without replies', { skip }, async () => {
   const hub = await hubWithCr();
   const add = async () => (await (await call(hub, 'POST', '/cr/001/api/comments', comment)).json()).id;
