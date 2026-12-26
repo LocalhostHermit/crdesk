@@ -1519,6 +1519,38 @@ body {
     text-decoration: none;
 }
 
+.approve-wrap {
+    position: relative;
+    display: inline-flex;
+}
+
+.approve-confirm {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    z-index: 200;
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-3);
+    width: min-content;
+    margin-top: 6px;
+    padding: var(--sp-3);
+    background: var(--bg-pane);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-md);
+    font-size: var(--fs-md);
+    color: var(--text);
+    white-space: normal;
+}
+
+.approve-confirm-acts {
+    display: flex;
+    justify-content: flex-end;
+    white-space: nowrap;
+    gap: var(--sp-2);
+}
+
 /* Next CR: after the review controls, once the CR is approved */
 .toolbar-next {
     gap: 2px;

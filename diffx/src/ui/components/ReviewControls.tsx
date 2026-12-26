@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react'
 import { Check, RotateCw, Send } from 'lucide-react'
 import type { Decision, Review } from '../hooks/useReview'
 import { fullTime } from '../utils'
@@ -17,10 +18,28 @@ interface ReviewControlsProps {
  * The CR's state as a chip, then the decisions: Approve is the one solid button. While changes
  * are requested, comments added after that are sent with "Send to agent", in Request changes' place.
  * When the agent has added a revision since the page loaded, the decisions give way to one Reload
- * button, so nothing is decided on code the page doesn't show.
+ * button, so nothing is decided on code the page doesn't show. Approve with unsent comments asks
+ * first: approving wakes the agent as done, and it would never get them.
  */
 export function ReviewControls({ review, unsent, onDecide, behind }: ReviewControlsProps) {
   const { state, decision, latest } = review
+  const [confirming, setConfirming] = useState(false)
+  const confirmRef = useRef<HTMLSpanElement>(null)
+  useEffect(() => {
+    if (!confirming) return
+    const close = (e: MouseEvent | KeyboardEvent) => {
+      if (e instanceof KeyboardEvent ? e.key === 'Escape' : !confirmRef.current?.contains(e.target as Node)) setConfirming(false)
+    }
+    document.addEventListener('mousedown', close)
+    document.addEventListener('keydown', close)
+    return () => {
+      document.removeEventListener('mousedown', close)
+      document.removeEventListener('keydown', close)
+    }
+  }, [confirming])
+  useEffect(() => {
+    if (unsent === 0) setConfirming(false)
+  }, [unsent])
   if (review.shipped) {
     return (
       <div className="review-controls">
@@ -71,10 +90,32 @@ export function ReviewControls({ review, unsent, onDecide, behind }: ReviewContr
             </button>
           )}
           {state !== 'approved' && (
-            <button className="btn btn-sm btn-primary review-approve" onClick={() => onDecide('approved')}>
-              <Check size={14} />
-              Approve
-            </button>
+            <span className="approve-wrap" ref={confirmRef}>
+              <button
+                className="btn btn-sm btn-primary review-approve"
+                onClick={() => (unsent > 0 ? setConfirming((c) => !c) : onDecide('approved'))}
+              >
+                <Check size={14} />
+                Approve
+              </button>
+              {confirming && (
+                <span className="approve-confirm" role="dialog" aria-label="Unsent comments">
+                  <span className="approve-confirm-text">
+                    {unsent === 1 ? '1 comment hasn\'t' : `${unsent} comments haven't`} been sent to the agent. If you approve,
+                    the agent won't see {unsent === 1 ? 'it' : 'them'}.
+                  </span>
+                  <span className="approve-confirm-acts">
+                    <button className="btn btn-sm review-changes" onClick={() => { setConfirming(false); onDecide(state === 'changes' ? 'send' : 'changes') }}>
+                      <Send size={13} />
+                      Send to agent
+                    </button>
+                    <button className="btn btn-sm btn-primary" onClick={() => { setConfirming(false); onDecide('approved') }}>
+                      Approve anyway
+                    </button>
+                  </span>
+                </span>
+              )}
+            </span>
           )}
         </>
       )}
