@@ -59,8 +59,11 @@ page per CR with its diff, description, comments and Approve / Request changes. 
 
 ## Releases
 Only when the owner asks for one:
-1. A CR sets `version` in `package.json` (and `package-lock.json`) to X.Y.Z; it's pushed to `main`.
-2. `gh release create vX.Y.Z` on that commit.
+1. A CR sets `version` in `package.json` (and `package-lock.json`) to X.Y.Z.
+2. Once every CR in the release is approved, push them to a `ci-X.Y.Z` branch and wait for
+   `test.yml` to pass on all six platforms (the tests here run on one). Then, when the owner says
+   "push", push to `main` and delete the `ci-X.Y.Z` branch.
+3. `gh release create vX.Y.Z` on the version commit.
 
 `.github/workflows/release.yml` then:
 - runs `.github/workflows/binaries.yml`, which builds crdesk as a single executable
