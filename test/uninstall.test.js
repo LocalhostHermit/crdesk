@@ -30,6 +30,9 @@ test('uninstall plans to edit the Aider config and the Windows PATH it added to'
   assert.deepEqual(steps.find((s) => s.kind === 'path'), { kind: 'path', path: path.join(home, 'bin') }, 'PATH entries match without case');
   assert.equal(uninstallPlan({ ...base, userPath: 'C:\\a' }).find((s) => s.kind === 'path'), undefined);
   assert.equal(uninstallPlan(base).find((s) => s.kind === 'path'), undefined, 'not on Windows');
+  const win = 'C:\\hub\\docs\\agent-guide.md';
+  fs.writeFileSync(conf, addAiderRead('model: x\n', win));
+  assert.deepEqual(uninstallPlan({ ...base, aiderGuide: win }).find((s) => s.path === conf), { kind: 'aider', path: conf, text: 'model: x\n' }, 'a Windows path, written with its backslashes doubled');
   fs.writeFileSync(conf, 'read: |\n  "/g.md"\n');
   assert.equal(uninstallPlan(base).find((s) => s.path === conf).kind, 'note', 'a list it does not edit is left to the owner');
 });
