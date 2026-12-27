@@ -18,7 +18,7 @@
     border-radius: var(--radius-md);
     box-shadow: 0 0 0 9999px rgba(15, 20, 30, 0.45), 0 0 0 2px var(--primary);
     pointer-events: none;
-    transition: left 0.2s, top 0.2s, width 0.2s, height 0.2s;
+    transition: left 0.2s var(--ease-in-out), top 0.2s var(--ease-in-out), width 0.2s var(--ease-in-out), height 0.2s var(--ease-in-out);
 }
 
 /* The control isn't on the page yet: outline where it will be */
@@ -202,4 +202,5 @@
 @media (prefers-reduced-motion: reduce) {
     .tour-drag-hl { animation: none; height: 72px; }
     .tour-drag-ptr { animation: none; transform: translateY(54px); }
+    .tour-hole { transition: none; }
 }

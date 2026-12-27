@@ -36,6 +36,10 @@
 
     --shadow-sm: 0 1px 3px rgba(31, 35, 40, 0.06);
     --shadow-md: 0 4px 16px rgba(31, 35, 40, 0.14);
+
+    /* motion: a strong ease-out for responses, ease-in-out for things that move on screen */
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -304,11 +308,19 @@ body {
     background: var(--bg);
     color: var(--text);
     cursor: pointer;
-    transition: background-color 0.1s;
+    transition: background-color 0.1s, transform 160ms var(--ease-out);
 }
 
 .btn:hover:not(:disabled) {
     background: var(--bg-hover);
+}
+
+.btn:active:not(:disabled) {
+    transform: scale(0.97);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .btn:active:not(:disabled) { transform: none; }
 }
 
 .btn:disabled {
