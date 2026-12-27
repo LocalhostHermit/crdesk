@@ -357,6 +357,7 @@ export function App() {
             </aside>
           </Resizable>
         )}
+        {narrow && narrowSidebarOpen && <div className="sidebar-scrim" aria-hidden="true" onClick={() => setNarrowSidebarOpen(false)} />}
         <main className="main">
           <ViewControls
             mode={guide === null ? null : mode}

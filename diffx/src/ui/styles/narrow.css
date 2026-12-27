@@ -53,6 +53,14 @@
         box-shadow: var(--shadow-md);
     }
 
+    /* Dims the page behind the open file list; a tap on it closes the list */
+    .sidebar-scrim {
+        position: absolute;
+        inset: 0;
+        z-index: 59;
+        background: rgba(15, 20, 30, 0.45);
+    }
+
     .app-body > .sidebar .sidebar-resize-handle {
         display: none;
     }

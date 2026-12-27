@@ -53,3 +53,11 @@
         color-scheme: dark;
     }
 }
+
+/* More contrast: borders and dividers take the muted text colour, so edges stay visible */
+@media (prefers-contrast: more) {
+    :root {
+        --border: var(--text-muted);
+        --border-strong: var(--text-secondary);
+    }
+}

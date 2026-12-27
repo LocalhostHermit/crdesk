@@ -323,6 +323,13 @@ body {
     .btn:active:not(:disabled) { transform: none; }
 }
 
+/* Changing the theme crossfades the page (theme.ts) */
+::view-transition-old(root),
+::view-transition-new(root) {
+    animation-duration: 200ms;
+    animation-timing-function: ease;
+}
+
 .btn:disabled {
     opacity: 0.5;
     cursor: not-allowed;
@@ -1429,7 +1436,7 @@ body {
     word-wrap: break-word;
 }
 
-.markdown h2 { font-size: var(--fs-xl); margin: 4px 0 10px; }
+.markdown h2 { font-size: var(--fs-xl); line-height: 1.3; margin: 4px 0 10px; }
 .markdown h3 { font-size: var(--fs-lg); margin: 18px 0 6px; padding-bottom: 4px; border-bottom: 1px solid var(--border); }
 .markdown h4, .markdown h5, .markdown h6 { font-size: var(--fs-md); margin: 12px 0 4px; }
 .markdown p { margin: 0 0 8px; }

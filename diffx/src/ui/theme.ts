@@ -47,8 +47,13 @@ export function applyTheme(theme: Theme = getTheme()) {
 
 export function setTheme(theme: Theme) {
   localStorage.setItem(KEY, theme)
-  applyTheme(theme)
-  for (const l of listeners) l()
+  const change = () => {
+    applyTheme(theme)
+    for (const l of listeners) l()
+  }
+  // a short crossfade instead of a jump in brightness; instant with reduced motion
+  if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(change)
+  else change()
 }
 
 const NEXT: Record<Theme, Theme> = { system: 'light', light: 'dark', dark: 'system' }

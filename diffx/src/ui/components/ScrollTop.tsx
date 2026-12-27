@@ -26,7 +26,7 @@ export function ScrollTop() {
 
   if (!narrow || !shown) return null
   return (
-    <button className="scroll-top" onClick={() => scroller.current?.scrollTo({ top: 0, behavior: 'smooth' })} title="Back to top">
+    <button className="scroll-top" onClick={() => scroller.current?.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })} title="Back to top">
       <ArrowUp size={18} />
     </button>
   )

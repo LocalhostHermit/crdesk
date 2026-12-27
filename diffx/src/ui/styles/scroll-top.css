@@ -16,3 +16,11 @@
     box-shadow: var(--shadow-md);
     cursor: pointer;
 }
+
+/* Solid when the system asks for less transparency or more contrast */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+    .scroll-top {
+        background: var(--bg-secondary);
+        backdrop-filter: none;
+    }
+}
