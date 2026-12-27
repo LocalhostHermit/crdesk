@@ -1,0 +1,71 @@
+# Moves main forward to tested commits. When the owner says "push", the agent pushes the approved
+# stack to the branch `next`. This then:
+#   1. runs the tests on the six platforms (test.yml);
+#   2. if they pass and `next` is a fast-forward of main, moves main to it;
+#   3. if package.json there sets a version that has no release yet, creates release vX.Y.Z on the
+#      commit that set it, with releases/X.Y.Z.md as the notes. That file comes in the same CR as
+#      the version, so the owner reviews the notes, and any share block, before saying "push".
+# release.yml, site.yml and share-release.yml then run as for any push to main or published
+# release.
+#
+# Needs the secret PROMOTE_TOKEN: a fine-grained token with Contents and Workflows read/write on
+# LocalhostHermit/crdesk only (GitHub refuses a push that changes .github/workflows without
+# Workflows). Pushes and releases made with the built-in token don't start other workflows; ones
+# made with this token do. Without it, nothing is promoted.
+
+name: Promote
+
+on:
+  push:
+    branches: [next]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: promote
+  cancel-in-progress: false
+
+jobs:
+  tests:
+    uses: ./.github/workflows/test.yml
+
+  promote:
+    needs: tests
+    runs-on: ubuntu-latest
+    env:
+      HAS_TOKEN: ${{ secrets.PROMOTE_TOKEN != '' }}
+    steps:
+      - name: Check the token
+        run: |
+          [ "$HAS_TOKEN" = true ] || { echo "::error::No PROMOTE_TOKEN secret: main was not moved"; exit 1; }
+
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.PROMOTE_TOKEN }}
+
+      - name: Move main to the tested commit
+        run: |
+          git fetch origin main
+          if ! git merge-base --is-ancestor origin/main "$GITHUB_SHA"; then
+            echo "::error::next ($GITHUB_SHA) isn't a fast-forward of main: main was not moved"
+            exit 1
+          fi
+          git push origin "$GITHUB_SHA:refs/heads/main"
+
+      - name: Release a new version
+        env:
+          GH_TOKEN: ${{ secrets.PROMOTE_TOKEN }}
+        run: |
+          version="$(node -p 'require("./package.json").version')"
+          tag="v$version"
+          if gh release view "$tag" > /dev/null 2>&1; then
+            echo "$tag is already released"
+            exit 0
+          fi
+          notes="releases/$version.md"
+          [ -f "$notes" ] || { echo "::error::package.json says $version, which has no release and no $notes"; exit 1; }
+          # the commit that set this version, as the version CR does
+          commit="$(git log -1 --format=%H -S"\"version\": \"$version\"" -- package.json)"
+          gh release create "$tag" --target "$commit" --title "$tag" --notes-file "$notes"

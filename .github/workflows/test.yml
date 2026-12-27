@@ -1,22 +1,17 @@
 # Runs the tests on the six platforms crdesk is released for (Linux, macOS and Windows, each on
 # x64 and arm64), then builds the single executable on each with Node 26 and runs it
 # (test/binary.test.js): installs it with install.sh or install.ps1, updates it, and where the
-# runner has Homebrew, installs it with the formula too. On every push to main or to a branch named
-# ci-*, and by hand from the Actions tab.
+# runner has Homebrew, installs it with the formula too. Run by promote.yml for each push to
+# `next`, before main moves, and by hand from the Actions tab.
 
 name: Tests
 
 on:
-  push:
-    branches: [main, "ci-*"]
+  workflow_call:
   workflow_dispatch:
 
 permissions:
   contents: read
-
-concurrency:
-  group: tests-${{ github.ref }}
-  cancel-in-progress: true
 
 jobs:
   test:
