@@ -8,7 +8,7 @@
 # update.
 #   CRDESK_BIN       the folder for the command (default ~/.local/bin)
 #   CRDESK_VERSION   a release to install, like 0.4.0 (default: the latest)
-# Needs curl, and sha256sum or shasum. macOS and Linux, on x64 or arm64; on Windows, use install.ps1.
+# Needs curl, and sha256sum or shasum. macOS and Linux, on x86-64 or ARM64; on Windows, use install.ps1.
 #
 # Releases before 0.4.0 installed a folder in ~/.local/share/crdesk (CRDESK_HOME); this removes it.
 set -eu

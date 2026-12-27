@@ -2,7 +2,7 @@
 #
 #   irm https://crdesk.dev/install.ps1 | iex
 #
-# It downloads crdesk.exe for this system (x64 or arm64), checks it against the checksum GitHub
+# It downloads crdesk.exe for this system (x86-64 or ARM64), checks it against the checksum GitHub
 # publishes for it, puts it in %LOCALAPPDATA%\Programs\crdesk, and adds that folder to your PATH.
 # Run it again, or run `crdesk update`, to update.
 #   CRDESK_BIN       the folder for crdesk.exe; then your PATH is left as it is

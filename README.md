@@ -37,7 +37,7 @@ Homebrew:
 brew install localhosthermit/tap/crdesk
 ```
 
-Each one installs a single executable with Node built in, for x64 or arm64, and checks it against
+Each one installs a single executable with Node built in, for x86-64 or ARM64, and checks it against
 the checksum GitHub publishes. You only need git.
 
 <details>

@@ -31,7 +31,7 @@ export function Install() {
         <code><span className="p">$ </span><span className="cmdtext" ref={text}>{METHODS[method].cmd}</span></code>
         <button className="copy" onClick={copy}>{label}</button>
       </div>
-      <p className="after">macOS, Linux and Windows, on x64 or arm64.</p>
+      <p className="after">macOS, Linux and Windows, on x86-64 or ARM64.</p>
     </div>
   );
 }
