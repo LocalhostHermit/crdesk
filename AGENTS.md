@@ -13,7 +13,8 @@ page per CR with its diff, description, comments and Approve / Request changes. 
   means rewriting that branch (fix the commit, rebase the rest) and adding a revision to each CR
   whose commits changed.
 - The owner reviews and approves each CR. Never mark a comment resolved; the owner does that.
-- Push to `main` only when the owner says "push", and only CRs that are approved (not stale), in order.
+- Push only when the owner says "push", and only CRs that are approved (not stale), in order. The
+  push goes to `next`, never to `main` (see Pushing).
 - **Never open GitHub pull requests, not even drafts.**
 - Before any push: `git log <range> --format='%ae %ce' | grep -v users.noreply.github.com` must print nothing.
 
@@ -57,13 +58,28 @@ page per CR with its diff, description, comments and Approve / Request changes. 
 - Any CR that changes how an agent uses the hub (API, commands, URLs, rules) updates the guide in
   the same CR. The guide describes only what works at that commit.
 
+## Pushing
+When the owner says "push", push the top of the approved stack to the branch `next`
+(`git push origin <top>:refs/heads/next`). It's a fast-forward whenever `next` was promoted; if a
+failed run left commits on it that the stack no longer has, ask the owner before force-pushing.
+`.github/workflows/promote.yml` then:
+1. runs `.github/workflows/test.yml` on the six platforms (the tests here run on one);
+2. if they pass and `next` is a fast-forward of `main`, moves `main` to it;
+3. if `package.json` there sets a version with no release yet, creates the release (see Releases).
+
+It pushes and releases with the `PROMOTE_TOKEN` secret (a fine-grained token with Contents and
+Workflows read/write on this repo only; without Workflows, GitHub refuses a push that changes
+`.github/workflows`), so the workflows below start as they would for the owner. Without
+it, `main` doesn't move. Wait for the Promote run (`gh run list --commit <full sha>`), check `main`
+is at the top commit, then mark each CR shipped, in order. If the tests fail, `main` stays where it
+was: fix it in a revision, get it approved, and push `next` again.
+
 ## Releases
-Only when the owner asks for one:
-1. A CR sets `version` in `package.json` (and `package-lock.json`) to X.Y.Z.
-2. Once every CR in the release is approved, push them to a `ci-X.Y.Z` branch and wait for
-   `test.yml` to pass on all six platforms (the tests here run on one). Then, when the owner says
-   "push", push to `main` and delete the `ci-X.Y.Z` branch.
-3. `gh release create vX.Y.Z` on the version commit.
+Only when the owner asks for one. One CR sets `version` in `package.json` (and
+`package-lock.json`) to X.Y.Z and adds `releases/X.Y.Z.md`, the release notes. The owner reviews
+the notes there. They end with a share block only if it holds the exact text the owner gave or
+approved. Once that CR is approved and pushed, Promote creates vX.Y.Z on the version commit with
+those notes. Check that the release workflows below finish and attach their files.
 
 `.github/workflows/release.yml` then:
 - runs `.github/workflows/binaries.yml`, which builds crdesk as a single executable
@@ -77,9 +93,9 @@ Only when the owner asks for one:
   packages) and attaches it. Installs by `install.sh` or Homebrew from before 0.4.0 update to 0.4.0
   or later with it, which then moves them to the executable.
 
-Before that, `test.yml` runs the tests on the same six platforms on every push to `main` or to a
-`ci-*` branch, then builds the executable and runs it, installs it with `install.sh` or
-`install.ps1`, updates it, and installs it with the formula where the runner has Homebrew.
+Before that, `test.yml` (run by Promote) runs the tests on the same six platforms, then builds the
+executable and runs it, installs it with `install.sh` or `install.ps1`, updates it, and installs it
+with the formula where the runner has Homebrew.
 
 `.github/workflows/share-release.yml` waits for a full release's own workflows to succeed, then
 starts localhosthermit.dev's Share release workflow, which posts the release on Bluesky and X if
