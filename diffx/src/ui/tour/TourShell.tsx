@@ -25,7 +25,7 @@ export function TourShell({ title, hole, ghost, cardRef, cardClass, cardStyle, l
       {hole ? (
         <div
           className={`tour-hole${ghost ? ' tour-ghost' : ''}`}
-          style={{ left: hole.left - PAD, top: hole.top - PAD, width: hole.width + PAD * 2, height: hole.height + PAD * 2 }}
+          style={{ transform: `translate(${hole.left - PAD}px, ${hole.top - PAD}px)`, width: hole.width + PAD * 2, height: hole.height + PAD * 2 }}
         />
       ) : (
         <div className="tour-dim" />

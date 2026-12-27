@@ -18,7 +18,9 @@
     border-radius: var(--radius-md);
     box-shadow: 0 0 0 9999px rgba(15, 20, 30, 0.45), 0 0 0 2px var(--primary);
     pointer-events: none;
-    transition: left 0.2s var(--ease-in-out), top 0.2s var(--ease-in-out), width 0.2s var(--ease-in-out), height 0.2s var(--ease-in-out);
+    left: 0;
+    top: 0;
+    transition: transform 0.2s var(--ease-in-out), width 0.2s var(--ease-in-out), height 0.2s var(--ease-in-out);
 }
 
 /* The control isn't on the page yet: outline where it will be */
@@ -179,7 +181,8 @@
     left: 0;
     right: 0;
     top: 24px;
-    height: 18px;
+    height: 72px;
+    transform-origin: top;
     border-left: 3px solid var(--primary);
     background: color-mix(in srgb, var(--primary) 16%, transparent);
     animation: tour-drag-grow 2.4s ease-in-out infinite;
@@ -202,8 +205,8 @@
 }
 
 @keyframes tour-drag-grow {
-    0%, 10% { height: 18px; }
-    60%, 100% { height: 72px; }
+    0%, 10% { transform: scaleY(0.25); }
+    60%, 100% { transform: scaleY(1); }
 }
 
 @keyframes tour-drag-move {
@@ -212,7 +215,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .tour-drag-hl { animation: none; height: 72px; }
+    .tour-drag-hl { animation: none; }
     .tour-drag-ptr { animation: none; transform: translateY(54px); }
     .tour-hole { transition: none; }
 }
