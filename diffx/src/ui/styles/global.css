@@ -205,30 +205,6 @@ body {
     cursor: pointer;
 }
 
-.toolbar-viewed {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    font-size: var(--fs-sm);
-    color: var(--text-secondary);
-}
-
-.toolbar-viewed-bar {
-    width: 60px;
-    height: 6px;
-    background: var(--border);
-    border-radius: var(--radius-sm);
-    overflow: hidden;
-}
-
-.toolbar-viewed-fill {
-    display: block;
-    height: 100%;
-    background: var(--success);
-    border-radius: var(--radius-sm);
-    transition: width 0.2s;
-}
-
 .toolbar-right {
     display: flex;
     align-items: center;
