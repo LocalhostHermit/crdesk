@@ -73,33 +73,37 @@ export function UpdateToast() {
     }
     reloadWhenRestarted(update.current, (message) => setProgress({ state: 'failed', message }))
   }
+  const latest = update.latest.replace(/^v/, '')
   if (progress.state === 'updating') {
     return (
       <div className="update-toast" role="status">
-        <span>Updating to <strong>{update.latest}</strong>… this page reloads when the hub is back.</span>
+        <span className="update-toast-text">
+          <strong>Updating to crdesk {latest}…</strong>
+          <span className="update-toast-sub">This page reloads when the hub is back.</span>
+        </span>
       </div>
     )
   }
   return (
     <div className="update-toast" role="status">
-      <span>
-        <strong>{update.latest}</strong> is available{update.current ? ` (you have v${update.current})` : ''}.
-        {update.url && (
-          <>
-            {' '}
+      <span className="update-toast-text">
+        <strong>crdesk {latest} is available</strong>
+        <span className="update-toast-sub">
+          {update.current && `You have ${update.current.replace(/^v/, '')}. `}
+          {update.url && (
             <a href={update.url} target="_blank" rel="noreferrer">
               Release notes
             </a>
-          </>
-        )}
+          )}
+        </span>
         {progress.state === 'failed' && <span className="update-toast-error">Update failed: {progress.message}.</span>}
       </span>
       {update.canUpdate && (
-        <button className="update-toast-update" onClick={startUpdate}>
+        <button className="btn btn-sm btn-primary" onClick={startUpdate}>
           {progress.state === 'failed' ? 'Retry' : 'Update'}
         </button>
       )}
-      <button className="update-toast-close" onClick={close} title="Dismiss">
+      <button className="btn btn-sm btn-ghost btn-icon" onClick={close} title="Dismiss" aria-label="Dismiss">
         <X size={14} />
       </button>
     </div>

@@ -14,8 +14,11 @@ interface RevisionToastProps {
 export function RevisionToast({ latest, shown }: RevisionToastProps) {
   return (
     <div className="update-toast revision-toast" role="status">
-      <span>Revision {latest} is up. This page shows revision {shown} until you reload.</span>
-      <button className="update-toast-update" onClick={() => location.reload()}>
+      <span className="update-toast-text">
+        <strong>Revision {latest} is up</strong>
+        <span className="update-toast-sub">This page shows revision {shown} until you reload.</span>
+      </span>
+      <button className="btn btn-sm btn-primary" onClick={() => location.reload()}>
         Reload
       </button>
     </div>
