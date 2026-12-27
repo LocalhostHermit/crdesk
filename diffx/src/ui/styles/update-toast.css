@@ -62,3 +62,23 @@
 .revision-toast ~ .update-toast {
     bottom: 72px;
 }
+
+/* Toasts come up from the bottom edge they sit on */
+.update-toast {
+    transition: transform 400ms ease, opacity 400ms ease;
+}
+
+@starting-style {
+    .update-toast {
+        opacity: 0;
+        transform: translateY(100%);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    @starting-style {
+        .update-toast {
+            transform: none;
+        }
+    }
+}

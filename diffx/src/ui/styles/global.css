@@ -1532,6 +1532,30 @@ body {
     white-space: normal;
 }
 
+/* The settings menu and this box grow from the top right, where their button is */
+.settings-menu,
+.approve-confirm {
+    transform-origin: top right;
+    transition: transform 150ms var(--ease-out), opacity 150ms var(--ease-out);
+}
+
+@starting-style {
+    .settings-menu,
+    .approve-confirm {
+        opacity: 0;
+        transform: scale(0.97);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    @starting-style {
+        .settings-menu,
+        .approve-confirm {
+            transform: none;
+        }
+    }
+}
+
 .approve-confirm-acts {
     display: flex;
     justify-content: flex-end;
