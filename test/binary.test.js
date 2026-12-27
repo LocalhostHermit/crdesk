@@ -87,7 +87,7 @@ test('the single executable runs the CLI and the hub', { skip, timeout: 600_000 
     let tag = version;
     const server = http.createServer((req, res) => {
       const base = `http://127.0.0.1:${server.address().port}`;
-      const asset = (name) => ({ url: `${base}/a/${name}`, name, uploader: { login: 'x' }, digest: name.endsWith('.tar.gz') ? 'sha256:00' : digest, browser_download_url: `${base}/dl/${name}` });
+      const asset = (name) => ({ url: `${base}/a/${name}`, name, uploader: { login: 'x' }, size: bytes.length, digest: name.endsWith('.tar.gz') ? 'sha256:00' : digest, browser_download_url: `${base}/dl/${name}` });
       if (req.url === '/repos/localhosthermit/crdesk/releases/latest') {
         return res.end(JSON.stringify({ tag_name: `v${tag}`, assets: [asset(`crdesk-${tag}.tar.gz`), asset(`crdesk-${tag}-${target}`)] }));
       }
@@ -112,6 +112,7 @@ test('the single executable runs the CLI and the hub', { skip, timeout: 600_000 
       const first = await runAsync(...installer, { env: installEnv });
       assert.equal(first.code, 0, first.out);
       assert.match(first.out, new RegExp(`installed crdesk ${version.replace(/\./g, '\\.')}`));
+      assert.match(first.out, new RegExp(`downloading crdesk .* \\(${Math.floor(bytes.length / 1048576)} MB\\)`));
       assert.equal(execFileSync(installed, ['--version'], { encoding: 'utf8' }).trim(), version);
       if (process.platform !== 'win32') assert.equal(fs.existsSync(share), false, first.out);
       assert.match((await runAsync(...installer, { env: installEnv })).out, /already installed/);

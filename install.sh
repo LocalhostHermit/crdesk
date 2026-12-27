@@ -59,10 +59,11 @@ version=$(printf '%s\n' "$release" | field tag_name | head -n 1)
 version=${version#v}
 [ -n "$version" ] || fail "couldn't read the release from GitHub"
 name="crdesk-$version-$os-$arch"
-# the digest and download address that follow the asset's name
-asset=$(printf '%s\n' "$release" | awk -v n="\"$name\"" '$0 ~ /"name"/ && index($0, n) { found = 1 } found && /"(digest|browser_download_url)"/ { print }')
+# the size, digest and download address that follow the asset's name
+asset=$(printf '%s\n' "$release" | awk -v n="\"$name\"" '$0 ~ /"name"/ && index($0, n) { found = 1 } found && /"(size|digest|browser_download_url)"/ { print }')
 sum=$(printf '%s\n' "$asset" | field digest | head -n 1)
 download=$(printf '%s\n' "$asset" | field browser_download_url | head -n 1)
+size=$(printf '%s\n' "$asset" | sed -n 's/^[[:space:]]*"size"[[:space:]]*:[[:space:]]*\([0-9][0-9]*\).*/\1/p' | head -n 1)
 case "$sum" in
   sha256:*) sum=${sum#sha256:} ;;
   *) fail "crdesk $version has no $name with a checksum" ;;
@@ -79,8 +80,13 @@ fi
 mkdir -p "$bindir"
 tmp=$(mktemp "$bindir/.crdesk.XXXXXX")
 trap 'rm -f "$tmp"' EXIT
-echo "downloading crdesk $version for $os-$arch..."
-curl -fsSL -o "$tmp" "$download" || fail "couldn't download $download"
+echo "downloading crdesk $version for $os-$arch${size:+ ($((size / 1048576)) MB)}..."
+# curl's progress bar goes to stderr; show it only when that's a terminal
+if [ -t 2 ]; then
+  curl -fSL --progress-bar -o "$tmp" "$download" || fail "couldn't download $download"
+else
+  curl -fsSL -o "$tmp" "$download" || fail "couldn't download $download"
+fi
 [ "$(sha256 "$tmp")" = "$sum" ] || fail "the download's checksum doesn't match the release"
 chmod 755 "$tmp"
 mv -f "$tmp" "$exe" # replaces an older crdesk, or the link an install before 0.4.0 left

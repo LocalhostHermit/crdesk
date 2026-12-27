@@ -38,7 +38,8 @@ if ($previous -eq $version) {
 } else {
   New-Item -ItemType Directory -Force -Path $bin | Out-Null
   $tmp = Join-Path $bin ".crdesk-$PID.exe"
-  Write-Host "downloading crdesk $version for windows-$arch..."
+  $mb = if ($asset.size) { " ($([math]::Floor($asset.size / 1MB)) MB)" } else { '' }
+  Write-Host "downloading crdesk $version for windows-$arch$mb..."
   try {
     Invoke-WebRequest -Uri $asset.browser_download_url -OutFile $tmp -UseBasicParsing
     $got = (Get-FileHash -Path $tmp -Algorithm SHA256).Hash.ToLowerInvariant()
