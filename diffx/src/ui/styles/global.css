@@ -345,6 +345,17 @@ body {
     background: var(--primary-hover);
 }
 
+/* A destructive action, e.g. the confirm box's Cancel CR */
+.btn-danger {
+    background: var(--danger);
+    color: var(--on-emphasis);
+    border-color: var(--danger);
+}
+
+.btn-danger:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--danger) 85%, black);
+}
+
 .btn-secondary {
     background: transparent;
 }
@@ -1561,6 +1572,13 @@ body {
             transform: none;
         }
     }
+}
+
+/* Cancel CR is the leftmost control, so its box opens to the right, from its button's top left */
+.approve-confirm.approve-confirm-start {
+    left: 0;
+    right: auto;
+    transform-origin: top left;
 }
 
 .approve-confirm-acts {

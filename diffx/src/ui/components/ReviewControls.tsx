@@ -27,12 +27,15 @@ export interface ReviewControlsProps {
  */
 export function ReviewControls({ review, unsent, forAgent, onDecide, onCancel, behind }: ReviewControlsProps) {
   const { state, decision, latest } = review
-  const [confirming, setConfirming] = useState(false)
+  // which confirm box is open: Approve's "Unsent comments" or Cancel CR's
+  const [confirming, setConfirming] = useState<'approve' | 'cancel' | null>(null)
   const confirmRef = useRef<HTMLSpanElement>(null)
+  const cancelRef = useRef<HTMLSpanElement>(null)
   useEffect(() => {
     if (!confirming) return
+    const box = confirming === 'approve' ? confirmRef : cancelRef
     const close = (e: MouseEvent | KeyboardEvent) => {
-      if (e instanceof KeyboardEvent ? e.key === 'Escape' : !confirmRef.current?.contains(e.target as Node)) setConfirming(false)
+      if (e instanceof KeyboardEvent ? e.key === 'Escape' : !box.current?.contains(e.target as Node)) setConfirming(null)
     }
     document.addEventListener('mousedown', close)
     document.addEventListener('keydown', close)
@@ -42,7 +45,7 @@ export function ReviewControls({ review, unsent, forAgent, onDecide, onCancel, b
     }
   }, [confirming])
   useEffect(() => {
-    if (unsent === 0) setConfirming(false)
+    if (unsent === 0) setConfirming((c) => (c === 'approve' ? null : c))
   }, [unsent])
   if (review.shipped) {
     return (
@@ -68,9 +71,6 @@ export function ReviewControls({ review, unsent, forAgent, onDecide, onCancel, b
       </div>
     )
   }
-  const cancel = () => {
-    if (window.confirm(`Cancel CR-${review.cr}? It leaves review and won't ship; you can reopen it. The agent moves any CRs stacked on it onto its base.`)) onCancel(true)
-  }
   const text =
     state === 'stale' ? `Approved rev ${decision!.revision}, now rev ${latest}` : state === 'approved' ? `Approved · rev ${decision!.revision}` : LABEL[state]
   const decided = state === 'approved' || state === 'changes' || state === 'stale'
@@ -91,10 +91,33 @@ export function ReviewControls({ review, unsent, forAgent, onDecide, onCancel, b
       {review.canDecide && !behind && (
         <>
           {state !== 'approved' && (
-            <button className="btn btn-sm review-cancel" onClick={cancel} title="Cancel this CR: it leaves review and won't ship">
-              <Ban size={13} />
-              <span className="review-cancel-label">Cancel CR</span>
-            </button>
+            <span className="approve-wrap" ref={cancelRef}>
+              <button
+                className="btn btn-sm review-cancel"
+                onClick={() => setConfirming((c) => (c === 'cancel' ? null : 'cancel'))}
+                title="Cancel this CR: it leaves review and won't ship"
+              >
+                <Ban size={13} />
+                <span className="review-cancel-label">Cancel CR</span>
+              </button>
+              {confirming === 'cancel' && (
+                <span className="approve-confirm approve-confirm-start" role="dialog" aria-label={`Cancel CR-${review.cr}`}>
+                  <span className="approve-confirm-text">
+                    CR-{review.cr} leaves review and won't ship. You can reopen it. The agent moves any CRs stacked on it
+                    onto its base.
+                  </span>
+                  <span className="approve-confirm-acts">
+                    <button className="btn btn-sm" onClick={() => setConfirming(null)}>
+                      Keep it
+                    </button>
+                    <button className="btn btn-sm btn-danger" onClick={() => { setConfirming(null); onCancel(true) }}>
+                      <Ban size={13} />
+                      Cancel CR
+                    </button>
+                  </span>
+                </span>
+              )}
+            </span>
           )}
           {decided && (
             <button className="btn btn-sm btn-ghost" onClick={() => onDecide('clear')}>
@@ -125,23 +148,23 @@ export function ReviewControls({ review, unsent, forAgent, onDecide, onCancel, b
             <span className="approve-wrap" ref={confirmRef}>
               <button
                 className="btn btn-sm btn-primary review-approve"
-                onClick={() => (unsent > 0 ? setConfirming((c) => !c) : onDecide('approved'))}
+                onClick={() => (unsent > 0 ? setConfirming((c) => (c === 'approve' ? null : 'approve')) : onDecide('approved'))}
               >
                 <Check size={14} />
                 Approve
               </button>
-              {confirming && (
+              {confirming === 'approve' && (
                 <span className="approve-confirm" role="dialog" aria-label="Unsent comments">
                   <span className="approve-confirm-text">
                     {unsent === 1 ? '1 comment hasn\'t' : `${unsent} comments haven't`} been sent to the agent. If you approve,
                     the agent won't see {unsent === 1 ? 'it' : 'them'}.
                   </span>
                   <span className="approve-confirm-acts">
-                    <button className="btn btn-sm review-changes" onClick={() => { setConfirming(false); onDecide(state === 'changes' ? 'send' : 'changes') }}>
+                    <button className="btn btn-sm review-changes" onClick={() => { setConfirming(null); onDecide(state === 'changes' ? 'send' : 'changes') }}>
                       <Send size={13} />
                       Send to agent
                     </button>
-                    <button className="btn btn-sm btn-primary" onClick={() => { setConfirming(false); onDecide('approved') }}>
+                    <button className="btn btn-sm btn-primary" onClick={() => { setConfirming(null); onDecide('approved') }}>
                       Approve anyway
                     </button>
                   </span>
