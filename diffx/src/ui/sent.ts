@@ -7,8 +7,17 @@ import type { ReviewComment } from '../types'
  */
 export const SentAt = createContext<number | null | undefined>(undefined)
 
-/** An owner message written after the last send: the agent hasn't been sent it. */
-export const unsent = (createdAt: number, sentAt: number | null) => sentAt === null || createdAt > sentAt
+/**
+ * An owner message the agent hasn't had: written after the last send, and not answered by the
+ * agent since (the agent can read comments before they're sent). `answeredAt` is the time of the
+ * thread's last agent reply.
+ */
+export const unsent = (createdAt: number, sentAt: number | null, answeredAt = -Infinity) =>
+  createdAt > answeredAt && (sentAt === null || createdAt > sentAt)
+
+/** When the agent last replied in a thread; a reply without an author is the agent's. */
+export const answeredAt = (c: ReviewComment) =>
+  Math.max(-Infinity, ...(c.replies ?? []).filter((r) => r.author !== 'user').map((r) => r.createdAt))
 
 /** Open threads where the owner wrote last: the ones Request changes gives the agent to act on. */
 export function countForAgent(comments: ReviewComment[]): number {
@@ -20,8 +29,9 @@ export function countUnsent(comments: ReviewComment[], sentAt: number | null): n
   let n = 0
   for (const c of comments) {
     if (c.status !== 'open') continue
-    if (unsent(c.createdAt, sentAt)) n++
-    for (const r of c.replies ?? []) if (r.author === 'user' && unsent(r.createdAt, sentAt)) n++
+    const answered = answeredAt(c)
+    if (unsent(c.createdAt, sentAt, answered)) n++
+    for (const r of c.replies ?? []) if (r.author === 'user' && unsent(r.createdAt, sentAt, answered)) n++
   }
   return n
 }

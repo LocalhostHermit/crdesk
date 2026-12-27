@@ -5,7 +5,7 @@ import { TimeAgo } from './TimeAgo'
 import { lineRange } from '../utils'
 import { CommentForm } from './CommentForm'
 import { canDelete, canEdit } from '../../editable'
-import { SentAt, unsent } from '../sent'
+import { SentAt, answeredAt, unsent } from '../sent'
 import type { PlacedComment } from '../commentPlacement'
 
 interface CommentBubbleProps {
@@ -94,7 +94,7 @@ export function CommentBubble({ comment, onDelete, onReply, onResolve, onReopen,
           <TimeAgo className="" timestamp={createdAt} />
           {edited && ' · edited'}
         </span>
-        {!agent && !isResolved && sentAt !== undefined && unsent(createdAt, sentAt) && (
+        {!agent && !isResolved && sentAt !== undefined && unsent(createdAt, sentAt, answeredAt(comment)) && (
           <span className="thread-unsent" title="Request changes, or Send to agent, sends it">Not sent to the agent yet</span>
         )}
         {editable && editing === null && (
