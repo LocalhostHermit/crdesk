@@ -367,14 +367,12 @@ export function App() {
             defaultTabSize={settings.defaultTabSize}
             softWrap={settings.softWrap}
             hideResolved={!!settings.hideResolved}
-            browser={settings.browser}
             customMode={customMode}
             onDiffStyleChange={(style) => updateSettings({ diffStyle: style })}
             onDiffOptionsChange={(options) => updateSettings(options)}
             onDefaultTabSizeChange={(size) => updateSettings({ defaultTabSize: size })}
             onSoftWrapChange={(softWrap) => updateSettings({ softWrap })}
             onHideResolvedChange={(hideResolved) => updateSettings({ hideResolved })}
-            onBrowserChange={(browser) => updateSettings({ browser })}
             canSplit={!narrow}
             descriptionOpen={description === null ? null : descriptionOpen}
             onToggleDescription={toggleDescription}

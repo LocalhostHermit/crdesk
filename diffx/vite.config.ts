@@ -17,9 +17,4 @@ export default defineConfig({
       input: { index: 'index.html', home: 'home.html' },
     },
   },
-  server: {
-    proxy: {
-      '/api': 'http://localhost:3433',
-    },
-  },
 })

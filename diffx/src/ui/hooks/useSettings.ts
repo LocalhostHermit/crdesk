@@ -13,7 +13,6 @@ export interface Settings {
   tourCrSeen?: boolean
   /** The comment form's tip about commenting on several lines was closed. */
   blockTipHidden?: boolean
-  browser?: string
 }
 
 const DEFAULTS: Settings = {

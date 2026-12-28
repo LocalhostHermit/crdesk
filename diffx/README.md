@@ -4,38 +4,11 @@ A local code review tool designed for the coding agent workflow. Review AI-gener
 
 ![screenshot](https://raw.githubusercontent.com/wong2/diffx/main/screenshot.png)
 
-## Install
+## In crdesk
 
-```bash
-npm install -g diffx-cli
-```
-
-## Usage
-
-Run in any git repository:
-
-```bash
-diffx
-```
-
-This starts a local server and opens your browser with a diff review UI.
-
-### Options
-
-```
-diffx [options] [-- <git-diff-args>]
-
-Options:
-  -p, --port <port>   Server port (default: 3433)
-  --no-open           Don't auto-open browser
-
-Examples:
-  diffx                          # Review working tree changes
-  diffx -p 8080                  # Use custom port
-  diffx -- HEAD~3                # Diff against 3 commits ago
-  diffx -- main..HEAD            # Diff between branches
-  diffx -- --cached -- src/      # Staged changes in src/
-```
+This folder is crdesk's fork of [wong2/diffx](https://github.com/wong2/diffx) (MIT). It runs only
+inside the crdesk hub, which serves each CR's page with it; it has no command or server of its own.
+Build it with `npm run build:diffx` from the repo root.
 
 ## Features
 
@@ -48,8 +21,6 @@ Examples:
 - **Copy comments** — One-click copy all comments as structured XML for AI coding agents
 - **Image preview** — Side-by-side comparison for added, modified, and deleted images
 - **Viewed tracking** — Mark files as reviewed to track progress
-- **Staged / Untracked toggles** — Choose which changes to include
-- **Custom diff commands** — Pass any `git diff` arguments after `--`
 - **EditorConfig support** — Respects `.editorconfig` for per-file tab size
 - **Persistent settings** — Your preferences are saved across sessions
 
@@ -73,19 +44,6 @@ This null check removal may cause a bug when `input` is undefined.
 ```
 
 Each comment includes the commented code line with a `+`/`-` prefix indicating whether it's an added or removed line.
-
-## Agent Skills
-
-Install the diffx skills to use diffx directly from your AI coding agent:
-
-```bash
-npx skills add wong2/diffx
-```
-
-The review workflow uses two commands:
-
-1. **`/diffx-start-review`** — Launches the diffx server and opens the browser. Review your changes and leave inline comments.
-2. **`/diffx-finish-review`** — The agent fetches all comments from the running diffx server via API, applies the requested changes, and marks each comment as resolved. The browser UI updates in real time as comments are resolved.
 
 ## License
 

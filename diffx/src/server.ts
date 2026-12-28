@@ -1,10 +1,8 @@
 import { readFile } from 'node:fs/promises'
 import { join, extname, resolve } from 'node:path'
 import { Hono } from 'hono'
-import { serve } from '@hono/node-server'
 import { repoDir, getGitDiff, getCustomGitDiff, getRepoName, getBranchName, getFileContent, getBlobContent, getWorktreeFileContent, isImageFile, getTabSizeForFiles, getUntrackedFilePaths } from './git.js'
 import { loadSettings, saveSettings } from './settings.js'
-import { InMemoryCommentStore } from './comments.js'
 import type { CommentStore } from './comments.js'
 import { isSafePath } from './path.js'
 import { canDelete, canEdit } from './editable.js'
@@ -123,8 +121,8 @@ function diffContainsFileVersion(patch: string, path: string, oldOid: string, ne
  */
 export function createApp(
   clientDir: string,
-  customDiffArgs?: string[],
-  commentStore?: CommentStore,
+  customDiffArgs: string[] | undefined,
+  store: CommentStore,
   options: { cwd?: string; sentAt?: () => Promise<number | null> } = {},
 ) {
   const app = new Hono()
@@ -136,7 +134,6 @@ export function createApp(
   // The hub passes a CR as one `A..B` argument: whole files (images) are read from those commits.
   const rangeMatch = customDiffArgs?.length === 1 ? /^([^.\s]+)\.\.([^.\s]+)$/.exec(customDiffArgs[0]) : null
   const fileRange = rangeMatch ? { old: rangeMatch[1], new: rangeMatch[2] } : undefined
-  const store = commentStore ?? new InMemoryCommentStore()
   const viewedFiles = new Map<string, string>()
 
   app.get('/api/diff', (c) => {
@@ -373,22 +370,4 @@ export function createApp(
   return app
 }
 
-export function startServer(options: {
-  port: number
-  host: string
-  clientDir: string
-  customDiffArgs?: string[]
-}): Promise<{ port: number }> {
-  const app = createApp(options.clientDir, options.customDiffArgs)
-
-  return new Promise((resolve) => {
-    const server = serve({
-      fetch: app.fetch,
-      port: options.port,
-      hostname: options.host,
-    }, (info) => {
-      resolve({ port: info.port })
-    })
-  })
-}
 export { loadSettings, saveSettings } from './settings.js'

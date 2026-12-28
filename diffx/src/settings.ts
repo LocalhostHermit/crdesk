@@ -11,7 +11,6 @@ export interface Settings {
   untracked: boolean
   diffStyle: DiffStyle
   defaultTabSize: number
-  browser?: string
 }
 
 const DEFAULTS: Settings = {
@@ -23,8 +22,9 @@ const DEFAULTS: Settings = {
 
 export function loadSettings(): Settings {
   try {
-    const data = readFileSync(SETTINGS_FILE, 'utf-8')
-    return { ...DEFAULTS, ...JSON.parse(data) }
+    // A saved `browser` is left out: nothing in crdesk uses it.
+    const { browser: _, ...saved } = JSON.parse(readFileSync(SETTINGS_FILE, 'utf-8'))
+    return { ...DEFAULTS, ...saved }
   } catch {
     return { ...DEFAULTS }
   }

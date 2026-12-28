@@ -8,13 +8,11 @@ export interface SettingsMenuProps {
   defaultTabSize: number
   softWrap: boolean
   hideResolved: boolean
-  browser?: string
   customMode: boolean
   onDiffOptionsChange: (options: DiffOptions) => void
   onDefaultTabSizeChange: (size: number) => void
   onSoftWrapChange: (softWrap: boolean) => void
   onHideResolvedChange: (hideResolved: boolean) => void
-  onBrowserChange: (browser: string) => void
 }
 
 /** The Settings button and its menu (moved from the toolbar); a click anywhere else closes it. */
@@ -23,13 +21,11 @@ export function SettingsMenu({
   defaultTabSize,
   softWrap,
   hideResolved,
-  browser,
   customMode,
   onDiffOptionsChange,
   onDefaultTabSizeChange,
   onSoftWrapChange,
   onHideResolvedChange,
-  onBrowserChange,
 }: SettingsMenuProps) {
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
@@ -97,23 +93,6 @@ export function SettingsMenu({
               <option value={2}>2</option>
               <option value={4}>4</option>
               <option value={8}>8</option>
-            </select>
-          </div>
-          <div className="settings-item settings-item-spaced">
-            <span>Browser</span>
-            <select
-              className="settings-select"
-              value={browser || ''}
-              onChange={(e) => {
-                onBrowserChange(e.target.value)
-                setOpen(false)
-              }}
-            >
-              <option value="">Default</option>
-              <option value="chrome">Chrome</option>
-              <option value="firefox">Firefox</option>
-              <option value="edge">Edge</option>
-              <option value="brave">Brave</option>
             </select>
           </div>
         </div>
