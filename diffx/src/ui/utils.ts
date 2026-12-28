@@ -69,3 +69,40 @@ export function lineRange(comment: ReviewComment, dash = '–'): string {
   const sign = (side: ReviewComment['side']) => (side === 'deletions' ? '−' : '+')
   return `${sign(comment.startSide)}${comment.startLineNumber}${dash}${sign(comment.side)}${comment.lineNumber}`
 }
+
+/** `text` with the characters that mean something in XML written as entities. */
+function xml(text: string): string {
+  return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+}
+
+/**
+ * Every comment as the XML block "Copy comments" puts on the clipboard for an agent. Paths, code and
+ * comment text are escaped, so a file name or line can't close a tag and add comments of its own.
+ */
+export function formatComments(comments: ReviewComment[]): string {
+  if (comments.length === 0) return ''
+
+  const grouped = new Map<string, ReviewComment[]>()
+  for (const comment of comments) {
+    const list = grouped.get(comment.filePath) ?? []
+    list.push(comment)
+    grouped.set(comment.filePath, list)
+  }
+
+  const lines: string[] = ['<code-review-comments>']
+  for (const [filePath, fileComments] of grouped) {
+    lines.push(`<file path="${xml(filePath)}">`)
+    for (const comment of fileComments) {
+      lines.push(`<comment line="${lineRange(comment, '-')}">`)
+      // A block spanning removed and added lines already marks each line with - / + / space.
+      const prefix = comment.side === 'additions' ? '+ ' : '- '
+      const code = comment.startSide ? comment.lineContent : comment.lineContent.split('\n').map((l) => prefix + l).join('\n')
+      lines.push(`<code>${xml(code)}</code>`)
+      lines.push(xml(comment.body))
+      lines.push('</comment>')
+    }
+    lines.push('</file>')
+  }
+  lines.push('</code-review-comments>')
+  return lines.join('\n')
+}

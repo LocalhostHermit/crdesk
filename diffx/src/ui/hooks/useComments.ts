@@ -2,7 +2,7 @@ import { useCallback, useMemo } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import type { DiffLineAnnotation } from '@pierre/diffs'
 import type { ReviewComment } from '../../types'
-import { copyText, lineRange } from '../utils'
+import { copyText, formatComments } from '../utils'
 import { PAGE_HEADER } from '../../page-header'
 
 const COMMENTS_KEY = ['comments']
@@ -142,34 +142,7 @@ export function useComments() {
     [replyMutation],
   )
 
-  const formatAllComments = useCallback((): string => {
-    if (comments.length === 0) return ''
-
-    const grouped = new Map<string, ReviewComment[]>()
-    for (const comment of comments) {
-      const list = grouped.get(comment.filePath) ?? []
-      list.push(comment)
-      grouped.set(comment.filePath, list)
-    }
-
-    const lines: string[] = ['<code-review-comments>']
-    for (const [filePath, fileComments] of grouped) {
-      lines.push(`<file path="${filePath}">`)
-      for (const comment of fileComments) {
-        const range = lineRange(comment, '-')
-        lines.push(`<comment line="${range}">`)
-        // A block spanning removed and added lines already marks each line with - / + / space.
-        const prefix = comment.side === 'additions' ? '+ ' : '- '
-        lines.push(`<code>${comment.startSide ? comment.lineContent : comment.lineContent.split('\n').map((l) => prefix + l).join('\n')}</code>`)
-        lines.push(comment.body)
-        lines.push('</comment>')
-      }
-      lines.push('</file>')
-    }
-    lines.push('</code-review-comments>')
-
-    return lines.join('\n')
-  }, [comments])
+  const formatAllComments = useCallback((): string => formatComments(comments), [comments])
 
   const getAnnotationsForFile = useCallback(
     (filePath: string): DiffLineAnnotation<ReviewComment>[] => {
