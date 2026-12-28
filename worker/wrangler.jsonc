@@ -1,0 +1,14 @@
+// The install check-in Worker (see README.md). Deployed by hand with wrangler, on the owner's OK.
+{
+  "name": "crdesk-ping",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "routes": [{ "pattern": "crdesk.dev/api/ping", "zone_name": "crdesk.dev" }],
+  "d1_databases": [
+    // database_id is filled in when the database is created (README.md, step 1).
+    { "binding": "DB", "database_name": "crdesk-installs", "database_id": "" }
+  ],
+  // ID_KEY, the key that signs ids, is a secret set with wrangler (README.md, step 3).
+  // No request logs: they would keep IP addresses.
+  "observability": { "enabled": false }
+}
