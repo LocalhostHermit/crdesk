@@ -81,14 +81,44 @@ test('a CR is served under /cr/NNN/: its diff and the page; its assets come from
   assert.match(asset.headers.get('cache-control'), /immutable/);
 });
 
-test("a CR's files come from its commits, not the checked-out branch", { skip }, async () => {
-  const hub = await hubWithCr();
-  // main is checked out, where a.txt is the old version; the CR's head has the new one.
-  const content = async (version) => (await call(hub, 'GET', `/cr/001/api/file-content?path=a.txt&version=${version}`)).text();
-  assert.equal(await content('old'), 'one\n');
-  assert.equal(await content('new'), 'one\ntwo\n');
-  fs.writeFileSync(path.join(repo, 'a.txt'), 'edited in the worktree\n');
-  assert.equal(await content('new'), 'one\ntwo\n');
+test("a CR's images come from its commits; nothing but images in the diff is served", { skip }, async () => {
+  // A PNG header and two SVGs that differ, so git calls them changed binary files and text files.
+  const png = (n) => Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0]), Buffer.from([n])]);
+  fs.writeFileSync(path.join(repo, 'pic.png'), png(1));
+  fs.writeFileSync(path.join(repo, 'icon.svg'), '<svg xmlns="http://www.w3.org/2000/svg"/>\n');
+  fs.writeFileSync(path.join(repo, 'secret.png'), png(9));
+  git('add', 'pic.png', 'icon.svg', 'secret.png');
+  commit('a.txt', 'one\n', 'images');
+  git('switch', '-q', '-c', 'pics');
+  fs.writeFileSync(path.join(repo, 'pic.png'), png(2));
+  fs.writeFileSync(path.join(repo, 'page.html'), '<script>alert(1)</script>\n');
+  fs.writeFileSync(path.join(repo, 'icon.svg'), '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>\n');
+  git('add', 'pic.png', 'page.html', 'icon.svg');
+  commit('a.txt', 'one\ntwo\n', 'change them');
+  git('switch', '-q', 'main');
+  const hub = await createHub({ repos: [repo] });
+  assert.equal((await call(hub, 'POST', '/api/crs', { title: 'T', description: 'D', base: 'main', head: 'pics' })).status, 201);
+  const get = (file, version) => call(hub, 'GET', `/cr/001/api/file-content?path=${encodeURIComponent(file)}&version=${version}`);
+
+  // main is checked out, where pic.png is the old version; the CR's head has the new one.
+  const bytes = async (version) => Buffer.from(await (await get('pic.png', version)).arrayBuffer()).at(-1);
+  assert.equal(await bytes('old'), 1);
+  assert.equal(await bytes('new'), 2);
+  fs.writeFileSync(path.join(repo, 'pic.png'), png(7));
+  assert.equal(await bytes('new'), 2);
+
+  // An SVG opened on its own can't run its script on the hub's origin.
+  const svg = await get('icon.svg', 'new');
+  assert.equal(svg.status, 200);
+  assert.equal(svg.headers.get('content-type'), 'image/svg+xml');
+  assert.equal(svg.headers.get('x-content-type-options'), 'nosniff');
+  assert.match(svg.headers.get('content-security-policy'), /sandbox/);
+
+  // Not an image, an image outside the diff, a file that's ignored or nowhere: 404.
+  for (const file of ['page.html', 'a.txt', 'secret.png', 'missing.png', '../etc/passwd']) {
+    assert.equal((await get(file, 'new')).status, 404, file);
+  }
+  assert.equal((await get('pic.png', 'other')).status, 400);
 });
 
 test('the CR list counts open threads', { skip }, async () => {

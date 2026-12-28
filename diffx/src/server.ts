@@ -10,6 +10,24 @@ import { isSafePath } from './path.js'
 import { canDelete, canEdit } from './editable.js'
 import type { BinaryFileInfo } from './types.js'
 
+// What /api/file-content serves: images only, the page shows them with <img>.
+const IMAGE_TYPES: Record<string, string> = {
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.ico': 'image/x-icon',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.gif': 'image/gif',
+  '.webp': 'image/webp',
+  '.bmp': 'image/bmp',
+  '.avif': 'image/avif',
+}
+// An SVG opened on its own runs its scripts on the review page's origin: these stop that.
+const FILE_CONTENT_HEADERS = {
+  'X-Content-Type-Options': 'nosniff',
+  'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; img-src data:; sandbox",
+}
+
 const MIME_TYPES: Record<string, string> = {
   '.html': 'text/html',
   '.js': 'application/javascript',
@@ -24,6 +42,18 @@ const MIME_TYPES: Record<string, string> = {
   '.webp': 'image/webp',
   '.bmp': 'image/bmp',
   '.avif': 'image/avif',
+}
+
+/** Both paths of every file in the diff (old and new differ for a rename). */
+function diffPaths(patch: string): Set<string> {
+  const paths = new Set<string>()
+  for (const line of patch.split('\n')) {
+    const match = line.match(/^(?:---|\+\+\+) [ab]\/([^\t\r\n]+)$/)
+    if (match) paths.add(match[1])
+    const binary = line.match(/^Binary files (?:a\/(.+?)|\/dev\/null) and (?:b\/(.+?)|\/dev\/null) differ$/)
+    if (binary) for (const p of binary.slice(1)) if (p) paths.add(p)
+  }
+  return paths
 }
 
 function parseFilePaths(patch: string): string[] {
@@ -128,20 +158,31 @@ export function createApp(
     return c.json({ patch, repoName, branch, customMode: isCustomMode, binaryFiles, tabSizeMap, untrackedFiles })
   })
 
+  // A CR's range never changes, so its paths are read once.
+  let rangePaths: Set<string> | null = null
+  const pathsInDiff = () => {
+    if (!isCustomMode) return diffPaths(getGitDiff({ staged: true, untracked: true }))
+    rangePaths ??= diffPaths(getCustomGitDiff(customDiffArgs))
+    return rangePaths
+  }
+
+  // An image in the diff, either side, for the page's previews. Nothing else in the repo.
   app.get('/api/file-content', (c) => {
     const path = c.req.query('path')
     const version = c.req.query('version') as 'old' | 'new'
-    if (!path || !version) {
+    if (!path || (version !== 'old' && version !== 'new')) {
       return c.json({ error: 'Missing path or version' }, 400)
+    }
+    const contentType = IMAGE_TYPES[extname(path).toLowerCase()]
+    if (!contentType || !pathsInDiff().has(path)) {
+      return c.json({ error: 'File not found' }, 404)
     }
     const content = getFileContent(path, version, fileRange)
     if (!content) {
       return c.json({ error: 'File not found' }, 404)
     }
-    const ext = extname(path)
-    const contentType = MIME_TYPES[ext] || 'application/octet-stream'
     return new Response(new Uint8Array(content), {
-      headers: { 'Content-Type': contentType },
+      headers: { 'Content-Type': contentType, ...FILE_CONTENT_HEADERS },
     })
   })
 
