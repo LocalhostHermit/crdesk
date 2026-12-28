@@ -1,4 +1,4 @@
-// The install check-in Worker (see README.md). Deployed by hand with wrangler, on the owner's OK.
+// The Worker that counts active installs (see README.md). Deployed by hand with wrangler, on the owner's OK.
 {
   "name": "crdesk-ping",
   "main": "src/index.js",

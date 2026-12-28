@@ -1,20 +1,20 @@
 /*
- * The install check-in at https://crdesk.dev/api/ping. A running hub sends one a day.
+ * Active installs: the daily ping at https://crdesk.dev/api/ping, which a running hub sends.
  *
- * A check-in is counted only if:
+ * A ping is counted only if:
  * - its User-Agent is `crdesk/<version>`, with the version from its body;
  * - that version is a crdesk release from 0.5.3 on: listed in the `versions` table, or confirmed
  *   by its GitHub release page and then added to the table;
- * - its id is one this Worker signed. The first check-in has no id: the Worker makes a random
+ * - its id is one this Worker signed. The first ping has no id: the Worker makes a random
  *   one, signs it with ID_KEY (a Cloudflare secret) and returns `<uuid>.<signature>`.
  *
- * Each id has one row: version, OS, architecture, and the first and last day it checked in.
+ * Each id has one row: version, OS, architecture, and the first and last day it pinged.
  * Nothing else is kept: no IP address, no time of day, nothing about repos or reviews.
  */
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const SIGNED_ID = /^([0-9a-f-]{36})\.([A-Za-z0-9_-]{43})$/;
 const VERSION = /^(\d{1,4})\.(\d{1,4})\.(\d{1,4})$/;
-// The first version with the check-in: older ones are refused without asking GitHub.
+// The first version that sends the ping: older ones are refused without asking GitHub.
 const FIRST_VERSION = [0, 5, 3];
 const RELEASE_PAGE = (version) => `https://github.com/LocalhostHermit/crdesk/releases/tag/v${version}`;
 // After GitHub says a version isn't released, wait this long before asking about it again.
@@ -97,7 +97,7 @@ export default {
       return answer(400, 'not JSON');
     }
     const { id, version, os, arch } = checkIn ?? {};
-    if (!VERSION.test(version) || !OS.has(os) || !ARCH.has(arch)) return answer(400, 'not a check-in');
+    if (!VERSION.test(version) || !OS.has(os) || !ARCH.has(arch)) return answer(400, 'not a ping');
     // Anyone can copy this header. It turns away scanners and requests not written for crdesk.
     if (request.headers.get('user-agent') !== `crdesk/${version}`) return answer(400, 'not crdesk');
     if (!(await released(env.DB, version, { now, isReleased }))) return answer(400, 'not a released version');

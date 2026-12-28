@@ -1,29 +1,29 @@
-# Install check-in
+# Active installs
 
 A Cloudflare Worker at `https://crdesk.dev/api/ping` that counts active crdesk installs. A running
-hub sends one check-in a day (`lib/telemetry.js`):
+hub sends one ping a day (`lib/telemetry.js`):
 
 ```json
 { "id": "<the id this Worker gave it>", "version": "0.5.3", "os": "linux", "arch": "x64" }
 ```
 
-The first check-in has no `id`. The Worker makes a random one, signs it with `ID_KEY` and answers
+The first ping has no `id`. The Worker makes a random one, signs it with `ID_KEY` and answers
 `{"id": "<uuid>.<signature>"}`; the install saves it and sends it from then on. An id the Worker
 didn't sign gets 403, so made-up ids are never counted, and each new id costs a request that the
-rate-limit rule below caps. A check-in must also carry `User-Agent: crdesk/<version>`, matching
+rate-limit rule below caps. A ping must also carry `User-Agent: crdesk/<version>`, matching
 the version in its body, or it gets 400. Anyone can copy that header; it only turns away scanners
 and requests not written for crdesk.
 
-Only released versions are counted, from 0.5.3 (the first with the check-in) on. The Worker keeps
-the versions it knows in the `versions` table. When a check-in names one it doesn't know, it asks
+Only released versions are counted, from 0.5.3 (the first that sends the ping) on. The Worker keeps
+the versions it knows in the `versions` table. When a ping names one it doesn't know, it asks
 GitHub whether `github.com/LocalhostHermit/crdesk/releases/tag/v<version>` exists: if so the
-version is added and the check-in counted, if not (or GitHub doesn't answer) the check-in gets 400.
+version is added and the ping counted, if not (or GitHub doesn't answer) the ping gets 400.
 A version GitHub denied isn't asked about again for a minute, so made-up versions can't make the
-Worker call GitHub on every request. A new release is counted from its first check-in.
+Worker call GitHub on every request. A new release is counted from its first ping.
 
 The Worker keeps one row per id in a D1 database: version, OS, architecture, and the first and last
-day (UTC) it checked in. It stores no IP address and keeps no request logs. Rows are kept for good.
-Anything that isn't a well-formed check-in gets 400 and stores nothing.
+day (UTC) it pinged. It stores no IP address and keeps no request logs. Rows are kept for good.
+Anything that isn't a well-formed ping gets 400 and stores nothing.
 
 ## Deploying
 
@@ -48,7 +48,7 @@ The route needs crdesk.dev on Cloudflare (it is: the site is proxied through it)
 npx wrangler d1 execute crdesk-installs --remote --command "<query>"
 ```
 
-An install that checked in on at least two different days is a returning install. Count those:
+An install that pinged on at least two different days is a returning install. Count those:
 a real install comes back every day the hub runs, while someone inflating the numbers would have
 to keep each fake id checking in day after day. Installs seen on one day only are new ones, ones
 tried once, and most fakes, so they're shown separately.

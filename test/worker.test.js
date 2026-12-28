@@ -35,7 +35,7 @@ const ping = (body, { method = 'POST', path = '/api/ping', agent = `crdesk/${bod
 });
 const rows = (DB) => DB.db.prepare('SELECT * FROM installs ORDER BY first_seen').all().map((r) => ({ ...r }));
 
-test('the first check-in gets a signed id; later ones send it and update the same row', async () => {
+test('the first ping gets a signed id; later ones send it and update the same row', async () => {
   const DB = d1();
   const env = { DB, ID_KEY: KEY };
   let res = await worker.fetch(ping({ version: '0.5.3', os: 'linux', arch: 'x64' }), env, at('2026-12-27'));
@@ -63,7 +63,7 @@ test('ids the Worker did not sign are refused and store nothing', async () => {
   assert.equal(rows(DB).length, 1);
 });
 
-test('anything but a well-formed check-in is refused and stores nothing', async () => {
+test('anything but a well-formed ping is refused and stores nothing', async () => {
   const DB = d1();
   const env = { DB, ID_KEY: KEY };
   const good = { version: '0.5.3', os: 'darwin', arch: 'arm64' };
@@ -94,7 +94,7 @@ test('only released versions are counted: known ones from the table, new ones on
   const check = (version, extra) => worker.fetch(ping({ version, os: 'linux', arch: 'x64' }), env, at('2026-12-27', extra));
   const versions = () => DB.db.prepare('SELECT version FROM versions ORDER BY version').all().map((r) => r.version);
   github.calls = [];
-  // From before the check-in, or never released: refused. Older ones don't even reach GitHub.
+  // From before the ping, or never released: refused. Older ones don't even reach GitHub.
   assert.equal((await check('0.5.2')).status, 400);
   assert.equal((await check('0.4.9')).status, 400);
   assert.equal((await check('9.9.9')).status, 400);
