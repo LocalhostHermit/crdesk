@@ -246,3 +246,55 @@ test('a cr.json from a commit can\'t pass git options or odd revision numbers: t
   fs.writeFileSync(file, JSON.stringify(good));
   assert.equal((await store.get('002')).id, '002');
 });
+
+test('symlinks committed in the data folder are never read or written through', async () => {
+  const store = openStore(repo);
+  await newCr(store);
+  await newCr(store);
+  const crs = path.join(repo, '.crdesk', 'crs');
+  const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'outside-'));
+  try {
+    fs.writeFileSync(path.join(outside, 'secret'), 'private\n');
+
+    // A file that is a link: refused on read.
+    fs.rmSync(path.join(crs, '001', 'description.md'));
+    fs.symlinkSync(path.join(outside, 'secret'), path.join(crs, '001', 'description.md'));
+    await assert.rejects(store.description('001'), (err) => err.status === 422 && /symlink/.test(err.message));
+
+    // A CR folder that is a link: the CR can't be read, and the list leaves it out.
+    fs.cpSync(path.join(crs, '002'), path.join(outside, '002'), { recursive: true });
+    fs.rmSync(path.join(crs, '002'), { recursive: true });
+    fs.symlinkSync(path.join(outside, '002'), path.join(crs, '002'));
+    await assert.rejects(store.get('002'), (err) => err.status === 422);
+    assert.deepEqual((await store.list()).map((c) => c.id), ['001']);
+
+    // Writing a file that is a link replaces the link; the file it pointed at is untouched.
+    fs.symlinkSync(path.join(outside, 'secret'), path.join(crs, '001', 'guide.md'));
+    await store.setGuide('001', { guide: 'new walkthrough' });
+    assert.equal(fs.readFileSync(path.join(outside, 'secret'), 'utf8'), 'private\n');
+    assert.equal(fs.lstatSync(path.join(crs, '001', 'guide.md')).isSymbolicLink(), false);
+    assert.equal(await store.guide('001'), 'new walkthrough');
+    // No temp files are left behind, and none has a guessable name.
+    assert.deepEqual(fs.readdirSync(path.join(crs, '001')).filter((f) => f.endsWith('.tmp')), []);
+  } finally {
+    fs.rmSync(outside, { recursive: true, force: true });
+  }
+});
+
+test('comments.json that is a symlink is neither read nor written through', async () => {
+  const { FileCommentStore } = await import('../lib/comments.js');
+  const store = openStore(repo);
+  await newCr(store);
+  const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'outside-'));
+  try {
+    const target = path.join(outside, 'comments.json');
+    fs.writeFileSync(target, '[]\n');
+    const file = path.join(repo, '.crdesk', 'crs', '001', 'comments.json');
+    fs.symlinkSync(target, file);
+    const comments = new FileCommentStore(file, repo);
+    await assert.rejects(comments.getAll(), /symlink/);
+    assert.equal(fs.readFileSync(target, 'utf8'), '[]\n');
+  } finally {
+    fs.rmSync(outside, { recursive: true, force: true });
+  }
+});
