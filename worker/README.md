@@ -27,18 +27,27 @@ Anything that isn't a well-formed ping gets 400 and stores nothing.
 
 ## Deploying
 
-Only with the owner's OK. From this folder, logged in with `npx wrangler login`:
+Only with the owner's OK. From this folder, logged in with `npx wrangler login`.
+
+It's deployed: the database, the signing key and the route exist, and `wrangler.jsonc` names
+the database. The rate-limit rule (step 5) is set in the dashboard, not by wrangler. To deploy a
+change to the Worker, run `npx wrangler deploy`; it keeps the signing key.
+
+To set it up from nothing, on another account:
 
 1. Create the database, and put the `database_id` it prints into `wrangler.jsonc`:
    `npx wrangler d1 create crdesk-installs`
-2. Create the table: `npx wrangler d1 execute crdesk-installs --remote --file schema.sql`
-3. Set the signing key, a random value that never goes in the repo:
+2. Create the tables: `npx wrangler d1 execute crdesk-installs --remote --file schema.sql`
+3. Deploy: `npx wrangler deploy`. It answers 503 until step 4.
+4. Set the signing key, a random value that never goes in the repo:
    `openssl rand -base64 32 | npx wrangler secret put ID_KEY`
    Changing it later makes every install's id invalid; they'd get 403 until they're given new ones.
-4. Deploy: `npx wrangler deploy`
 5. In the Cloudflare dashboard, under crdesk.dev → Security → WAF → Rate limiting rules, add one
-   rule: URI path equals `/api/ping`, 5 requests per 10 seconds per IP, action Block. It runs before
-   the Worker, so the Worker still never sees IP addresses.
+   rule: URI path equals `/api/ping`, 5 requests per 10 seconds per IP, action Block for 10
+   seconds. It runs before the Worker, so the Worker still never sees IP addresses.
+
+`workers_dev` and `preview_urls` are off in `wrangler.jsonc`, so the Worker has no address other
+than the route, and nothing reaches it without passing the rate-limit rule.
 
 The route needs crdesk.dev on Cloudflare (it is: the site is proxied through it).
 

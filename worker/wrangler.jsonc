@@ -5,10 +5,12 @@
   "compatibility_date": "2026-12-01",
   "routes": [{ "pattern": "crdesk.dev/api/ping", "zone_name": "crdesk.dev" }],
   "d1_databases": [
-    // database_id is filled in when the database is created (README.md, step 1).
-    { "binding": "DB", "database_name": "crdesk-installs", "database_id": "" }
+    { "binding": "DB", "database_name": "crdesk-installs", "database_id": "2c088912-a283-4628-ad08-7af6797b0379" }
   ],
-  // ID_KEY, the key that signs ids, is a secret set with wrangler (README.md, step 3).
+  // ID_KEY, the key that signs ids, is a secret set with wrangler (README.md, step 4).
   // No request logs: they would keep IP addresses.
-  "observability": { "enabled": false }
+  "observability": { "enabled": false },
+  // Only the crdesk.dev route, so every request passes its rate-limit rule.
+  "workers_dev": false,
+  "preview_urls": false
 }
