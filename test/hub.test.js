@@ -860,3 +860,32 @@ async function hubWithCr2(hub) {
   const res = await call(hub, 'POST', '/api/crs', { title: 'No guide', description: 'D', base: 'main', head: 'feature' });
   return (await res.json()).id;
 }
+
+test('another site can\'t use the hub: rebinding hosts and cross-site requests get 403', { skip }, async () => {
+  const hub = await createHub({ repos: [repo], tailnet: async () => null });
+  const res = await call(hub, 'POST', '/api/crs', { title: 'T', description: 'D', base: 'main', head: 'feature' });
+  assert.equal(res.status, 201);
+  const server = await listen(hub, { port: 0 });
+  const port = server.address().port;
+  const send = (pathname, method, headers) => new Promise((resolve, reject) => {
+    const r = http.request({ host: '127.0.0.1', port, path: base() + pathname, method, headers }, (out) => {
+      let body = '';
+      out.on('data', (d) => { body += d; });
+      out.on('end', () => resolve({ status: out.statusCode, body }));
+    });
+    r.on('error', reject);
+    r.end();
+  });
+  try {
+    const rebound = await send('/api/crs', 'GET', { host: `evil.example:${port}` });
+    assert.equal(rebound.status, 403);
+    assert.match(rebound.body, /unknown host/);
+    const shipped = await send('/api/crs/001/cancel', 'POST', { origin: 'https://evil.example', 'sec-fetch-site': 'cross-site' });
+    assert.equal(shipped.status, 403);
+    assert.equal((await (await call(hub, 'GET', '/api/crs/001')).json()).status, 'open');
+    // The same call from curl or an agent still works.
+    assert.equal((await send('/api/crs/001/cancel', 'POST', {})).status, 200);
+  } finally {
+    server.close();
+  }
+});
