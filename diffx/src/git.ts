@@ -42,7 +42,7 @@ export function getFileContent(filePath: string, version: 'old' | 'new', range?:
   // A commit range (a CR): each side is the file as committed at that end of the range.
   if (range) {
     try {
-      return git(['show', `${version === 'old' ? range.old : range.new}:${filePath}`], { stdio: 'pipe', maxBuffer: 50 * 1024 * 1024 })
+      return git(['show', '--end-of-options', `${version === 'old' ? range.old : range.new}:${filePath}`], { stdio: 'pipe', maxBuffer: 50 * 1024 * 1024 })
     } catch {
       return null
     }

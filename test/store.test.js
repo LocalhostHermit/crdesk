@@ -210,3 +210,39 @@ test('a restack (same changes, new commits) moves the latest revision and keeps 
   assert.equal(next.revisions.length, 2);
   assert.equal(reviewState(next), 'stale');
 });
+
+test('a cr.json from a commit can\'t pass git options or odd revision numbers: the CR is refused', async () => {
+  const store = openStore(repo);
+  await newCr(store);
+  await newCr(store);
+  const file = path.join(repo, '.crdesk', 'crs', '002', 'cr.json');
+  const good = JSON.parse(fs.readFileSync(file, 'utf8'));
+  const outside = path.join(repo, 'written-by-git');
+  const tamper = (fn) => {
+    const cr = structuredClone(good);
+    fn(cr);
+    fs.writeFileSync(file, JSON.stringify(cr));
+  };
+  const refused = async (why) => {
+    await assert.rejects(store.get('002'), (err) => err.status === 422 && why.test(err.message));
+    // The list leaves it out and still shows the others.
+    assert.deepEqual((await store.list()).map((c) => c.id), ['001']);
+  };
+
+  tamper((cr) => { cr.revisions[0].head = `--output=${outside}`; });
+  await refused(/isn't a commit id/);
+  tamper((cr) => { cr.revisions[0].base = 'main'; });
+  await refused(/isn't a commit id/);
+  tamper((cr) => { cr.revisions[0].n = '../../x'; });
+  await refused(/numbered/);
+  tamper((cr) => { cr.revisions.push({ ...cr.revisions[0], n: 3 }); });
+  await refused(/numbered/);
+  tamper((cr) => { cr.id = '001'; });
+  await refused(/id is not 002/);
+  fs.writeFileSync(file, '{ not json');
+  await refused(/valid JSON/);
+  assert.equal(fs.existsSync(outside), false);
+
+  fs.writeFileSync(file, JSON.stringify(good));
+  assert.equal((await store.get('002')).id, '002');
+});
