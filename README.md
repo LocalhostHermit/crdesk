@@ -129,10 +129,13 @@ crdesk install <agent>     # set up a coding agent; with no agent, list them
 crdesk update              # update the way you installed it, and restart the hub
 crdesk uninstall [--purge] # remove crdesk (asks first); --purge also deletes review data
 crdesk guide               # print the guide for coding agents
+crdesk telemetry [on|off]  # the daily ping that counts active installs: show it, or turn it on or off
 crdesk --help              # every command and option
 ```
 
 The hub keeps its own state in `~/.local/state/crdesk/` (`%LOCALAPPDATA%\crdesk` on Windows).
+
+Once a day the running hub sends crdesk.dev a random install id, its version, OS and CPU type, so we can count active installs; nothing about your code or reviews. `crdesk telemetry off` or `DO_NOT_TRACK=1` turns it off. The [privacy page](https://crdesk.dev/privacy) has the details.
 
 ## Build from source
 Needs Node 22+.

@@ -3,6 +3,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import worker from '../worker/src/index.js';
+import { ping as sendPing } from '../lib/telemetry.js';
+import os from 'node:os';
+import path from 'node:path';
 
 /** D1's prepare/bind/run/first on an in-memory SQLite database with the Worker's schema. */
 function d1() {
@@ -113,4 +116,20 @@ test('only released versions are counted: known ones from the table, new ones on
   // GitHub not answering counts as not released.
   assert.equal((await check('0.5.4', { isReleased: async () => { throw new Error('down'); } })).status, 400);
   assert.equal(rows(DB).length, 2);
+});
+
+test("crdesk's own ping and the Worker work together", async () => {
+  const DB = d1();
+  const env = { DB, ID_KEY: KEY };
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'telemetry-')), 'telemetry.json');
+  let day = '2026-12-27';
+  const fetch = (url, init) => worker.fetch(new Request(url, init), env, at(day));
+  const opts = { version: '0.5.3', env: {}, file, fetch, now: () => Date.parse(`${day}T12:00:00Z`), platform: 'win32', arch: 'arm64' };
+  await sendPing(opts);
+  day = '2026-12-28';
+  await sendPing(opts);
+  const saved = JSON.parse(fs.readFileSync(file, 'utf8'));
+  assert.deepEqual(rows(DB), [
+    { id: saved.id.split('.')[0], version: '0.5.3', os: 'win32', arch: 'arm64', first_seen: '2026-12-27', last_seen: '2026-12-28' },
+  ]);
 });

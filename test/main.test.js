@@ -17,7 +17,7 @@ const tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'main-test-'))
 const state = path.join(tmp, 'state');
 // The hubs these tests start never see the real home folder or global npm folder (the hub relinks
 // the command and the Claude Code skill there when it starts).
-const env = { ...process.env, XDG_STATE_HOME: state, HOME: path.join(tmp, 'home'), USERPROFILE: path.join(tmp, 'home'), NPM_CONFIG_PREFIX: path.join(tmp, 'npm') };
+const env = { ...process.env, CRDESK_NO_TELEMETRY: '1', XDG_STATE_HOME: state, HOME: path.join(tmp, 'home'), USERPROFILE: path.join(tmp, 'home'), NPM_CONFIG_PREFIX: path.join(tmp, 'npm') };
 after(() => {
   spawnSync(process.execPath, [MAIN, 'down', '--all'], { env });
   fs.rmSync(tmp, { recursive: true, force: true });

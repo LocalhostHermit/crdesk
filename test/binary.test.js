@@ -46,7 +46,7 @@ test('the single executable runs the CLI and the hub', { skip, timeout: 600_000 
     const exe = path.join(tmp, process.platform === 'win32' ? `${NAME}.exe` : NAME);
     execFileSync(node, [path.join(root, 'scripts', 'build-binary.mjs'), '--tree', path.join(tmp, `${NAME}-0.0.0`), '--node', node, '--out', exe], { stdio: 'inherit' });
 
-    const env = { ...process.env, HOME: path.join(tmp, 'home'), USERPROFILE: path.join(tmp, 'home'), XDG_STATE_HOME: path.join(tmp, 'state') };
+    const env = { ...process.env, CRDESK_NO_TELEMETRY: '1', HOME: path.join(tmp, 'home'), USERPROFILE: path.join(tmp, 'home'), XDG_STATE_HOME: path.join(tmp, 'state') };
     const run = (...args) => {
       const r = spawnSync(exe, args, { cwd: repo, encoding: 'utf8', env });
       return { code: r.status, out: r.stdout + r.stderr };

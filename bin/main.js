@@ -21,6 +21,7 @@ import { PLUGIN_ID, PluginError, notOnPath, registerPlugin, removeOldSkill, writ
 import { describePlan, purgeRepo, removeAgentFile, uninstallPlan } from '../lib/uninstall.js';
 import { brewUpgrade, installKind, removeOldExecutable, replaceExecutable } from '../lib/update.js';
 import { GUIDE_COPY, serve } from '../lib/serve.js';
+import { TELEMETRY_FILE, firstNotice, offBecause, setOff } from '../lib/telemetry.js';
 import { OWN_DIR, SEA, agentCommand, self } from '../lib/self.js';
 
 const HUB_DIR = OWN_DIR;
@@ -65,6 +66,10 @@ Commands:
            its state folder and the executable (brew uninstall for Homebrew; on Windows its
            folder also comes off your PATH). Lists what it will remove and asks first.
            Each repo's review data stays unless you pass --purge.
+  telemetry [on | off]
+           Show whether the daily ping that counts active installs is on, or turn it on
+           or off. It sends a random install id, the version, OS and CPU type, nothing
+           else; DO_NOT_TRACK=1 also turns it off.
   install AGENT
            Teach a coding agent to use the hub: writes its skill, command or rules file,
            for every project (in your home folder) or, with --project, for the repo you're
@@ -252,6 +257,8 @@ async function up({ addRepo = true } = {}) {
     writeJsonFile(STATE, { ...readJsonFile(STATE, {}), tailnet: true });
   }
   printLinks(await running(hub.port));
+  const notice = firstNotice();
+  if (notice) console.log(notice);
   for (const f of findInstalled(agentFiles())) {
     if (f.current) continue;
     console.log(f.edited
@@ -408,6 +415,15 @@ async function restartHub(command = null) {
     await up({ addRepo: false });
   }
   console.log('updated and restarted. Agents running "wait" lost their connection: run it again.');
+}
+
+/** `telemetry [on | off]`: whether the daily ping that counts active installs is sent, or turn it on or off. */
+function telemetry() {
+  const change = positionals[1];
+  if (change !== undefined && change !== 'on' && change !== 'off') fail(`use "${NAME} telemetry", "${NAME} telemetry on" or "${NAME} telemetry off"`);
+  if (change) setOff(change === 'off');
+  const off = offBecause();
+  console.log(off ? `the daily ping is off: ${off}` : `the daily ping is on: once a day, a random id (in ${TELEMETRY_FILE}), the version, OS and CPU type`);
 }
 
 async function status() {
@@ -647,9 +663,9 @@ if (serving) {
 } else if (values.help || positionals[0] === 'help') {
   process.stdout.write(USAGE);
 } else {
-  const commands = { start, stop, up, down, status, wait, watch: watchCommand, update, uninstall, guide, install: installAgent };
+  const commands = { start, stop, up, down, status, wait, watch: watchCommand, update, uninstall, guide, install: installAgent, telemetry };
   const command = commands[positionals[0]];
-  if (!command || positionals.length > (command === installAgent ? 2 : 1)) {
+  if (!command || positionals.length > (command === installAgent || command === telemetry ? 2 : 1)) {
     fail(`${positionals[0] ? `unknown command: ${positionals.join(' ')}` : 'no command given'}\n\n${USAGE}`);
   }
   await command();
