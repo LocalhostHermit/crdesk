@@ -7,7 +7,7 @@
   "d1_databases": [
     { "binding": "DB", "database_name": "crdesk-installs", "database_id": "2c088912-a283-4628-ad08-7af6797b0379" }
   ],
-  // ID_KEY, the key that signs ids, is a secret set with wrangler (README.md, step 4).
+  // ID_KEY, the key that signs ids, is a secret set with `wrangler secret put`.
   // No request logs: they would keep IP addresses.
   "observability": { "enabled": false },
   // Only the crdesk.dev route, so every request passes its rate-limit rule.
