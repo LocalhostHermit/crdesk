@@ -29,7 +29,7 @@ crdesk up
 
 (or `up --repo <repo>` from elsewhere; `crdesk start` only starts the hub with the repos it
 already serves, as plain `up` does outside a git repo). One hub serves every repo on one port: if it isn't
-running, `up` builds it if needed and starts it in the background (it keeps running after your
+running, `up` starts it in the background (a git clone of crdesk builds its pages first if needed) (it keeps running after your
 session ends); if it is, `up` adds this repo to it. It also makes git ignore the repo's review
 data folder (in `.git/info/exclude`, never committed), and prints the links:
 
@@ -44,6 +44,10 @@ Everything for this repo is under its link:
 ```bash
 BASE=http://127.0.0.1:<port>/r/<key>
 ```
+
+Call the hub at `127.0.0.1` or `localhost`. It refuses requests that name any other host
+(except this machine's tailnet name, which `tailscale serve` passes on) and requests a browser
+sends from another site. curl and other requests without an `Origin` header are let in.
 
 Add `--tailnet` when the owner wants it on their other devices (tailnet only, through
 `tailscale serve`; the links then include the tailnet address). `crdesk status`
@@ -359,7 +363,7 @@ One repo, under `$BASE`:
 | `POST /api/crs/<id>/shipped` | marks a pushed CR shipped (step 6) |
 | `POST /api/crs/<id>/cancel` | cancels a CR that won't ship (step 7) |
 | `POST /api/crs/<id>/reopen` | reopens a cancelled CR (step 7) |
-| `GET /api/crs/<id>/decisions` | a stream that sends the CR's approve / request changes as it happens (what `wait` uses) |
+| `GET /api/crs/<id>/decisions` | a stream that sends the CR's approve, request changes, more comments sent and cancel as they happen (what `wait` uses) |
 
 ## Stopping
 
