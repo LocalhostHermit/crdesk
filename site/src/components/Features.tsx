@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ALL, BETWEEN, FEATURES, STILL } from '../features';
+import { ALL, BETWEEN, BETWEEN_AT, FEATURES, STILL } from '../features';
 
 const BASE = import.meta.env.BASE_URL;
 
@@ -94,7 +94,7 @@ export function Features() {
         curRef.current = at;
         setCur(at);
         setHud(at === null
-          ? { title: '', text: t > FEATURES[1].end ? BETWEEN : '' }
+          ? { title: '', text: t >= BETWEEN_AT[0] && t < BETWEEN_AT[1] ? BETWEEN : '' }
           : { title: FEATURES[at].title, text: FEATURES[at].caption });
       }
       setBar(((t - start) / (end - start)) * 100);
@@ -122,7 +122,7 @@ export function Features() {
               muted
               playsInline
               preload="metadata"
-              aria-label="A recording of a review in crdesk: the walkthrough, a comment and the agent's reply, revision 2, the description and the approval."
+              aria-label="A recording of a review in crdesk: the home page, the walkthrough, a comment and the agent's reply, revision 2, the description, the approval and the next CR in the stack."
             />
             {FEATURES.map((f, i) => (
               <button key={f.title} className="pin" style={{ left: `${f.pin[0]}%`, top: `${f.pin[1]}%` }} data-n={i} aria-label={f.pinLabel} onClick={() => go(i)}>{i + 1}</button>
