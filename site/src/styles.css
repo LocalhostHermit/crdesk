@@ -96,7 +96,7 @@ p code, .legal li code, .after code { font-size: .85em; background: var(--bg-mut
 .layer video { display: block; width: 100%; height: 100%; object-fit: cover; }
 .pin { position: absolute; width: 30px; height: 30px; margin: -15px 0 0 -15px; padding: 0; border: 0; border-radius: 50%; background: var(--primary); color: var(--on-emphasis); font: 700 15px var(--sans); display: grid; place-items: center; cursor: pointer; box-shadow: 0 0 0 4px color-mix(in srgb, var(--primary) 25%, transparent); transition: opacity .3s; }
 .stage.zoomed .pin, .stage.touring .pin { opacity: 0; pointer-events: none; }
-.hud { position: absolute; left: 12px; right: 12px; bottom: 12px; display: flex; align-items: center; gap: 12px; background: color-mix(in srgb, var(--bg) 92%, transparent); border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; opacity: 0; transform: translateY(8px); transition: opacity .3s, transform .3s; pointer-events: none; }
+.hud { position: absolute; left: 12px; right: 12px; bottom: 12px; display: flex; align-items: center; gap: 12px; background: color-mix(in srgb, var(--bg) 80%, transparent); -webkit-backdrop-filter: blur(12px) saturate(180%); backdrop-filter: blur(12px) saturate(180%); border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; opacity: 0; transform: translateY(8px); transition: opacity .3s, transform .3s; pointer-events: none; }
 .stage.zoomed .hud, .stage.touring .hud { opacity: 1; transform: none; pointer-events: auto; }
 .hud .t { font-weight: 700; white-space: nowrap; }
 .hud .s { font-size: 15px; color: var(--text-secondary); flex: 1; }
@@ -267,6 +267,10 @@ footer .dot { color: var(--text-muted); }
 @media (prefers-reduced-motion: reduce) {
   .layer, .to-top { transition: none; }
   :is(.copy, .tabs button, .tour, .pin, .hud button, .theme button, .theme-toggle, .top nav a.star, .agent, .legend button, .to-top):active { transform: none; }
+}
+/* Less transparency or more contrast: the caption bar over the recording is solid */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .hud { background: var(--bg); -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
 /* More contrast: secondary and muted text take the full text colour (shared/colors.css already
    strengthens the borders). */
