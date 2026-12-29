@@ -1,6 +1,6 @@
 <h1><img src="site/public/favicon.svg" width="32" height="32" alt=""> crdesk</h1>
 
-**Local code review for your coding agent.**
+**Local code review hub for your coding agent.**
 
 crdesk turns your coding agent's commits into change requests (CRs) you review in your browser,
 on your own machine. Open source, local, and it works with any agent.
@@ -64,16 +64,24 @@ Then ask your agent for a review, e.g. `/crdesk` in Claude Code. The hub's home 
 repo you've added, and the first time there's a CR it offers a short tour.
 
 ## What you get
+- **One hub for every repo and every agent.** One process on one port holds every review. The
+  home page lists every repo's CRs, repos that need you first, with tabs for each state and a
+  search box. Several agents or sessions can put up CRs at once, and each hears your decision on
+  its own CRs.
 - **The walkthrough:** the agent explains the change step by step, as a story, with the code
-  inline. A check makes sure no changed line is left out.
+  inline. A check makes sure no changed line is left out. In split view, code that removes and
+  adds lines is shown side by side.
 - **Threads:** comment on a line or a range, and the agent replies. You decide when a thread is
   resolved.
 - **Revisions:** each round of fixes is a revision. Compare it with the one you last reviewed.
 - **The description:** what changed and how it was tested, kept with each revision.
 - **Your decision:** Approve or Request changes, pinned to the revision you saw. Comments you add
-  after requesting changes wait until you press **Send to agent**.
-- **One hub for every repo**, on one port. The home page shows what needs your review first, with
-  tabs for each state and a search box.
+  after requesting changes wait until you press **Send to agent**, and Approve asks first if any
+  haven't been sent.
+- **Stacks:** CRs can build on each other. They're listed in stack order, and once you approve one,
+  **Next CR** opens the next.
+- **Cancel:** drop a CR you don't want, or reopen it later. The agent moves any CRs stacked on it
+  onto its base.
 - **Diff view** too, split or unified, with a file tree.
 - **Light, dark and phone layouts.** Reach the hub from your phone with `crdesk up --tailnet`,
   which shares it on your Tailscale network only.
@@ -109,7 +117,7 @@ Install crdesk as a skill for yourself, the way `crdesk install` does for other 
 
 Each file holds the whole guide, a path to crdesk that survives updates, and the version that wrote
 it. An agent that finds a different version reinstalls the file and reads it again. `crdesk update`
-rewrites the files itself, and switches a Claude Code skill from before 0.5.0 to the plugin (then
+rewrites the files itself, and switches a Claude Code skill from before 0.4.2 to the plugin (then
 restart Claude Code). `crdesk up` points out any that are out of date. `--project` writes
 the file into the repo you're in instead of your home folder (Cursor always does). A file you
 edited is left alone unless you pass `--force`.
@@ -125,6 +133,8 @@ crdesk status              # the links, or "not running"
 crdesk down                # stop serving this repo
 crdesk stop                # stop the hub
 crdesk wait --cr 017       # wait for Approve (exit 10), Request changes (11) or a cancel (12)
+crdesk watch [--agent ID]  # print a line for each decision on the repo's CRs (agent plugins run it)
+crdesk serve --repo <repo> # run the hub in the foreground
 crdesk install <agent>     # set up a coding agent; with no agent, list them
 crdesk update              # update the way you installed it, and restart the hub
 crdesk uninstall [--purge] # remove crdesk (asks first); --purge also deletes review data
@@ -133,9 +143,10 @@ crdesk telemetry [on|off]  # the daily ping that counts active installs: show it
 crdesk --help              # every command and option
 ```
 
-The hub keeps its own state in `~/.local/state/crdesk/` (`%LOCALAPPDATA%\crdesk` on Windows).
+The hub keeps its own state in `~/.local/state/crdesk/` (`%LOCALAPPDATA%\crdesk` on Windows, or
+`$XDG_STATE_HOME/crdesk` if that's set).
 
-Once a day the running hub sends crdesk.dev a random install id, its version, OS and CPU type, so we can count active installs; nothing about your code or reviews. `crdesk telemetry off` or `DO_NOT_TRACK=1` turns it off. The [privacy page](https://crdesk.dev/privacy) has the details.
+Once a day the running hub sends crdesk.dev a random install id, its version, OS and CPU type, so we can count active installs; nothing about your code or reviews. `crdesk telemetry off`, `DO_NOT_TRACK=1` or `CRDESK_NO_TELEMETRY=1` turns it off, and it's off when `CI` is set. The [privacy page](https://crdesk.dev/privacy) has the details.
 
 ## Build from source
 Needs Node 22+.
