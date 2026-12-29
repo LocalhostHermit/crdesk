@@ -251,8 +251,18 @@ footer .dot { color: var(--text-muted); }
   .top nav a.star { padding: 0 8px; }
   .top nav .star-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
+/* Pressing a button or a row shrinks it slightly, so a tap shows at once. Rows shrink less:
+   they're much wider. */
+:is(.copy, .tabs button, .tour, .hud button, .theme button, .theme-toggle, .top nav a.star) { transition: transform 100ms ease-out; }
+.pin { transition: opacity .3s, transform 100ms ease-out; }
+:is(.copy, .tabs button, .tour, .pin, .hud button, .theme button, .theme-toggle, .top nav a.star):active { transform: scale(0.97); }
+:is(.agent, .legend button) { transition: transform 100ms ease-out; }
+:is(.agent, .legend button):active { transform: scale(0.985); }
+.to-top[data-shown="true"]:active { transform: scale(0.97); }
+
 @media (prefers-reduced-motion: reduce) {
   .layer, .to-top { transition: none; }
+  :is(.copy, .tabs button, .tour, .pin, .hud button, .theme button, .theme-toggle, .top nav a.star, .agent, .legend button, .to-top):active { transform: none; }
 }
 /* More contrast: secondary and muted text take the full text colour (shared/colors.css already
    strengthens the borders). */
