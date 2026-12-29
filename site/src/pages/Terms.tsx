@@ -13,9 +13,6 @@ export function Terms() {
       <h2>Who operates this</h2>
       <p>crdesk is run by <a href="https://github.com/localhosthermit">LocalhostHermit</a> as an independent open-source project.</p>
 
-      <h2>Update check</h2>
-      <p>While the hub is running, it asks GitHub for the latest release at most once an hour, which sends your IP address to GitHub. There is no setting to turn this off yet.</p>
-
       <h2>No warranties</h2>
       <p>crdesk is provided "as is", with no guarantee that it works, keeps your review data, or fits any purpose. To the extent the law allows, there is no liability for review data that is lost or corrupted. You decide what to approve and what to push.</p>
 
