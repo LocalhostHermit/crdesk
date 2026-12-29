@@ -26,11 +26,12 @@ page per CR with its diff, description, comments and Approve / Request changes. 
   Never push to the `diffx-upstream` remote or open PRs there.
 - Build it with `npm run build:diffx` (pnpm through npx, `--frozen-lockfile`). Its dependencies
   are pinned by the root `pnpm-lock.yaml`; don't add or bump any without asking.
-- Our code outside `diffx/` and `site/`: Node built-ins only, plus the fork.
+- Our code outside `diffx/` and `site/`: Node built-ins only, plus the fork. `worker/` has no
+  packages either; it runs on Cloudflare Workers.
 
 ## Website (`site/`)
 - A React + Vite project of its own, published by `.github/workflows/site.yml` to GitHub Pages
-  when `main` changes it. Build it with `npm run build:site` into `site/dist/`.
+  when `main` changes it and on each published release. Build it with `npm run build:site` into `site/dist/`.
 - Its dependencies are pinned by the root `pnpm-lock.yaml`; don't add or bump any without asking.
 - It serves the repo's `install.sh` and `install.ps1` at `/install.sh` and `/install.ps1`; there is no
   second copy.
@@ -47,14 +48,27 @@ page per CR with its diff, description, comments and Approve / Request changes. 
   never `tailscale funnel`, never `0.0.0.0`.
 - Must work for any git repo and for a single CR, not only for stacks.
 - The project is named crdesk. The code reads the name from `lib/name.js` (command, data folder,
-  refs, state); `package.json`, `package-lock.json`, `.gitignore`, the Claude Code skill
-  (`skills/crdesk/`) and the docs spell it out. Earlier names are listed in `lib/name.js`, so
+  refs, state); `package.json`, `package-lock.json`, `.gitignore`, `skills/crdesk/` and the docs spell
+  it out. Earlier names are listed in `lib/name.js`, so
   `lib/migrate.js` can move data saved under them.
 - Code comments describe what the code does now, not future plans.
+- Before handing a CR over, run `npm test`, plus `npm run build:diffx` for changes to `diffx/` and
+  `npm run build:site` for changes to `site/`, and say in the description what was run.
+
+## Active installs (`lib/telemetry.js`, `worker/`)
+- A running hub sends `crdesk.dev/api/ping` one ping a day: an install id, the version, OS and CPU
+  type. A change to what it sends, or to how it's turned off, updates the Privacy page
+  (`site/src/pages/Privacy.tsx`), the README and `crdesk --help` in the same CR.
+- `worker/` is the Cloudflare Worker that receives it. It's deployed by hand with wrangler, only
+  with the owner's OK; a change to it reaches crdesk.dev only then, not by pushing. Its setup
+  (database, signing key, rate-limit rule) is in the owner's local `.crdesk/worker-ops.md`, which
+  is never committed.
 
 ## Agent guide (`docs/agent-guide.md`)
 - It tells any coding agent how to use the hub: start it, create CRs, read comments, reply, wait
-  for the owner, add revisions. `skills/crdesk/SKILL.md` only points Claude Code to it.
+  for the owner, add revisions. `crdesk install` copies it into each agent's file; for Claude
+  Code, `lib/claude-plugin.js` builds a plugin around it. `skills/crdesk/` is only where
+  `lib/migrate.js` points installs from before the plugin, which linked to it.
 - Any CR that changes how an agent uses the hub (API, commands, URLs, rules) updates the guide in
   the same CR. The guide describes only what works at that commit.
 
