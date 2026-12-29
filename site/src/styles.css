@@ -251,6 +251,10 @@ footer .dot { color: var(--text-muted); }
   .top nav a.star { padding: 0 8px; }
   .top nav .star-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
+/* Changing the theme crossfades the page (ThemePicker.tsx) */
+::view-transition-old(root),
+::view-transition-new(root) { animation-duration: 200ms; animation-timing-function: ease; }
+
 /* Pressing a button or a row shrinks it slightly, so a tap shows at once. Rows shrink less:
    they're much wider. */
 :is(.copy, .tabs button, .tour, .hud button, .theme button, .theme-toggle, .top nav a.star) { transition: transform 100ms ease-out; }

@@ -15,8 +15,13 @@ export function ThemePicker() {
   const [theme, setTheme] = useState<Theme>('system');
   useEffect(() => setTheme((document.documentElement.dataset.theme as Theme | undefined) ?? 'system'), []);
   const pick = (t: Theme) => {
-    if (t === 'system') delete document.documentElement.dataset.theme;
-    else document.documentElement.dataset.theme = t;
+    const change = () => {
+      if (t === 'system') delete document.documentElement.dataset.theme;
+      else document.documentElement.dataset.theme = t;
+    };
+    // A short crossfade instead of a jump in brightness; instant with reduced motion.
+    if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(change);
+    else change();
     try {
       if (t === 'system') localStorage.removeItem('theme');
       else localStorage.setItem('theme', t);
