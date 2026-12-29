@@ -254,3 +254,8 @@ footer .dot { color: var(--text-muted); }
 @media (prefers-reduced-motion: reduce) {
   .layer, .to-top { transition: none; }
 }
+/* More contrast: secondary and muted text take the full text colour (shared/colors.css already
+   strengthens the borders). */
+@media (prefers-contrast: more) {
+  :root { --text-secondary: var(--text); --text-muted: var(--text); }
+}
