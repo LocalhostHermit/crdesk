@@ -34,7 +34,7 @@ export function Agents() {
   return (
     <section>
       <h2>Set up your agent</h2>
-      <p className="sub">crdesk writes each review to a structured file in your repo. Any agent that can read a file and run a command can use it. No API, no SDK, no lock-in to one agent.</p>
+      <p className="sub">Your agent uses crdesk through shell commands and plain HTTP calls to the hub, so any agent that can run a command can use it. No SDK, no lock-in to one agent.</p>
       <ul className="agents" aria-label="Commands to set up each agent. Click one to copy it.">
         {AGENTS.map((a) => {
           const cmd = `crdesk install ${a.id}`;

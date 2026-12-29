@@ -19,7 +19,7 @@ export const FEATURES: Feature[] = [
   { title: 'The agent answers', text: 'Request changes and the agent picks it up: it replies in your threads and sends a new revision.', start: 10.85, end: 12.85, area: [30, 0, 70, 80], caption: 'You request changes. The agent replies in the thread and starts on revision 2.', pin: [32.5, 66.3], pinLabel: 'Show the agent answering' },
   { title: 'Revisions', text: 'Each round of fixes is a revision. Compare it with the one you last reviewed.', start: 13.88, end: 17.24, area: [18, 0, 52, 62], caption: 'Revision 2 arrives. You look at what changed since revision 1.', pin: [40, 8.7], pinLabel: 'Show revisions' },
   { title: 'The description', text: 'What changed and how it was tested, written by the agent and kept with each revision.', start: 17.32, end: 19.61, area: [66.5, 5, 33.5, 60], caption: 'What changed, how it was tested, and each revision.', pin: [97.8, 14.5], pinLabel: 'Show the description' },
-  { title: 'Your decision', text: 'Approve when it\'s right.', then: { code: 'crdesk wait', text: 'tells the agent the moment you do.' }, start: 19.74, end: 22.25, area: [62, 0, 38, 24], caption: 'You approve revision 2.', pin: [73.5, 8.7], pinLabel: 'Show your decision' },
+  { title: 'Your decision', text: 'Approve when it\'s right. Your agent hears about it the moment you do.', start: 19.74, end: 22.25, area: [62, 0, 38, 24], caption: 'You approve revision 2.', pin: [73.5, 8.7], pinLabel: 'Show your decision' },
 ];
 
 /** The whole recording, which the tour plays. */
