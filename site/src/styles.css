@@ -21,6 +21,12 @@
   --sans: "Atkinson Hyperlegible Next", system-ui, sans-serif;
   --mono: "Fragment Mono", ui-monospace, Menlo, monospace;
 }
+:root {
+  /* Darker than the app's in light mode (Latte subtext 1), and a lighter muted grey in dark mode,
+     so text at the site's sizes reaches 4.5:1 against the page. */
+  --text-secondary: light-dark(#5c5f77, #9198a1);
+  --text-muted: light-dark(#5c5f77, #848d97);
+}
 :root[data-theme="light"] { color-scheme: light; }
 :root[data-theme="dark"] { color-scheme: dark; }
 
@@ -69,9 +75,7 @@ p code, .legal li code, .after code { font-size: .85em; background: var(--bg-mut
 .lede { max-width: 640px; font-size: 21px; color: var(--text-secondary); margin: 0 auto; }
 .lede-2 { display: block; margin-top: 6px; font-size: 16px; }
 /* the quiet grey of the hero's second line and the note under the install box */
-.lede-2, .after { color: #959da7; }
-:root[data-theme="dark"] :is(.lede-2, .after) { color: #5b626b; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) :is(.lede-2, .after) { color: #5b626b; } }
+.lede-2, .after { color: var(--text-muted); }
 
 /* Install */
 .install { margin: 32px auto 0; max-width: 760px; text-align: left; }
