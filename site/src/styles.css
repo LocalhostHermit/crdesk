@@ -150,7 +150,7 @@ footer .dot { color: var(--text-muted); }
 /* Terms and privacy pages */
 .legal { max-width: 680px; padding: 40px 0 0; }
 .legal .label { margin: 0 0 6px; font-size: 14px; font-weight: 600; color: var(--text-muted); }
-.legal h1 { font-size: 40px; line-height: 1.15; margin: 0; }
+.legal h1 { font-size: 40px; line-height: 1.15; margin: 0; letter-spacing: -0.02em; }
 .legal .updated { color: var(--text-muted); font-size: 15px; margin: 8px 0 32px; }
 .legal h2 { font-size: 22px; margin: 36px 0 8px; }
 .legal p, .legal li { color: var(--text-secondary); }
@@ -159,7 +159,7 @@ footer .dot { color: var(--text-muted); }
 
 /* Releases: a timeline, newest first */
 .releases { max-width: 760px; padding: 40px 0 0; }
-.releases h1 { font-size: 40px; line-height: 1.15; margin: 0 0 8px; }
+.releases h1 { font-size: 40px; line-height: 1.15; margin: 0 0 8px; letter-spacing: -0.02em; }
 .releases .gh { margin: 0 0 48px; font-size: 15px; }
 .releases .gh a { color: var(--text-muted); }
 .releases .gh a:hover { color: var(--text-secondary); }
@@ -209,7 +209,7 @@ footer .dot { color: var(--text-muted); }
 /* 404 */
 .notfound { max-width: 640px; padding: 56px 0 0; }
 .notfound .code { margin: 0; font: 600 15px var(--mono); color: var(--text-muted); }
-.notfound h1 { font-size: 40px; line-height: 1.15; margin: 4px 0 8px; }
+.notfound h1 { font-size: 40px; line-height: 1.15; margin: 4px 0 8px; letter-spacing: -0.02em; }
 .notfound .sub { margin-bottom: 28px; }
 .minidiff { border: 1px solid var(--border); border-radius: 8px; overflow: hidden; font: 15px/1.5 var(--mono); }
 .minidiff div { display: grid; grid-template-columns: 28px 1fr; padding: 6px 12px 6px 0; }
