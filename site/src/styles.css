@@ -253,7 +253,7 @@ footer .dot { color: var(--text-muted); }
 }
 /* Changing the theme crossfades the page (ThemePicker.tsx) */
 ::view-transition-old(root),
-::view-transition-new(root) { animation-duration: 200ms; animation-timing-function: ease; }
+::view-transition-new(root) { animation-duration: 500ms; animation-timing-function: ease; }
 
 /* Pressing a button or a row shrinks it slightly, so a tap shows at once. Rows shrink less:
    they're much wider. */
