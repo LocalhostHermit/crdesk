@@ -11,6 +11,8 @@ interface ToolbarProps {
   branch: string
   fileCount: number
   viewedCount: number
+  /** Walkthrough steps marked Viewed, in the Guide view, shown instead of the files count; null elsewhere */
+  steps: { viewed: number; total: number } | null
   additions: number
   deletions: number
   commentCount: number
@@ -27,6 +29,7 @@ export function Toolbar({
   branch,
   fileCount,
   viewedCount,
+  steps,
   additions,
   deletions,
   commentCount,
@@ -106,7 +109,12 @@ export function Toolbar({
         </span>
       </div>
       <div className="toolbar-right">
-        {fileCount > 0 && (
+        {steps && steps.total > 0 && (
+          <span className="toolbar-viewed-count" title="Walkthrough steps you've marked Viewed">
+            <b>{steps.viewed}</b> / {steps.total} steps
+          </span>
+        )}
+        {!steps && fileCount > 0 && (
           <span className="toolbar-viewed-count" title="Files you've marked Viewed">
             <b>{viewedCount}</b> / {fileCount} viewed
           </span>

@@ -61,5 +61,24 @@ export function useViewed(files: FileDiffMetadata[]) {
     }
   }, [queryClient, fileHashByName])
 
-  return { viewedFiles, setViewed }
+  /** A walkthrough step's tick: kept under its key while the step shows the lines `hash` stands for. */
+  const isStepViewed = useCallback((key: string, hash: string) => viewedMap[key] === hash, [viewedMap])
+
+  const setStepViewed = useCallback(async (key: string, hash: string, viewed: boolean) => {
+    await queryClient.cancelQueries({ queryKey: VIEWED_KEY })
+    queryClient.setQueryData<ViewedMap>(VIEWED_KEY, (prev = {}) => {
+      const next = { ...prev }
+      if (viewed) next[key] = hash
+      else delete next[key]
+      return next
+    })
+    const res = await fetch('api/viewed', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ filePath: key, viewed, contentHash: viewed ? hash : undefined }),
+    })
+    if (!res.ok) queryClient.invalidateQueries({ queryKey: VIEWED_KEY })
+  }, [queryClient])
+
+  return { viewedFiles, setViewed, isStepViewed, setStepViewed }
 }

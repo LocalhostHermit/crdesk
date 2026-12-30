@@ -8,6 +8,7 @@ import { useDiff } from './hooks/useDiff'
 import { useComments } from './hooks/useComments'
 import { useSettings } from './hooks/useSettings'
 import { useViewed } from './hooks/useViewed'
+import { buildGuide, stepViewedKey } from '../guide'
 import { useFullDiffs, fileKey } from './hooks/useFullDiffs'
 import { Toolbar } from './components/Toolbar'
 import { DiffViewer } from './components/DiffViewer'
@@ -152,7 +153,10 @@ export function App() {
     return files.map((f) => fullFiles.get(fileKey(f)) ?? f)
   }, [files, fullFiles])
 
-  const { viewedFiles, setViewed } = useViewed(files)
+  const { viewedFiles, setViewed, isStepViewed, setStepViewed } = useViewed(files)
+  // The walkthrough's steps for the toolbar's "N / M steps viewed", in the Guide view only
+  const stepKeys = useMemo(() => (showGuide ? buildGuide(patch ?? '', guide!).steps.map(stepViewedKey) : null), [showGuide, patch, guide])
+  const steps = stepKeys && { total: stepKeys.length, viewed: stepKeys.filter((s) => isStepViewed(s.key, s.hash)).length }
 
   const diffStats = useMemo(() => {
     if (!patch) return { additions: 0, deletions: 0 }
@@ -326,6 +330,7 @@ export function App() {
         branch={branch}
         fileCount={files.length}
         viewedCount={viewedFiles.size}
+        steps={steps}
         additions={diffStats.additions}
         deletions={diffStats.deletions}
         commentCount={comments.length}
@@ -382,6 +387,8 @@ export function App() {
               <GuideView
                 patch={patch ?? ''}
                 markdown={guide!}
+                isStepViewed={isStepViewed}
+                onStepViewedChange={setStepViewed}
                 slices={{
                   annotations: fileAnnotationsMap,
                   kinds: fileKinds,

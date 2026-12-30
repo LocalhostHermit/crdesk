@@ -1,6 +1,6 @@
 import { createContext, useContext, useMemo } from 'react'
 import { parsePatchFiles, type DiffLineAnnotation, type FileDiffMetadata } from '@pierre/diffs'
-import { buildGuide, slicePatch, uncoveredLines, type Slice } from '../../guide'
+import { buildGuide, slicePatch, stepViewedKey, uncoveredLines, type Slice } from '../../guide'
 import type { BinaryFileInfo, CommentActions, DiffStyle, ReviewComment } from '../../types'
 import { BinaryFileDiff } from './BinaryFileDiff'
 import { renderMarkdown } from '../markdown'
@@ -25,10 +25,13 @@ interface GuideViewProps {
   patch: string
   markdown: string
   slices: SliceContext
+  isStepViewed: (key: string, hash: string) => boolean
+  onStepViewedChange: (key: string, hash: string, viewed: boolean) => void
 }
 
-export function GuideView({ patch, markdown, slices }: GuideViewProps) {
+export function GuideView({ patch, markdown, slices, isStepViewed, onStepViewedChange }: GuideViewProps) {
   const guide = useMemo(() => buildGuide(patch, markdown), [patch, markdown])
+  const keys = useMemo(() => guide.steps.map(stepViewedKey), [guide])
   const uncovered = uncoveredLines(guide)
 
   return (
@@ -41,19 +44,28 @@ export function GuideView({ patch, markdown, slices }: GuideViewProps) {
           <ul>{guide.errors.map((e) => <li key={e}>{e}</li>)}</ul>
         </div>
       )}
-      {guide.steps.map((step, i) => (
-        <section className="guide-step" key={`${i}-${step.title}`}>
-          <h2 className="guide-step-title">
-            <span className="guide-step-number">{i + 1}</span>
-            {step.title}
-          </h2>
-          {step.parts.map((part, j) =>
-            part.kind === 'text'
-              ? <div className="markdown" key={j}>{renderMarkdown(part.md)}</div>
-              : <DiffSlice key={j} slice={part} />,
-          )}
-        </section>
-      ))}
+      {guide.steps.map((step, i) => {
+        const { key, hash } = keys[i]
+        const viewed = isStepViewed(key, hash)
+        return (
+          <section className={viewed ? 'guide-step guide-step-viewed' : 'guide-step'} key={`${i}-${step.title}`}>
+            <h2 className="guide-step-title">
+              <span className="guide-step-number">{i + 1}</span>
+              <span className="guide-step-name">{step.title}</span>
+              <label className={viewed ? 'viewed-label viewed-checked' : 'viewed-label'}>
+                <input type="checkbox" checked={viewed} onChange={(e) => onStepViewedChange(key, hash, e.target.checked)} />
+                Viewed
+              </label>
+            </h2>
+            {/* a viewed step folds to its title, like a viewed file */}
+            {!viewed && step.parts.map((part, j) =>
+              part.kind === 'text'
+                ? <div className="markdown" key={j}>{renderMarkdown(part.md)}</div>
+                : <DiffSlice key={j} slice={part} />,
+            )}
+          </section>
+        )
+      })}
       <details className="guide-more">
         <summary>Other changes ({guide.other.length})</summary>
         {guide.other.length === 0 && <p className="guide-empty">None listed.</p>}

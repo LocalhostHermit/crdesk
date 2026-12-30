@@ -248,3 +248,23 @@ export function slicePatch(slice: Slice): string {
 export function uncoveredLines(guide: Guide): number {
   return guide.notCovered.reduce((sum, s) => sum + s.rows.length, 0)
 }
+
+/**
+ * What a step's Viewed tick is saved under: `key` names the step by its title, and `hash` stands
+ * for the lines it shows, so a revision that changes those lines clears the tick.
+ */
+export function stepViewedKey(step: GuideStep): { key: string; hash: string } {
+  let text = ''
+  for (const part of step.parts) {
+    if (part.kind !== 'show') continue
+    text += `\u0000${part.file}\u0000`
+    for (const r of part.rows) text += `${r.t} ${r.s}\n`
+  }
+  // FNV-1a, 32-bit: a short fingerprint, not a security check
+  let h = 0x811c9dc5
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i)
+    h = Math.imul(h, 0x01000193)
+  }
+  return { key: `guide-step:${step.title}`, hash: `s${(h >>> 0).toString(16)}` }
+}

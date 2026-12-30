@@ -40,3 +40,17 @@ test('to / until without from start at the top of the file', { skip }, async () 
   assert.deepEqual(lines('## s\n```show\nfile: new.txt\nuntil: one\n```\n'), ['new.txt: nothing before the line containing "one"']);
 });
 
+
+test('stepViewedKey: named by the title; the hash changes only when the shown lines change', { skip }, async () => {
+  const { buildGuide, stepViewedKey } = await import(dist.href);
+  const key = (p, md) => stepViewedKey(buildGuide(p, md).steps[0]);
+  const md = '## Adds a line\nWhy.\n```show\nfile: old.txt\nfrom: added\nto: added\n```\n';
+  const first = key(patch, md);
+  assert.equal(first.key, 'guide-step:Adds a line');
+  assert.match(first.hash, /^s[0-9a-f]+$/);
+  // other text in the step, or lines it doesn't show, leave the hash alone
+  assert.deepEqual(key(patch, md.replace('Why.', 'Because.')), first);
+  assert.deepEqual(key(patch.replace('+one', '+uno'), md), first);
+  // a change to a shown line gives a new hash
+  assert.notEqual(key(patch.replace('+added', '+added!'), md.replace('from: added\nto: added', 'from: added!\nto: added!')).hash, first.hash);
+});

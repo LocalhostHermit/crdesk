@@ -919,3 +919,19 @@ test('another site can\'t use the hub: rebinding hosts and cross-site requests g
     server.close();
   }
 });
+
+test('Viewed ticks carry over to a CR\'s new revision; an older revision keeps its own', { skip }, async () => {
+  const hub = await hubWithCr();
+  const tick = (key, hash) => call(hub, 'PUT', '/cr/001/api/viewed', { filePath: key, viewed: true, contentHash: hash });
+  assert.equal((await tick('a.txt', 'h1')).status, 200);
+  assert.equal((await tick('guide-step:One', 's1')).status, 200);
+
+  git('switch', '-q', 'feature');
+  commit('a.txt', 'one\ntwo\nthree\n', 'review fix');
+  git('switch', '-q', 'main');
+  assert.equal((await call(hub, 'POST', '/api/crs/001/revisions', { head: 'feature' })).status, 201);
+
+  // the page decides from each tick's hash whether the file or step changed
+  assert.deepEqual(await (await call(hub, 'GET', '/cr/001/api/viewed')).json(), { 'a.txt': 'h1', 'guide-step:One': 's1' });
+  assert.deepEqual(await (await call(hub, 'GET', '/cr/001/rev/1/api/viewed')).json(), {});
+});

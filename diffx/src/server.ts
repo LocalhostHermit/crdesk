@@ -123,7 +123,8 @@ export function createApp(
   clientDir: string,
   customDiffArgs: string[] | undefined,
   store: CommentStore,
-  options: { cwd?: string; sentAt?: () => Promise<number | null> } = {},
+  /** `viewed`: the Viewed ticks to use (files by path, walkthrough steps by key), so the hub can share them between revisions */
+  options: { cwd?: string; sentAt?: () => Promise<number | null>; viewed?: Map<string, string> } = {},
 ) {
   const app = new Hono()
   if (options.cwd) {
@@ -134,7 +135,7 @@ export function createApp(
   // The hub passes a CR as one `A..B` argument: whole files (images) are read from those commits.
   const rangeMatch = customDiffArgs?.length === 1 ? /^([^.\s]+)\.\.([^.\s]+)$/.exec(customDiffArgs[0]) : null
   const fileRange = rangeMatch ? { old: rangeMatch[1], new: rangeMatch[2] } : undefined
-  const viewedFiles = new Map<string, string>()
+  const viewedFiles = options.viewed ?? new Map<string, string>()
 
   app.get('/api/diff', (c) => {
     let patch: string
