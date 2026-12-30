@@ -11,7 +11,7 @@ export function Terms() {
       <p>crdesk is an MIT-licensed open-source tool for reviewing your coding agent's commits as change requests. It runs on your computer and opens the review in your browser. This website describes it and shows how to install it; there is no hosted service and no account.</p>
 
       <h2>Who operates this</h2>
-      <p>crdesk is run by <a href="https://github.com/localhosthermit">LocalhostHermit</a> as an independent open-source project.</p>
+      <p>crdesk is run by <a href="https://localhosthermit.dev/">LocalhostHermit</a> as an independent open-source project.</p>
 
       <h2>No warranties</h2>
       <p>crdesk is provided "as is", with no guarantee that it works, keeps your review data, or fits any purpose. To the extent the law allows, there is no liability for review data that is lost or corrupted. You decide what to approve and what to push.</p>

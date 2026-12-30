@@ -1,2 +1,2 @@
 export const REPO = 'https://github.com/localhosthermit/crdesk';
-export const AUTHOR = 'https://github.com/localhosthermit';
+export const AUTHOR = 'https://localhosthermit.dev/';

@@ -8,7 +8,7 @@ export function Privacy() {
       <p className="updated">Last updated: December 2026</p>
 
       <h2>Who operates this</h2>
-      <p>crdesk is run by <a href="https://github.com/localhosthermit">LocalhostHermit</a> as an independent open-source project. crdesk has no accounts, and your code and reviews are never sent to the project. The only thing the app sends the project is the daily ping that counts active installs, below.</p>
+      <p>crdesk is run by <a href="https://localhosthermit.dev/">LocalhostHermit</a> as an independent open-source project. crdesk has no accounts, and your code and reviews are never sent to the project. The only thing the app sends the project is the daily ping that counts active installs, below.</p>
 
       <h2>Local use</h2>
       <p>Everything crdesk saves stays in local files:</p>
