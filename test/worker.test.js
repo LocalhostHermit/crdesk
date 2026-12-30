@@ -56,7 +56,9 @@ test('ids the Worker did not sign are refused and store nothing', async () => {
   const { id } = await (await worker.fetch(ping(good), env, at('2026-12-27'))).json();
   const [uuid, signature] = id.split('.');
   const other = await (await worker.fetch(ping(good), { DB: d1(), ID_KEY: 'another key' }, at('2026-12-27'))).json();
-  const flipped = signature.slice(0, -1) + (signature.at(-1) === 'A' ? 'B' : 'A');
+  // The first character: the last one of a 32-byte signature carries 2 unused bits, so changing it
+  // can decode to the same bytes.
+  const flipped = (signature[0] === 'A' ? 'B' : 'A') + signature.slice(1);
   for (const bad of [uuid, `${crypto.randomUUID()}.${signature}`, `${uuid}.${flipped}`, other.id, 'x', 42, null]) {
     assert.equal((await worker.fetch(ping({ ...good, id: bad }), env, at('2026-12-27'))).status, 403, String(bad));
   }
