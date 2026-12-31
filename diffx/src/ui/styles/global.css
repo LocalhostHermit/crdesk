@@ -33,6 +33,7 @@
     --radius-sm: 4px;
     --radius-md: 6px;
     --radius-lg: 8px;
+    --radius-xl: 12px;
 
     --shadow-sm: 0 1px 3px rgba(31, 35, 40, 0.06);
     --shadow-md: 0 4px 16px rgba(31, 35, 40, 0.14);
@@ -678,7 +679,7 @@ body {
     margin: 8px clamp(4px, 4%, 16px);
     background: var(--bg);
     border: 1px solid var(--border);
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-xl); /* the same corners as a thread */
 }
 
 .comment-form textarea {
@@ -756,7 +757,7 @@ body {
     margin: 8px 16px;
     background: var(--bg);
     border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
+    border-radius: var(--radius-xl);
     box-shadow: var(--shadow-sm);
     overflow: hidden;
     scroll-margin-top: 56px;
