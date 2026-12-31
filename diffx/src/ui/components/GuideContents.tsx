@@ -17,6 +17,9 @@ interface GuideContentsProps {
   onToggleCollapse?: () => void
   /** Called after a jump, so a phone can close the drawer */
   onJump?: () => void
+  /** In one-step mode: the page shown (the Overview, when there is one, then each step), and how to show another */
+  current?: number | null
+  onSelect?: (page: number) => void
 }
 
 /** The step the reader is in: the last one whose top has passed the top of the scrolling pane */
@@ -68,8 +71,19 @@ function jumpTo(id: string, onJump?: () => void) {
 }
 
 /** The walkthrough's table of contents, in the sidebar while the Guide view is open */
-export function GuideContents({ overview, steps, other, uncovered, collapsed, onToggleCollapse, onJump }: GuideContentsProps) {
-  const active = useActiveStep(steps.length)
+export function GuideContents({ overview, steps, other, uncovered, collapsed, onToggleCollapse, onJump, current, onSelect }: GuideContentsProps) {
+  const scrolled = useActiveStep(steps.length)
+  const oneStep = current != null && onSelect != null
+  const first = overview ? 1 : 0 // the page of step 1
+  const active = oneStep ? current - first : scrolled
+  // one at a time, a row opens its page; Other changes and Not covered are on the last one
+  const open = (page: number, id?: string) => {
+    if (!oneStep) return id && jumpTo(id, onJump)
+    onSelect(page)
+    if (id) requestAnimationFrame(() => requestAnimationFrame(() => jumpTo(id)))
+    onJump?.()
+  }
+  const lastPage = first + steps.length - 1
 
   const toggle = onToggleCollapse && (
     <button
@@ -85,7 +99,7 @@ export function GuideContents({ overview, steps, other, uncovered, collapsed, on
   const viewed = steps.filter((s) => s.viewed).length
 
   return (
-    <nav className="ft toc" aria-label="Walkthrough steps">
+    <nav className={oneStep ? 'ft toc toc-cards' : 'ft toc'} aria-label="Walkthrough steps">
       <div className="ft-search">
         {toggle}
         <span className="toc-heading">Walkthrough</span>
@@ -97,7 +111,7 @@ export function GuideContents({ overview, steps, other, uncovered, collapsed, on
       {overview && (
         <ul className="ft-list toc-list toc-overview">
           <li>
-            <button className="toc-row" onClick={() => jumpTo(OVERVIEW_ID, onJump)}>
+            <button className={`toc-row${oneStep && current === 0 ? ' toc-active' : ''}`} onClick={() => (oneStep ? open(0) : jumpTo(OVERVIEW_ID, onJump))}>
               <span className="toc-title">Overview</span>
             </button>
           </li>
@@ -109,7 +123,7 @@ export function GuideContents({ overview, steps, other, uncovered, collapsed, on
             <button
               className={`toc-row${i === active ? ' toc-active' : ''}${s.viewed ? ' toc-viewed' : ''}`}
               aria-current={i === active ? 'step' : undefined}
-              onClick={() => jumpTo(stepId(i), onJump)}
+              onClick={() => (oneStep ? open(first + i) : jumpTo(stepId(i), onJump))}
             >
               <span className="toc-number">{s.viewed ? <Check size={12} aria-label="Viewed" /> : i + 1}</span>
               <span className="toc-title">{s.title}</span>
@@ -119,14 +133,14 @@ export function GuideContents({ overview, steps, other, uncovered, collapsed, on
       </ol>
       <ul className="ft-list toc-list toc-more">
         <li>
-          <button className="toc-row" onClick={() => jumpTo(OTHER_ID, onJump)}>
+          <button className="toc-row" onClick={() => open(lastPage, OTHER_ID)}>
             <span className="toc-title">Other changes</span>
             <span className="toc-count">{other}</span>
           </button>
         </li>
         {uncovered > 0 && (
           <li>
-            <button className="toc-row toc-uncovered" onClick={() => jumpTo(NOT_COVERED_ID, onJump)}>
+            <button className="toc-row toc-uncovered" onClick={() => open(lastPage, NOT_COVERED_ID)}>
               <span className="toc-title">Not covered</span>
               <span className="toc-count">{uncovered}</span>
             </button>

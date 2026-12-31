@@ -13,6 +13,9 @@ export interface SettingsMenuProps {
   onDefaultTabSizeChange: (size: number) => void
   onSoftWrapChange: (softWrap: boolean) => void
   onHideResolvedChange: (hideResolved: boolean) => void
+  /** The Guide's steps one at a time; null hides the option (the Diff view, or no walkthrough) */
+  oneStep?: boolean | null
+  onOneStepChange?: (oneStep: boolean) => void
 }
 
 /** The Settings button and its menu (moved from the toolbar); a click anywhere else closes it. */
@@ -26,6 +29,8 @@ export function SettingsMenu({
   onDefaultTabSizeChange,
   onSoftWrapChange,
   onHideResolvedChange,
+  oneStep = null,
+  onOneStepChange,
 }: SettingsMenuProps) {
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
@@ -83,6 +88,12 @@ export function SettingsMenu({
             />
             Hide resolved comments
           </label>
+          {oneStep !== null && onOneStepChange && (
+            <label className="settings-item">
+              <input type="checkbox" checked={oneStep} onChange={(e) => onOneStepChange(e.target.checked)} />
+              Walkthrough one step at a time
+            </label>
+          )}
           <div className="settings-item settings-item-spaced">
             <span>Default tab size</span>
             <select

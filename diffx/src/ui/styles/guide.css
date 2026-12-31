@@ -160,3 +160,24 @@
 
 
 }
+
+/* One step at a time: Previous / Next under the step */
+.guide-step-nav {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 24px 0 8px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+}
+.guide-step-nav .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+.guide-step-count {
+    flex: 1;
+    text-align: center;
+    color: var(--text-secondary);
+    font-size: var(--fs-sm);
+}

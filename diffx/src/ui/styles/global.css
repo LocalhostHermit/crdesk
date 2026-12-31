@@ -1412,6 +1412,44 @@ body {
     -webkit-box-orient: vertical;
     overflow: hidden;
 }
+/* One step at a time: each step (and the Overview) is a card; the page shown is tinted */
+.toc-cards .toc-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px;
+}
+.toc-cards .toc-overview {
+    padding-bottom: 0;
+    border-bottom: none;
+}
+.toc-cards .toc-step::before,
+.toc-cards .toc-step::after {
+    display: none;
+}
+.toc-cards .toc-overview .toc-row,
+.toc-cards .toc-step .toc-row {
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background: var(--bg);
+    box-shadow: var(--shadow-sm);
+    transition: border-color 120ms ease, background-color 120ms ease;
+}
+.toc-cards .toc-overview .toc-row:hover,
+.toc-cards .toc-step .toc-row:hover {
+    border-color: var(--border-strong);
+    background: var(--bg);
+}
+.toc-cards .toc-overview .toc-active,
+.toc-cards .toc-step .toc-active,
+.toc-cards .toc-overview .toc-active:hover,
+.toc-cards .toc-step .toc-active:hover {
+    border-color: var(--primary);
+    background: var(--primary-soft);
+    box-shadow: var(--shadow-sm);
+}
+
 .toc-count {
     min-width: 20px;
     padding: 0 6px;

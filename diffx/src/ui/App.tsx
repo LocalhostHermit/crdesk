@@ -89,6 +89,13 @@ export function App() {
     setMode(next)
   }, [])
   const showGuide = guide !== null && mode === 'guide'
+  // The Guide one page at a time (the Overview, then each step), and which page is shown
+  const [oneStep, setOneStep] = useState(() => localStorage.getItem('crdesk-guide-one-step') === '1')
+  const changeOneStep = useCallback((on: boolean) => {
+    setOneStep(on)
+    localStorage.setItem('crdesk-guide-one-step', on ? '1' : '0')
+  }, [])
+  const [currentPage, setCurrentPage] = useState(0)
   const tour = useTour('tourCrSeen', !loading && !error)
   // The tour shows the Diff view for its steps about it, without changing the saved choice.
   const tourSteps = useMemo(() => crTourSteps({ hasGuide: guide !== null, toDiff: () => setMode('diff') }), [guide])
@@ -324,6 +331,8 @@ export function App() {
           collapsed={sidebarCollapsed}
           onToggleCollapse={handleToggleCollapse}
           onJump={() => narrow && setNarrowSidebarOpen(false)}
+          current={oneStep ? Math.min(currentPage, Math.max(0, (built.intro ? 1 : 0) + built.steps.length - 1)) : null}
+          onSelect={setCurrentPage}
         />
       ) : (
       <FileTree
@@ -420,6 +429,8 @@ export function App() {
             canSplit={!narrow}
             descriptionOpen={description === null ? null : descriptionOpen}
             onToggleDescription={toggleDescription}
+            oneStep={showGuide ? oneStep : null}
+            onOneStepChange={changeOneStep}
           />
           {showGuide ? (
             <div className="main-scroll">
@@ -428,6 +439,8 @@ export function App() {
                 markdown={guide!}
                 isStepViewed={isStepViewed}
                 onStepViewedChange={setStepViewed}
+                page={oneStep ? currentPage : null}
+                onPageChange={setCurrentPage}
                 slices={{
                   annotations: fileAnnotationsMap,
                   kinds: fileKinds,
