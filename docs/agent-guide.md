@@ -228,6 +228,22 @@ reply, a revision or `ready` (409: "the owner sent comments ... you haven't read
 again, answer the new ones too, then retry. The owner may send more while you work, so a 409 on a
 reply means new comments, not a broken reply.
 
+## 3b. The CR's chat
+
+Besides line comments, each CR has a chat: one thread about the CR as a whole, kept across
+revisions. The owner writes in it from the CR page; you only answer, after a message of theirs.
+A chat message doesn't change the review state and doesn't block a revision.
+
+```bash
+curl -s $BASE/cr/<id>/api/chat
+curl -s -X POST $BASE/cr/<id>/api/chat -H 'content-type: application/json' \
+  -d '{"author": "agent", "body": "The cache is per repo; see store.js."}'
+```
+
+Each message has `id`, `author` (`user` or `agent`), `body` and `createdAt`. A message from you
+when the owner didn't write last is refused (409). If the owner asks for a code change in the
+chat, make it, add a revision (step 5), and say so in the chat.
+
 ## 4. Wait for the owner's decision
 
 After handing over a CR (or a revision), wait for the owner instead of asking them to tell you:
@@ -250,6 +266,7 @@ its own CR, so several agents can work on different CRs of the same hub at the s
 | 10 | approved | nothing; push only when the owner says "push" |
 | 11 | changes requested (or more comments sent) | step 3: read the CR's open threads and answer them, then step 5 |
 | 12 | cancelled | step 7: move any CRs stacked on it |
+| 13 | the owner wrote in the chat | step 3b: read the chat and answer there, then wait again |
 | 1 | error (hub not running, connection lost) | check the hub, run it again |
 
 Run it so that you notice when it exits: if your agent can run a command in the background and
@@ -259,9 +276,10 @@ foreground.
 **With the Claude Code plugin** (`crdesk install claude-code`), skip `wait`. The plugin runs
 `crdesk watch --agent <session id>` in the background of every session: it prints one line, which
 reaches you as a notification, each time the owner approves one of your CRs, requests changes,
-sends more comments or cancels it, even while you're idle. The line starts with `crdesk:` and names the CR, e.g.
+sends more comments, writes in its chat or cancels it, even while you're idle. The line starts with `crdesk:` and names the CR, e.g.
 `crdesk: the owner requested changes on CR-017 (revision 2). Read the comments: curl -s ...`, or,
-after Comment and send, `crdesk: the owner sent you a comment on CR-017 (revision 2), at src/a.js:12. Read it: curl -s ...`.
+after Comment and send, `crdesk: the owner sent you a comment on CR-017 (revision 2), at src/a.js:12. Read it: curl -s ...`,
+or, for a chat message, `crdesk: the owner wrote to you in CR-017's chat (revision 2). Read it and answer there: curl -s ...`.
 
 A CR is yours when your session created it or last added a revision, replied or said `ready` on
 it. The hub knows which session sent a request from its `X-Crdesk-Agent` header, so add
@@ -398,6 +416,8 @@ One repo, under `$BASE`:
 | `PUT /api/crs/<id>/preview` | `{ "port": N }` of your server for the CR, or `null` (step 8) |
 | `POST /api/crs/<id>/cancel` | cancels a CR that won't ship (step 7) |
 | `POST /api/crs/<id>/reopen` | reopens a cancelled CR (step 7) |
+| `GET /cr/<id>/api/chat` | the CR's chat (step 3b) |
+| `POST /cr/<id>/api/chat` | `{ "author": "agent", "body": "..." }` answers the owner in the chat (step 3b) |
 | `GET /api/crs/<id>/decisions` | a stream that sends the CR's approve, request changes, more comments sent and cancel as they happen (what `wait` uses) |
 
 ## Stopping

@@ -50,9 +50,9 @@ export function crTourSteps({ hasGuide, toDiff }: { hasGuide: boolean; toDiff: (
       ),
     },
     {
-      target: '.view-bar .vc-icon[title="Description"]',
-      title: 'Description',
-      body: p('What the change is for and how it was tested, written by the agent.'),
+      target: '.view-bar .vc-icon[title="Description and chat"]',
+      title: 'Description and chat',
+      body: p('What the change is for and how it was tested, written by the agent. The Chat tab is for questions about the whole CR; the agent answers there.'),
     },
     {
       target: '.ct',

@@ -72,8 +72,10 @@ repo you've added, and the first time there's a CR it offers a short tour.
 - **The walkthrough:** the agent explains the change step by step, as a story, with the code
   inline. A check makes sure no changed line is left out. In split view, code that removes and
   adds lines is shown side by side. The sidebar lists the steps, so you can jump to one.
-- **Threads:** comment on a line or a range, and the agent replies. You decide when a thread is
-  resolved.
+- **Threads:** comment on a line or a range, and the agent replies. **Comment and send** sends one
+  comment to the agent at once. You decide when a thread is resolved.
+- **Chat:** next to the description, a chat with the agent about the CR as a whole. Each message
+  reaches the agent at once, and it answers there.
 - **Revisions:** each round of fixes is a revision. Compare it with the one you last reviewed.
 - **The description:** what changed and how it was tested, kept with each revision.
 - **Your decision:** Approve or Request changes, pinned to the revision you saw. Comments you add
@@ -135,7 +137,7 @@ crdesk start [--tailnet]   # start the hub with the repos it already serves
 crdesk status              # the links, or "not running"
 crdesk down                # stop serving this repo
 crdesk stop                # stop the hub
-crdesk wait --cr 017       # wait for Approve (exit 10), Request changes (11) or a cancel (12)
+crdesk wait --cr 017       # wait for Approve (exit 10), Request changes (11), a cancel (12) or a chat message (13)
 crdesk watch [--agent ID]  # print a line for each decision on the repo's CRs (agent plugins run it)
 crdesk serve --repo <repo> # run the hub in the foreground
 crdesk install <agent>     # set up a coding agent; with no agent, list them

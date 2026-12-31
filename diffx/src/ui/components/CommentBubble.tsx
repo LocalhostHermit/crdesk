@@ -18,7 +18,7 @@ interface CommentBubbleProps {
 }
 
 /** Who wrote a message: a tinted tile with a person (you) or a robot (the agent). */
-function Author({ agent }: { agent: boolean }) {
+export function Author({ agent }: { agent: boolean }) {
   return agent ? (
     <span className="thread-author thread-author-agent" title="Agent">
       <Bot size={14} />
@@ -39,7 +39,7 @@ function IconButton({ title, onClick, children }: { title: string; onClick: () =
 }
 
 /** A one-line reply box that grows as you type; Enter sends, Shift+Enter adds a line. */
-function ReplyBox({ onSend }: { onSend: (body: string) => void }) {
+export function ReplyBox({ onSend, placeholder = 'Reply…' }: { onSend: (body: string) => void; placeholder?: string }) {
   const [body, setBody] = useState('')
   const send = () => {
     const trimmed = body.trim()
@@ -52,7 +52,7 @@ function ReplyBox({ onSend }: { onSend: (body: string) => void }) {
       <textarea
         value={body}
         rows={1}
-        placeholder="Reply…"
+        placeholder={placeholder}
         onChange={(e) => {
           setBody(e.target.value)
           e.target.style.height = 'auto'

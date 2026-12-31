@@ -479,6 +479,7 @@ export function App() {
             description={description}
             title={review ? `CR-${review.cr} · ${review.title}` : undefined}
             onClose={toggleDescription}
+            chat={review ? { canWrite: !review.shipped && !review.cancelled } : undefined}
           />
         )}
       </div>

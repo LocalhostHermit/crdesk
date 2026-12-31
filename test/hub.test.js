@@ -777,6 +777,34 @@ test('Send on one thread: sends only that thread and requests changes', { skip }
   assert.equal((await call(hub, 'POST', '/api/crs/001/revisions', { head: 'feature' })).status, 201);
 });
 
+test('the CR chat: the owner writes from the page, the agent only answers, watch hears it', { skip }, async () => {
+  const hub = await hubWithCr();
+  const page = (body) => hub(new Request(`http://127.0.0.1${base()}/cr/001/api/chat`, {
+    method: 'POST', headers: { 'content-type': 'application/json', origin: 'http://127.0.0.1', host: '127.0.0.1' },
+    body: JSON.stringify({ body, author: 'user' }),
+  }));
+  const agent = (body) => call(hub, 'POST', '/cr/001/api/chat', { body, author: 'agent' });
+
+  assert.deepEqual(await (await call(hub, 'GET', '/cr/001/api/chat')).json(), []);
+  assert.equal((await agent('hello')).status, 409, 'nothing to answer yet');
+  assert.equal((await call(hub, 'POST', '/cr/001/api/chat', { body: 'hi', author: 'user' })).status, 403, 'not from the page');
+  assert.equal((await page('  ')).status, 400);
+
+  const stream = await hub(new Request(`http://127.0.0.1${base()}/api/decisions`));
+  const reader = stream.body.pipeThrough(new TextDecoderStream()).getReader();
+  assert.equal((await page('why a new file?')).status, 201);
+  let text = '';
+  while (!text.includes('data: ')) text += (await reader.read()).value;
+  reader.cancel();
+  assert.deepEqual(JSON.parse(text.slice(text.indexOf('data: ') + 6).split('\n')[0]), { cr: '001', state: 'chat', revision: 1, sent: false });
+
+  assert.equal((await agent('to keep comments apart')).status, 201);
+  assert.equal((await agent('and one more')).status, 409, 'one answer per owner message');
+  const chat = await (await call(hub, 'GET', '/cr/001/api/chat')).json();
+  assert.deepEqual(chat.map((m) => [m.author, m.body]), [['user', 'why a new file?'], ['agent', 'to keep comments apart']]);
+  assert.equal((await (await call(hub, 'GET', '/api/crs/001')).json()).review, 'pending', 'the chat leaves the review state alone');
+});
+
 test('wait exits as soon as the owner decides: 10 approved, 11 changes requested', { skip }, async () => {
   const hub = await hubWithCr();
   git('switch', '-q', '-c', 'second');

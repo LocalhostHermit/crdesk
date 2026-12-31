@@ -1,4 +1,4 @@
-import { FileText } from 'lucide-react'
+import { PanelRight } from 'lucide-react'
 import type { DiffStyle } from '../../types'
 import '../styles/view-controls.css'
 import { PanelButton } from './PanelButton'
@@ -37,7 +37,7 @@ export function ViewControls({
       <span className="view-bar-end">
         <SettingsMenu {...settings} />
         {descriptionOpen !== null && (
-          <PanelButton icon={<FileText size={15} />} label="Description" on={descriptionOpen} onClick={onToggleDescription} />
+          <PanelButton icon={<PanelRight size={15} />} label="Description and chat" on={descriptionOpen} onClick={onToggleDescription} />
         )}
       </span>
     </div>
