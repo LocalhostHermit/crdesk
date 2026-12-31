@@ -32,6 +32,12 @@
     margin: 28px 0;
 }
 
+/* where the sidebar's contents land: a little below the top of the pane */
+.guide-step,
+.guide-more {
+    scroll-margin-top: 16px;
+}
+
 /* The step's title takes the room; its Viewed box sits at the end of the line */
 .guide-step-name {
     flex: 1;

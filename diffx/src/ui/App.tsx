@@ -8,7 +8,7 @@ import { useDiff } from './hooks/useDiff'
 import { useComments } from './hooks/useComments'
 import { useSettings } from './hooks/useSettings'
 import { useViewed } from './hooks/useViewed'
-import { buildGuide, stepViewedKey } from '../guide'
+import { buildGuide, stepViewedKey, uncoveredLines } from '../guide'
 import { useFullDiffs, fileKey } from './hooks/useFullDiffs'
 import { Toolbar } from './components/Toolbar'
 import { DiffViewer } from './components/DiffViewer'
@@ -17,6 +17,7 @@ import { CommentTracker } from './components/CommentTracker'
 import { DescriptionPanel } from './components/DescriptionPanel'
 import { PreviewPanel } from './components/PreviewPanel'
 import { GuideView } from './components/GuideView'
+import { GuideContents } from './components/GuideContents'
 import { ViewControls } from './components/ViewControls'
 import { ScrollTop } from './components/ScrollTop'
 import { UpdateToast } from './components/UpdateToast'
@@ -170,8 +171,9 @@ export function App() {
   }, [files, fullFiles])
 
   const { viewedFiles, setViewed, isStepViewed, setStepViewed } = useViewed(files)
-  // The walkthrough's steps for the toolbar's "N / M steps viewed", in the Guide view only
-  const stepKeys = useMemo(() => (showGuide ? buildGuide(patch ?? '', guide!).steps.map(stepViewedKey) : null), [showGuide, patch, guide])
+  // The walkthrough, in the Guide view only: for the sidebar's contents and the toolbar's "N / M steps"
+  const built = useMemo(() => (showGuide ? buildGuide(patch ?? '', guide!) : null), [showGuide, patch, guide])
+  const stepKeys = useMemo(() => built?.steps.map(stepViewedKey) ?? null, [built])
   const steps = stepKeys && { total: stepKeys.length, viewed: stepKeys.filter((s) => isStepViewed(s.key, s.hash)).length }
 
   const diffStats = useMemo(() => {
@@ -308,6 +310,16 @@ export function App() {
 
   const sidebarContent = (
     <div className="sidebar-content">
+      {built && stepKeys ? (
+        <GuideContents
+          steps={built.steps.map((s, i) => ({ title: s.title, viewed: isStepViewed(stepKeys[i].key, stepKeys[i].hash) }))}
+          other={built.other.length}
+          uncovered={uncoveredLines(built)}
+          collapsed={sidebarCollapsed}
+          onToggleCollapse={handleToggleCollapse}
+          onJump={() => narrow && setNarrowSidebarOpen(false)}
+        />
+      ) : (
       <FileTree
         files={files}
         activeFile={activeFile}
@@ -318,6 +330,7 @@ export function App() {
         collapsed={sidebarCollapsed}
         onToggleCollapse={handleToggleCollapse}
       />
+      )}
       {!sidebarCollapsed && <CommentTracker comments={comments} hideResolved={!!settings.hideResolved} onSelect={jumpToComment} isInDiff={isInDiff} isOutdated={isOutdated} />}
     </div>
   )

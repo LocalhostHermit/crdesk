@@ -71,7 +71,7 @@ repo you've added, and the first time there's a CR it offers a short tour.
   its own CRs.
 - **The walkthrough:** the agent explains the change step by step, as a story, with the code
   inline. A check makes sure no changed line is left out. In split view, code that removes and
-  adds lines is shown side by side.
+  adds lines is shown side by side. The sidebar lists the steps, so you can jump to one.
 - **Threads:** comment on a line or a range, and the agent replies. You decide when a thread is
   resolved.
 - **Revisions:** each round of fixes is a revision. Compare it with the one you last reviewed.

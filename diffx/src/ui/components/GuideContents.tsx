@@ -1,0 +1,126 @@
+import { useEffect, useState } from 'react'
+import { Check, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
+
+/** Where each entry of the contents scrolls to, in GuideView */
+export const stepId = (i: number) => `guide-step-${i + 1}`
+export const OTHER_ID = 'guide-other-changes'
+export const NOT_COVERED_ID = 'guide-not-covered'
+
+interface GuideContentsProps {
+  steps: { title: string; viewed: boolean }[]
+  other: number
+  uncovered: number
+  collapsed?: boolean
+  onToggleCollapse?: () => void
+  /** Called after a jump, so a phone can close the drawer */
+  onJump?: () => void
+}
+
+/** The step the reader is in: the last one whose top has passed the top of the scrolling pane */
+function useActiveStep(count: number): number {
+  const [active, setActive] = useState(0)
+  useEffect(() => {
+    let scroller: Element | null = null
+    let frame = 0
+    const update = () => {
+      if (!scroller) return
+      const top = scroller.getBoundingClientRect().top + 32
+      let current = 0
+      for (let i = 0; i < count; i++) {
+        const el = document.getElementById(stepId(i))
+        if (el && el.getBoundingClientRect().top <= top) current = i
+      }
+      setActive(current)
+    }
+    const onScroll = () => {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(update)
+    }
+    // the Guide renders next to the sidebar, so it may not be there on the first frame
+    const attach = () => {
+      scroller = document.getElementById(stepId(0))?.closest('.main-scroll') ?? null
+      if (!scroller) {
+        frame = requestAnimationFrame(attach)
+        return
+      }
+      scroller.addEventListener('scroll', onScroll, { passive: true })
+      update()
+    }
+    attach()
+    return () => {
+      cancelAnimationFrame(frame)
+      scroller?.removeEventListener('scroll', onScroll)
+    }
+  }, [count])
+  return active
+}
+
+function jumpTo(id: string, onJump?: () => void) {
+  const el = document.getElementById(id)
+  if (!el) return
+  // Other changes and Not covered are collapsed: open them, since that's what the reader wants
+  if (el instanceof HTMLDetailsElement) el.open = true
+  el.scrollIntoView({ block: 'start' })
+  onJump?.()
+}
+
+/** The walkthrough's table of contents, in the sidebar while the Guide view is open */
+export function GuideContents({ steps, other, uncovered, collapsed, onToggleCollapse, onJump }: GuideContentsProps) {
+  const active = useActiveStep(steps.length)
+
+  const toggle = onToggleCollapse && (
+    <button
+      className="sidebar-toggle"
+      onClick={onToggleCollapse}
+      title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+      aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+    >
+      {collapsed ? <PanelLeftOpen size={16} /> : <PanelLeftClose size={16} />}
+    </button>
+  )
+  if (collapsed) return <div className="ft"><div className="ft-search">{toggle}</div></div>
+  const viewed = steps.filter((s) => s.viewed).length
+
+  return (
+    <nav className="ft toc" aria-label="Walkthrough steps">
+      <div className="ft-search">
+        {toggle}
+        <span className="toc-heading">Walkthrough</span>
+        <span className="toc-progress-label">{viewed} of {steps.length} viewed</span>
+      </div>
+      <div className="toc-progress" role="progressbar" aria-label="Steps viewed" aria-valuemin={0} aria-valuemax={steps.length} aria-valuenow={viewed}>
+        <span style={{ width: `${steps.length ? (viewed / steps.length) * 100 : 0}%` }} />
+      </div>
+      <ol className="ft-list toc-list">
+        {steps.map((s, i) => (
+          <li key={i} className={s.viewed ? 'toc-step toc-step-viewed' : 'toc-step'}>
+            <button
+              className={`toc-row${i === active ? ' toc-active' : ''}${s.viewed ? ' toc-viewed' : ''}`}
+              aria-current={i === active ? 'step' : undefined}
+              onClick={() => jumpTo(stepId(i), onJump)}
+            >
+              <span className="toc-number">{s.viewed ? <Check size={12} aria-label="Viewed" /> : i + 1}</span>
+              <span className="toc-title">{s.title}</span>
+            </button>
+          </li>
+        ))}
+      </ol>
+      <ul className="ft-list toc-list toc-more">
+        <li>
+          <button className="toc-row" onClick={() => jumpTo(OTHER_ID, onJump)}>
+            <span className="toc-title">Other changes</span>
+            <span className="toc-count">{other}</span>
+          </button>
+        </li>
+        {uncovered > 0 && (
+          <li>
+            <button className="toc-row toc-uncovered" onClick={() => jumpTo(NOT_COVERED_ID, onJump)}>
+              <span className="toc-title">Not covered</span>
+              <span className="toc-count">{uncovered}</span>
+            </button>
+          </li>
+        )}
+      </ul>
+    </nav>
+  )
+}

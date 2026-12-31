@@ -1,6 +1,7 @@
 import { createContext, useContext, useMemo, useState } from 'react'
 import { parsePatchFiles, type DiffLineAnnotation, type FileDiffMetadata } from '@pierre/diffs'
 import { buildGuide, slicePatch, stepViewedKey, uncoveredLines, type Slice } from '../../guide'
+import { NOT_COVERED_ID, OTHER_ID, stepId } from './GuideContents'
 import type { BinaryFileInfo, CommentActions, DiffStyle, ReviewComment } from '../../types'
 import { BinaryFileDiff } from './BinaryFileDiff'
 import { renderMarkdown } from '../markdown'
@@ -48,7 +49,7 @@ export function GuideView({ patch, markdown, slices, isStepViewed, onStepViewedC
         const { key, hash } = keys[i]
         const viewed = isStepViewed(key, hash)
         return (
-          <section className={viewed ? 'guide-step guide-step-viewed' : 'guide-step'} key={`${i}-${step.title}`}>
+          <section id={stepId(i)} className={viewed ? 'guide-step guide-step-viewed' : 'guide-step'} key={`${i}-${step.title}`}>
             <h2 className="guide-step-title">
               <span className="guide-step-number">{i + 1}</span>
               <span className="guide-step-name">{step.title}</span>
@@ -66,7 +67,7 @@ export function GuideView({ patch, markdown, slices, isStepViewed, onStepViewedC
           </section>
         )
       })}
-      <details className="guide-more">
+      <details className="guide-more" id={OTHER_ID}>
         <summary>Other changes ({guide.other.length})</summary>
         {guide.other.length === 0 && <p className="guide-empty">None listed.</p>}
         {guide.other.map((o, i) => (
@@ -79,7 +80,7 @@ export function GuideView({ patch, markdown, slices, isStepViewed, onStepViewedC
           </details>
         ))}
       </details>
-      <details className="guide-more">
+      <details className="guide-more" id={NOT_COVERED_ID}>
         <summary className={uncovered ? 'guide-uncovered' : ''}>Not covered ({uncovered})</summary>
         {uncovered === 0 && <p className="guide-empty">Every changed line is in a step or in Other changes.</p>}
         {guide.notCovered.map((s, i) => <DiffSlice key={i} slice={s} />)}
