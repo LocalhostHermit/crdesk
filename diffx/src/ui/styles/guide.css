@@ -70,8 +70,13 @@
     font-size: var(--fs-xl);
     line-height: 1.3;
     margin-bottom: 12px;
-    padding-bottom: 8px;
+    padding: 8px 0;
     border-bottom: 1px solid var(--border);
+    /* stays at the top of the pane while its step scrolls by, so you know which step you're in */
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    background: var(--bg);
 }
 
 .guide-step-number {
