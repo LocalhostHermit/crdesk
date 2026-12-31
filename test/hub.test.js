@@ -81,7 +81,7 @@ test('a CR is served under /cr/NNN/: its diff and the page; its assets come from
   assert.match(asset.headers.get('cache-control'), /immutable/);
 });
 
-test("a CR's images come from its commits; nothing but images in the diff is served", { skip }, async () => {
+test("a CR's images, Markdown and HTML come from its commits; nothing else in the diff is served", { skip }, async () => {
   // A PNG header and two SVGs that differ, so git calls them changed binary files and text files.
   const png = (n) => Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0]), Buffer.from([n])]);
   fs.writeFileSync(path.join(repo, 'pic.png'), png(1));
@@ -92,8 +92,10 @@ test("a CR's images come from its commits; nothing but images in the diff is ser
   git('switch', '-q', '-c', 'pics');
   fs.writeFileSync(path.join(repo, 'pic.png'), png(2));
   fs.writeFileSync(path.join(repo, 'page.html'), '<script>alert(1)</script>\n');
+  fs.writeFileSync(path.join(repo, 'notes.md'), '# Notes\n');
+  fs.writeFileSync(path.join(repo, 'tool.js'), 'run()\n');
   fs.writeFileSync(path.join(repo, 'icon.svg'), '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>\n');
-  git('add', 'pic.png', 'page.html', 'icon.svg');
+  git('add', 'pic.png', 'page.html', 'notes.md', 'tool.js', 'icon.svg');
   commit('a.txt', 'one\ntwo\n', 'change them');
   git('switch', '-q', 'main');
   const hub = await createHub({ repos: [repo] });
@@ -114,8 +116,19 @@ test("a CR's images come from its commits; nothing but images in the diff is ser
   assert.equal(svg.headers.get('x-content-type-options'), 'nosniff');
   assert.match(svg.headers.get('content-security-policy'), /sandbox/);
 
-  // Not an image, an image outside the diff, a file that's ignored or nowhere: 404.
-  for (const file of ['page.html', 'a.txt', 'secret.png', 'missing.png', '../etc/passwd']) {
+  // HTML for the sandboxed preview: the same headers, which allow no script and no loads.
+  const html = await get('page.html', 'new');
+  assert.equal(html.status, 200);
+  assert.equal(html.headers.get('content-type'), 'text/html; charset=utf-8');
+  assert.match(html.headers.get('content-security-policy'), /default-src 'none'.*sandbox/);
+  // Markdown as plain text, for the page to render.
+  const md = await get('notes.md', 'new');
+  assert.equal(md.headers.get('content-type'), 'text/plain; charset=utf-8');
+  assert.equal(await md.text(), '# Notes\n');
+  assert.equal((await get('notes.md', 'old')).status, 404);
+
+  // Not a previewable file, one outside the diff, a file that's ignored or nowhere: 404.
+  for (const file of ['tool.js', 'a.txt', 'secret.png', 'missing.png', '../etc/passwd']) {
     assert.equal((await get(file, 'new')).status, 404, file);
   }
   assert.equal((await get('pic.png', 'other')).status, 400);

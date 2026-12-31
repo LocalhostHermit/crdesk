@@ -9,7 +9,12 @@ import { canDelete, canEdit } from './editable.js'
 import type { BinaryFileInfo } from './types.js'
 
 // What /api/file-content serves: images only, the page shows them with <img>.
-const IMAGE_TYPES: Record<string, string> = {
+// Files of the diff the page can show rendered: images, and Markdown and HTML pages
+const PREVIEW_TYPES: Record<string, string> = {
+  '.md': 'text/plain; charset=utf-8',
+  '.markdown': 'text/plain; charset=utf-8',
+  '.html': 'text/html; charset=utf-8',
+  '.htm': 'text/html; charset=utf-8',
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
   '.ico': 'image/x-icon',
@@ -20,7 +25,8 @@ const IMAGE_TYPES: Record<string, string> = {
   '.bmp': 'image/bmp',
   '.avif': 'image/avif',
 }
-// An SVG opened on its own runs its scripts on the review page's origin: these stop that.
+// An SVG or HTML page opened on its own would run its scripts on the review page's origin, and
+// load anything it names: these stop both.
 const FILE_CONTENT_HEADERS = {
   'X-Content-Type-Options': 'nosniff',
   'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; img-src data:; sandbox",
@@ -164,14 +170,15 @@ export function createApp(
     return rangePaths
   }
 
-  // An image in the diff, either side, for the page's previews. Nothing else in the repo.
+  // An image, Markdown or HTML file in the diff, either side, for the page's previews. Nothing
+  // else in the repo.
   app.get('/api/file-content', (c) => {
     const path = c.req.query('path')
     const version = c.req.query('version') as 'old' | 'new'
     if (!path || (version !== 'old' && version !== 'new')) {
       return c.json({ error: 'Missing path or version' }, 400)
     }
-    const contentType = IMAGE_TYPES[extname(path).toLowerCase()]
+    const contentType = PREVIEW_TYPES[extname(path).toLowerCase()]
     if (!contentType || !pathsInDiff().has(path)) {
       return c.json({ error: 'File not found' }, 404)
     }

@@ -8,8 +8,9 @@ import { CommentBubble } from './CommentBubble'
 import { DIFF_THEME, useTheme } from '../theme'
 import { LIGHT_DIFF_CSS } from '../diffColours'
 import { copyText } from '../utils'
-import { Check, Code, Copy, Image, MessageSquare } from 'lucide-react'
+import { Check, Code, Copy, Eye, Image, MessageSquare } from 'lucide-react'
 import { ImagePreview } from './BinaryFileDiff'
+import { FilePreview, previewKind } from './FilePreview'
 
 interface PendingComment {
   side: AnnotationSide
@@ -92,6 +93,10 @@ interface FileDiffCardProps extends CommentActions {
   readOnly?: boolean
   /** Without the Viewed checkbox (for slices in the Guide view). */
   hideViewed?: boolean
+  /** How a Markdown or HTML preview is laid out, when it differs from the code's diffStyle */
+  previewStyle?: DiffStyle
+  /** Told when the card switches between its preview and its code */
+  onPreviewChange?: (shown: boolean) => void
 }
 
 export const FileDiffCard = memo(function FileDiffCard({
@@ -112,6 +117,8 @@ export const FileDiffCard = memo(function FileDiffCard({
   onEditComment,
   readOnly = false,
   hideViewed = false,
+  previewStyle,
+  onPreviewChange,
 }: FileDiffCardProps) {
   const theme = useTheme()
   const [pending, setPending] = useState<PendingComment | null>(null)
@@ -145,9 +152,15 @@ export const FileDiffCard = memo(function FileDiffCard({
     [fileDiff, annotations],
   )
 
-  // SVG cards open on the image, or on the code when they have comments.
+  // SVG cards open on the image, or on the code when they have comments. Markdown and HTML
+  // cards open on the code, with their rendered page one click away.
   const svg = filePath.toLowerCase().endsWith('.svg')
-  const [showImage, setShowImage] = useState(() => svg && annotations.length === 0)
+  const preview = previewKind(filePath)
+  const [showImage, setShowImageState] = useState(() => svg && annotations.length === 0)
+  const setShowImage = (shown: boolean) => {
+    setShowImageState(shown)
+    onPreviewChange?.(shown)
+  }
   const imageChange = fileDiff.type === 'new' ? 'added' : fileDiff.type === 'deleted' ? 'deleted' : 'changed'
 
   const getLineContent = (side: AnnotationSide, lineNumber: number): string => {
@@ -253,6 +266,16 @@ export const FileDiffCard = memo(function FileDiffCard({
                     </button>
                   </span>
                 )}
+                {preview && (
+                  <span className="file-view-switch" role="group" aria-label="Show the file as">
+                    <button type="button" aria-pressed={showImage} title="Show the file rendered" onClick={() => setShowImage(true)}>
+                      <Eye size={13} /> Preview
+                    </button>
+                    <button type="button" aria-pressed={!showImage} title="Show the code" onClick={() => setShowImage(false)}>
+                      <Code size={13} /> Code
+                    </button>
+                  </span>
+                )}
                 <CopyPath path={filePath} />
                 {annotations.length > 0 && (
                   <span className="file-comments" title={`${annotations.length} comment${annotations.length === 1 ? '' : 's'}`}>
@@ -324,7 +347,9 @@ export const FileDiffCard = memo(function FileDiffCard({
           />
           {showImage && (
             <div className="binary-diff-body">
-              <ImagePreview filePath={filePath} changeType={imageChange} />
+              {preview
+                ? <FilePreview filePath={filePath} kind={preview} changeType={imageChange} diffStyle={previewStyle ?? diffStyle} />
+                : <ImagePreview filePath={filePath} changeType={imageChange} />}
             </div>
           )}
         </>

@@ -1014,6 +1014,105 @@ body {
     object-fit: contain;
 }
 
+/* A Markdown or HTML file rendered, next to or instead of its code */
+.file-preview {
+    display: flex;
+    gap: 24px;
+}
+
+.file-preview-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex: 1;
+    min-width: 0;
+}
+
+.file-preview-panel > .image-preview-label {
+    align-self: center;
+}
+
+/* sits straight in the file card, which is already the box around it */
+.file-preview-markdown {
+    padding: 4px 8px;
+    max-height: 640px;
+    overflow: auto;
+}
+
+.file-preview-frame {
+    width: 100%;
+    height: 480px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: #fff;
+    resize: vertical;
+}
+
+.file-preview-deleted {
+    opacity: 0.6;
+}
+.file-preview-stacked {
+    flex-direction: column;
+}
+/* A changed Markdown file, rendered, with its changes marked like a diff */
+.preview-split {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 12px 24px;
+}
+.preview-unified,
+.preview-unified > div,
+.preview-split > div {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+.preview-split > .image-preview-label {
+    justify-self: center;
+    margin-bottom: 8px;
+}
+.preview-block {
+    padding: 0 8px;
+    border-left: 3px solid transparent;
+}
+.preview-block > :last-child {
+    margin-bottom: 0;
+}
+/* a table edited in place marks its rows, not the whole table */
+.preview-block tr.preview-row-added td {
+    background: var(--success-soft);
+}
+.preview-block tr.preview-row-removed td {
+    background: var(--danger-soft);
+}
+.preview-block tr.preview-row-added td:first-child {
+    box-shadow: inset 3px 0 var(--success);
+}
+.preview-block tr.preview-row-removed td:first-child {
+    box-shadow: inset 3px 0 var(--danger);
+}
+.preview-block-added {
+    background: var(--success-soft);
+    border-left-color: var(--success);
+}
+.preview-block-removed {
+    background: var(--danger-soft);
+    border-left-color: var(--danger);
+}
+
+.file-preview-note {
+    padding: 16px;
+    color: var(--text-secondary);
+    font-size: var(--fs-sm);
+    text-align: center;
+}
+
+@media (max-width: 768px) {
+    .file-preview-compare {
+        flex-direction: column;
+    }
+}
+
 /* States */
 .loading,
 .error,

@@ -1,4 +1,4 @@
-import { createContext, useContext, useMemo } from 'react'
+import { createContext, useContext, useMemo, useState } from 'react'
 import { parsePatchFiles, type DiffLineAnnotation, type FileDiffMetadata } from '@pierre/diffs'
 import { buildGuide, slicePatch, stepViewedKey, uncoveredLines, type Slice } from '../../guide'
 import type { BinaryFileInfo, CommentActions, DiffStyle, ReviewComment } from '../../types'
@@ -106,6 +106,8 @@ function DiffSlice({ slice }: { slice: Slice }) {
     return (ctx.annotations.get(slice.file) ?? []).filter((a) => shown[a.side].has(a.lineNumber))
   }, [ctx.annotations, slice])
 
+  const [previewing, setPreviewing] = useState(false)
+
   if (slice.error) return <div className="guide-slice-error"><code>{slice.file}</code> {slice.error}</div>
   const binary = ctx.binaryFiles.get(slice.file)
   if (binary) {
@@ -116,15 +118,20 @@ function DiffSlice({ slice }: { slice: Slice }) {
     )
   }
   if (!fileDiff) return null
-  // split only when the shown lines remove and add, so neither panel is empty; one column otherwise
-  const wide = ctx.diffStyle === 'split' && slice.rows.some((r) => r.t === 'del') && slice.rows.some((r) => r.t === 'add')
+  // Code is split only when the shown lines remove and add, so neither panel is empty; one column
+  // otherwise. A Markdown or HTML preview follows the page's choice, and takes the split width.
+  const split = ctx.diffStyle === 'split'
+  const twoSided = split && slice.rows.some((r) => r.t === 'del') && slice.rows.some((r) => r.t === 'add')
+  const wide = twoSided || (split && previewing)
   return (
     <div className={wide ? 'guide-slice guide-slice-wide' : 'guide-slice'}>
       <FileDiffCard
         fileDiff={fileDiff}
         filePath={slice.file}
         annotations={annotations}
-        diffStyle={wide ? 'split' : 'unified'}
+        diffStyle={twoSided ? 'split' : 'unified'}
+        previewStyle={ctx.diffStyle}
+        onPreviewChange={setPreviewing}
         tabSize={ctx.tabSize(slice.file)}
         softWrap={ctx.softWrap}
         viewed={false}

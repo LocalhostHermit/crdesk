@@ -33,12 +33,13 @@ function inline(text: string): ReactNode[] {
 const LIST_ITEM = /^(\s*)([-*]|\d+\.)\s+(.*)$/
 const TABLE_RULE = /^\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/
 
-interface ListItem { indent: number; ordered: boolean; text: string; children: ListItem[] }
+interface ListItem { indent: number; ordered: boolean; start: number; text: string; children: ListItem[] }
 
 function renderList(items: ListItem[], key: number): ReactNode {
   const Tag = items[0].ordered ? 'ol' : 'ul'
+  // an ordered list keeps its first number, so a list shown in parts still counts on
   return (
-    <Tag key={key}>
+    <Tag key={key} start={items[0].ordered && items[0].start !== 1 ? items[0].start : undefined}>
       {items.map((item, i) => (
         <li key={i}>
           {inline(item.text)}
@@ -53,6 +54,12 @@ function cells(row: string): string[] {
   return row.trim().replace(/^\||\|$/g, '').split('|').map((c) => c.trim())
 }
 
+/** Whether `line` closes a code block opened with `fence` (a run of backticks) */
+export function isFenceEnd(line: string, fence: string): boolean {
+  const run = line.match(/^(`+)\s*$/)
+  return run !== null && run[1].length >= fence.length
+}
+
 export function renderMarkdown(source: string): ReactNode[] {
   const lines = source.replace(/\r\n/g, '\n').split('\n')
   const blocks: ReactNode[] = []
@@ -65,11 +72,13 @@ export function renderMarkdown(source: string): ReactNode[] {
     if (line.trim() === '') { i++; continue }
 
     if (line.startsWith('```')) {
+      // a fence ends at a line of at least as many backticks, so ```` can hold a ``` example
+      const fence = line.match(/^`+/)![0]
       const code: string[] = []
       i++
-      while (i < lines.length && !lines[i].startsWith('```')) code.push(lines[i++])
+      while (i < lines.length && !isFenceEnd(lines[i], fence)) code.push(lines[i++])
       i++
-      blocks.push(line.slice(3).trim() === 'mermaid'
+      blocks.push(line.slice(fence.length).trim() === 'mermaid'
         ? <MermaidDiagram key={key} source={code.join('\n')} />
         : <pre key={key}><code>{code.join('\n')}</code></pre>)
       continue
@@ -104,7 +113,7 @@ export function renderMarkdown(source: string): ReactNode[] {
       while (i < lines.length) {
         const m = lines[i].match(LIST_ITEM)
         if (m) {
-          const item: ListItem = { indent: m[1].length, ordered: /\d/.test(m[2]), text: m[3], children: [] }
+          const item: ListItem = { indent: m[1].length, ordered: /\d/.test(m[2]), start: parseInt(m[2], 10) || 1, text: m[3], children: [] }
           while (stack.length && stack[stack.length - 1].indent >= item.indent) stack.pop()
           ;(stack.length ? stack[stack.length - 1].children : roots).push(item)
           stack.push(item)
