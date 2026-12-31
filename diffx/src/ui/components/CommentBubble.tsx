@@ -5,7 +5,7 @@ import { TimeAgo } from './TimeAgo'
 import { lineRange } from '../utils'
 import { CommentForm } from './CommentForm'
 import { canDelete, canEdit } from '../../editable'
-import { SentAt, answeredAt, unsent } from '../sent'
+import { SentAt, ThreadSent, answeredAt, sentFor, unsent } from '../sent'
 import type { PlacedComment } from '../commentPlacement'
 
 interface CommentBubbleProps {
@@ -84,7 +84,8 @@ export function CommentBubble({ comment, onDelete, onReply, onResolve, onReopen,
     return () => clearInterval(timer)
   }, [])
 
-  const sentAt = useContext(SentAt)
+  // when this thread was last sent: with all the owner's comments, or on its own
+  const sentAt = sentFor(useContext(SentAt), useContext(ThreadSent), comment.id)
   const range = lineRange(comment)
   const message = (id: string, agent: boolean, body: string, createdAt: number, edited: boolean, editable: boolean, replyId?: string) => (
     <div className="thread-msg" key={id}>

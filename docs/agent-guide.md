@@ -221,7 +221,9 @@ threads with the page's buttons.
 **The hub records when you read.** Fetching the comments as above (curl, or any request without
 the `X-Review-Page` header the CR page sends) marks the CR's comments as read by you. The
 owner's comments count as sent to you when they press **Request changes**, or **Send to agent** for
-comments added after that. While sent comments are newer than your last read, the hub refuses a
+comments added after that. They can also press **Comment and send** on a new comment: that requests
+changes and sends you only that comment's thread, so the other threads may hold comments that aren't sent yet. Answer the
+threads where the owner wrote last as usual; an unsent comment you answer early is fine. While sent comments are newer than your last read, the hub refuses a
 reply, a revision or `ready` (409: "the owner sent comments ... you haven't read"): read them
 again, answer the new ones too, then retry. The owner may send more while you work, so a 409 on a
 reply means new comments, not a broken reply.
@@ -238,7 +240,8 @@ Run it from the repo under review (or add `--repo <repo>`).
 
 It holds one connection to that CR's decision stream and exits the moment the owner clicks
 **Approve**, **Request changes** or **Send to agent** on it, printing e.g. `CR-017 changes requested
-(revision 2)`, or `CR-017 changes requested, with new comments sent (revision 2)` after Send to agent.
+(revision 2)`, `CR-017 changes requested, with new comments sent (revision 2)` after Send to agent,
+or `CR-017 changes requested, with a comment sent at src/a.js:12 (revision 2)` after Comment and send.
 If the CR already has a decision on its latest revision, it exits at once. Each agent waits on
 its own CR, so several agents can work on different CRs of the same hub at the same time.
 
@@ -257,7 +260,8 @@ foreground.
 `crdesk watch --agent <session id>` in the background of every session: it prints one line, which
 reaches you as a notification, each time the owner approves one of your CRs, requests changes,
 sends more comments or cancels it, even while you're idle. The line starts with `crdesk:` and names the CR, e.g.
-`crdesk: the owner requested changes on CR-017 (revision 2). Read the comments: curl -s ...`.
+`crdesk: the owner requested changes on CR-017 (revision 2). Read the comments: curl -s ...`, or,
+after Comment and send, `crdesk: the owner sent you a comment on CR-017 (revision 2), at src/a.js:12. Read it: curl -s ...`.
 
 A CR is yours when your session created it or last added a revision, replied or said `ready` on
 it. The hub knows which session sent a request from its `X-Crdesk-Agent` header, so add

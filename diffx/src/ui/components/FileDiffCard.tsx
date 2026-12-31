@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, memo } from 'react'
+import { useContext, useEffect, useMemo, useRef, useState, memo } from 'react'
 import { FileDiff } from '@pierre/diffs/react'
 import type { DiffLineAnnotation, FileDiffMetadata, AnnotationSide, SelectedLineRange } from '@pierre/diffs'
 import type { CommentActions, DiffStyle, ReviewComment } from '../../types'
@@ -8,6 +8,7 @@ import { CommentBubble } from './CommentBubble'
 import { DIFF_THEME, useTheme } from '../theme'
 import { LIGHT_DIFF_CSS } from '../diffColours'
 import { copyText } from '../utils'
+import { SendThread } from '../sent'
 import { Check, Code, Copy, Eye, Image, MessageSquare } from 'lucide-react'
 import { ImagePreview } from './BinaryFileDiff'
 import { FilePreview, previewKind } from './FilePreview'
@@ -184,6 +185,26 @@ export const FileDiffCard = memo(function FileDiffCard({
     return ''
   }
 
+  const sendThread = useContext(SendThread)
+
+  /** Saves the comment being written, with the lines it covers. */
+  const save = (body: string) => {
+    const { side, lineNumber, startLineNumber, startSide } = pending!
+    let lineContent: string
+    if (startSide && startLineNumber) {
+      // Every row from the first line to the last, marked - / + / space.
+      const rows = unifiedRows(fileDiff)
+      const a = rows.findIndex((r) => r[startSide] === startLineNumber)
+      const b = rows.findIndex((r) => r[side] === lineNumber)
+      lineContent = rows.slice(a, b + 1).map((r) => `${r.mark} ${r.text}`).join('\n')
+    } else {
+      const first = startLineNumber ?? lineNumber
+      lineContent = Array.from({ length: lineNumber - first + 1 }, (_, i) => getLineContent(side, first + i).replace(/\n$/, '')).join('\n')
+    }
+    setPending(null)
+    return onAddComment(filePath, side, lineNumber, lineContent, body, startLineNumber, startSide)
+  }
+
   const allAnnotations: DiffLineAnnotation<ReviewComment | { _pending: true }>[] = [
     ...annotations,
     ...(pending
@@ -299,22 +320,8 @@ export const FileDiffCard = memo(function FileDiffCard({
               if ('_pending' in annotation.metadata) {
                 return (
                   <CommentForm
-                    onSubmit={(body) => {
-                      const { side, lineNumber, startLineNumber, startSide } = pending!
-                      let lineContent: string
-                      if (startSide && startLineNumber) {
-                        // Every row from the first line to the last, marked - / + / space.
-                        const rows = unifiedRows(fileDiff)
-                        const a = rows.findIndex((r) => r[startSide] === startLineNumber)
-                        const b = rows.findIndex((r) => r[side] === lineNumber)
-                        lineContent = rows.slice(a, b + 1).map((r) => `${r.mark} ${r.text}`).join('\n')
-                      } else {
-                        const first = startLineNumber ?? lineNumber
-                        lineContent = Array.from({ length: lineNumber - first + 1 }, (_, i) => getLineContent(side, first + i).replace(/\n$/, '')).join('\n')
-                      }
-                      onAddComment(filePath, side, lineNumber, lineContent, body, startLineNumber, startSide)
-                      setPending(null)
-                    }}
+                    onSubmit={(body) => void save(body)}
+                    onSubmitAndSend={sendThread ? (body) => void save(body).then((c) => sendThread(c.id)) : undefined}
                     onCancel={() => setPending(null)}
                     tip={pending?.startLineNumber ? undefined : <BlockTip />}
                   />

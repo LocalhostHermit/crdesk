@@ -473,8 +473,10 @@ async function wait() {
   if (!res.ok) fail(`hub said ${res.status} for CR ${values.cr}: ${(await res.text().catch(() => '')).trim() || 'error'}`);
 
   try {
-    for await (const { cr, state, revision, sent } of decisions(res.body)) {
-      const what = state === 'approved' || state === 'cancelled' ? state : sent ? 'changes requested, with new comments sent' : 'changes requested';
+    for await (const { cr, state, revision, sent, thread } of decisions(res.body)) {
+      const what = state === 'approved' || state === 'cancelled' ? state
+        : thread ? `changes requested, with a comment sent at ${thread}`
+        : sent ? 'changes requested, with new comments sent' : 'changes requested';
       console.log(`CR-${cr} ${what} (revision ${revision})`);
       process.exit(EXIT[state]);
     }

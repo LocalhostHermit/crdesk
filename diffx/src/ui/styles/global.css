@@ -743,6 +743,11 @@ body {
     margin-top: 8px;
 }
 
+/* Cancel sits at the left edge, away from the buttons that save */
+.comment-form-cancel {
+    margin-right: auto;
+}
+
 /* Comment bubble */
 /* Comment threads: one card; a header with the lines and actions, then each message with its
    author as a tinted tile; a reply box at the bottom. The text keeps the code's monospace font. */
@@ -844,6 +849,11 @@ body {
 }
 
 /* An owner message the agent hasn't been sent yet */
+/* Comment and send, in the new-comment form */
+.comment-send-agent {
+    gap: 6px;
+}
+
 .thread-unsent {
     font-size: var(--fs-xs);
     color: var(--attention);

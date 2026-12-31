@@ -84,9 +84,8 @@ export function useComments() {
   })
 
   const addComment = useCallback(
-    (filePath: string, side: 'deletions' | 'additions', lineNumber: number, lineContent: string, body: string, startLineNumber?: number, startSide?: 'deletions' | 'additions') => {
-      addMutation.mutate({ filePath, side, lineNumber, startLineNumber, startSide, lineContent, body })
-    },
+    (filePath: string, side: 'deletions' | 'additions', lineNumber: number, lineContent: string, body: string, startLineNumber?: number, startSide?: 'deletions' | 'additions') =>
+      addMutation.mutateAsync({ filePath, side, lineNumber, startLineNumber, startSide, lineContent, body }),
     [addMutation],
   )
 

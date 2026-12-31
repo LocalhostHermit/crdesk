@@ -30,7 +30,7 @@ import { crTourSteps } from './tour/crTour'
 import { useDescription } from './hooks/useDescription'
 import { useViews } from './hooks/useViews'
 import { useReview } from './hooks/useReview'
-import { SentAt, countForAgent, countUnsent } from './sent'
+import { SendThread, SentAt, ThreadSent, countForAgent, countUnsent } from './sent'
 import { SidebarStorage } from './sidebarStorage'
 import { lineText, placeComment, type Placement, type PlacedComment } from './commentPlacement'
 import { useCommentPlaces } from './hooks/useCommentPlaces'
@@ -62,7 +62,12 @@ export function App() {
   const { review, decide, setCancelled } = useReview(diffRevision)
   // Marks on comments not yet sent to the agent; none on a shipped CR or an older revision.
   const sentAt = review && !review.shipped && !review.cancelled && review.canDecide ? (review.sentAt ? Date.parse(review.sentAt) : null) : undefined
-  const unsent = sentAt === undefined ? 0 : countUnsent(comments, sentAt)
+  const threadSent = useMemo(
+    () => Object.fromEntries(Object.entries(review?.threadSentAt ?? {}).map(([id, at]) => [id, Date.parse(at)])),
+    [review?.threadSentAt],
+  )
+  const unsent = sentAt === undefined ? 0 : countUnsent(comments, sentAt, threadSent)
+  const sendThread = useCallback((id: string) => decide('thread', id), [decide])
   const forAgent = sentAt === undefined ? 0 : countForAgent(comments)
 
   useEffect(() => {
@@ -353,6 +358,8 @@ export function App() {
 
   return (
     <SentAt.Provider value={sentAt}>
+    <ThreadSent.Provider value={threadSent}>
+    <SendThread.Provider value={sentAt === undefined ? null : sendThread}>
     <div className="app">
       <Toolbar
         repoName={repoName}
@@ -482,6 +489,8 @@ export function App() {
       )}
       {tour.running && <Tour steps={tourSteps} onClose={tour.close} />}
     </div>
+    </SendThread.Provider>
+    </ThreadSent.Provider>
     </SentAt.Provider>
   )
 }

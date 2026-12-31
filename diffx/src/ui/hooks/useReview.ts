@@ -2,7 +2,7 @@ import { useCallback } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 
 export type ReviewState = 'pending' | 'approved' | 'stale' | 'changes'
-export type Decision = 'approved' | 'changes' | 'send' | 'clear'
+export type Decision = 'approved' | 'changes' | 'send' | 'thread' | 'clear'
 
 export interface Review {
   cr: string
@@ -10,10 +10,12 @@ export interface Review {
   branch: string | null
   state: ReviewState
   latest: number
-  decision: { state: 'approved' | 'changes'; revision: number; head: string; at: string; sent?: boolean } | null
+  decision: { state: 'approved' | 'changes'; revision: number; head: string; at: string; sent?: boolean; thread?: { id: string; where: string } } | null
   shipped: string | null
   /** When the owner's comments were last sent to the agent (ISO), or null */
   sentAt: string | null
+  /** When single threads were sent on their own (ISO), by comment id */
+  threadSentAt: Record<string, string>
   canDecide: boolean
   /** When the CR was cancelled (ISO), or null */
   cancelled: string | null
@@ -41,12 +43,12 @@ export function useReview(pageRevision: number | null = null) {
   const { data: review = null } = useQuery({ queryKey: REVIEW_KEY, queryFn: fetchReview, refetchInterval: 15000 })
 
   const decide = useCallback(
-    async (decision: Decision) => {
+    async (decision: Decision, comment?: string) => {
       if (!review) return
       const res = await fetch('api/review', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ decision, revision: pageRevision ?? review.latest }),
+        body: JSON.stringify({ decision, revision: pageRevision ?? review.latest, ...(comment ? { comment } : {}) }),
       })
       if (!res.ok) {
         const body = await res.json().catch(() => ({}))

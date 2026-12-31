@@ -617,7 +617,7 @@ test('home page, and decisions on the CR page: pinned to the revision, same-orig
   const review = async (view = '') => (await call(hub, 'GET', `/cr/001/${view}api/review`)).json();
   const state = async () => (await (await call(hub, 'GET', '/api/crs/001')).json()).review;
 
-  assert.deepEqual(await review(), { cr: '001', title: 'T', branch: 'feature', state: 'pending', latest: 1, decision: null, shipped: null, sentAt: null, canDecide: true, cancelled: null, home: '/', next: null, preview: null });
+  assert.deepEqual(await review(), { cr: '001', title: 'T', branch: 'feature', state: 'pending', latest: 1, decision: null, shipped: null, sentAt: null, threadSentAt: {}, canDecide: true, cancelled: null, home: '/', next: null, preview: null });
   assert.equal((await decide({ decision: 'approved', revision: 1 }, {})).status, 403);
   assert.equal((await decide({ decision: 'approved', revision: 1 }, { origin: 'http://evil.example', host: '127.0.0.1' })).status, 403);
   assert.equal((await decide({ decision: 'maybe', revision: 1 })).status, 400);
@@ -737,6 +737,43 @@ test('Send to agent: only while changes are requested; unread sent comments bloc
   assert.ok((await reply({ body: 'and this', author: 'user' })).ok);
   await call(hub, 'GET', '/cr/001/api/comments');
   assert.ok((await reply({ body: 'done', author: 'agent' })).ok);
+  assert.equal((await call(hub, 'POST', '/api/crs/001/revisions', { head: 'feature' })).status, 201);
+});
+
+test('Send on one thread: sends only that thread and requests changes', { skip }, async () => {
+  const hub = await hubWithCr();
+  const decide = (decision, extra = {}) => hub(new Request(`http://127.0.0.1${base()}/cr/001/api/review`, {
+    method: 'POST', headers: { 'content-type': 'application/json', origin: 'http://127.0.0.1', host: '127.0.0.1' },
+    body: JSON.stringify({ decision, revision: 1, ...extra }),
+  }));
+  const cr = async () => (await call(hub, 'GET', '/api/crs/001')).json();
+  const first = await (await call(hub, 'POST', '/cr/001/api/comments', comment)).json();
+  const second = await (await call(hub, 'POST', '/cr/001/api/comments', { ...comment, lineNumber: 1, lineContent: 'one', body: 'and this?' })).json();
+
+  assert.equal((await decide('thread')).status, 400, 'no comment given');
+  assert.equal((await decide('thread', { comment: 'nope' })).status, 409);
+  await new Promise((r) => setTimeout(r, 5));
+  const res = await decide('thread', { comment: first.id });
+  assert.equal(res.status, 200);
+  assert.ok((await res.json()).threadSentAt[first.id]);
+  const after = await cr();
+  assert.equal(after.review, 'changes');
+  assert.deepEqual(after.decision.thread, { id: first.id, where: 'a.txt:2' });
+  assert.equal(after.sentAt, undefined, 'the other thread stays unsent');
+  assert.deepEqual(Object.keys(after.threadSentAt), [first.id]);
+  // nothing new in it to send again; the other thread can still go
+  assert.equal((await decide('thread', { comment: first.id })).status, 409);
+
+  // the sent thread blocks a revision until the agent reads it; the unsent one doesn't
+  git('switch', '-q', 'feature');
+  commit('a.txt', 'one\ntwo\nfour\n', 'fix');
+  git('switch', '-q', 'main');
+  assert.equal((await call(hub, 'POST', '/api/crs/001/revisions', { head: 'feature' })).status, 409);
+  await call(hub, 'GET', '/cr/001/api/comments');
+  await new Promise((r) => setTimeout(r, 5));
+  assert.equal((await decide('thread', { comment: second.id })).status, 200);
+  assert.deepEqual(Object.keys((await cr()).threadSentAt).sort(), [first.id, second.id].sort());
+  await call(hub, 'GET', '/cr/001/api/comments');
   assert.equal((await call(hub, 'POST', '/api/crs/001/revisions', { head: 'feature' })).status, 201);
 });
 
