@@ -24,12 +24,13 @@
     max-width: none;
 }
 
-.guide-intro {
-    margin-bottom: 20px;
-}
-
 .guide-step {
     margin: 28px 0;
+}
+
+/* The walkthrough's intro, as its first step: it has no number and no Viewed box */
+.guide-step.guide-overview {
+    margin-top: 0;
 }
 
 /* where the sidebar's contents land: a little below the top of the pane */

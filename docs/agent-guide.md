@@ -100,6 +100,11 @@ Every CR gets a walkthrough: the change explained in the order a reviewer should
 with the code shown inline. The CR page opens on it (the Guide view); the owner reads it instead
 of scrolling the diff file by file.
 
+**Start with an overview.** The text before the first step is shown as the walkthrough's
+Overview, above step 1. Write a short paragraph or a few, not one line: what the change does and
+why, how its pieces fit together, and the order the steps take. The owner reads it first, so it
+should set them up for the steps.
+
 **Order by the logic, not by file.**
 - Start where the change starts making sense: the entry point, the data that flows, or the
   problem being fixed. Never alphabetically or in the diff's file order.
@@ -135,11 +140,11 @@ user and what doesn't.
 **Length:** a small CR is 2 to 4 steps, a big one 6 to 12. If it needs more, the CR is probably
 too big.
 
-**Format.** Markdown: text before the first `##` is the intro; each `## Title` is a step; a
+**Format.** Markdown: text before the first `##` is the intro (the Overview); each `## Title` is a step; a
 fenced block picks lines from the diff by text, not line numbers, so it survives small edits:
 
 ````markdown
-Why this change exists, in a sentence or two.
+What this change does and why, and how its pieces fit: the Overview, a short paragraph or a few.
 
 ## The hub routes each repo by its prefix
 `/r/<key>/` picks the repo; everything after it is handled as before.

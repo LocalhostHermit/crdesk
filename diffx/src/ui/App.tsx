@@ -317,6 +317,7 @@ export function App() {
     <div className="sidebar-content">
       {built && stepKeys ? (
         <GuideContents
+          overview={built.intro !== ''}
           steps={built.steps.map((s, i) => ({ title: s.title, viewed: isStepViewed(stepKeys[i].key, stepKeys[i].hash) }))}
           other={built.other.length}
           uncovered={uncoveredLines(built)}

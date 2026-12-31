@@ -1,7 +1,7 @@
 import { createContext, useContext, useMemo, useState } from 'react'
 import { parsePatchFiles, type DiffLineAnnotation, type FileDiffMetadata } from '@pierre/diffs'
 import { buildGuide, slicePatch, stepViewedKey, uncoveredLines, type Slice } from '../../guide'
-import { NOT_COVERED_ID, OTHER_ID, stepId } from './GuideContents'
+import { NOT_COVERED_ID, OTHER_ID, OVERVIEW_ID, stepId } from './GuideContents'
 import type { BinaryFileInfo, CommentActions, DiffStyle, ReviewComment } from '../../types'
 import { BinaryFileDiff } from './BinaryFileDiff'
 import { renderMarkdown } from '../markdown'
@@ -38,7 +38,14 @@ export function GuideView({ patch, markdown, slices, isStepViewed, onStepViewedC
   return (
     <Slices.Provider value={slices}>
     <div className={slices.diffStyle === 'split' ? 'guide guide-split' : 'guide'}>
-      {guide.intro && <div className="markdown guide-intro">{renderMarkdown(guide.intro)}</div>}
+      {guide.intro && (
+        <section id={OVERVIEW_ID} className="guide-step guide-overview">
+          <h2 className="guide-step-title">
+            <span className="guide-step-name">Overview</span>
+          </h2>
+          <div className="markdown">{renderMarkdown(guide.intro)}</div>
+        </section>
+      )}
       {guide.errors.length > 0 && (
         <div className="guide-errors">
           <strong>Walkthrough blocks that match nothing in this diff:</strong>

@@ -3,10 +3,13 @@ import { Check, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
 
 /** Where each entry of the contents scrolls to, in GuideView */
 export const stepId = (i: number) => `guide-step-${i + 1}`
+export const OVERVIEW_ID = 'guide-overview'
 export const OTHER_ID = 'guide-other-changes'
 export const NOT_COVERED_ID = 'guide-not-covered'
 
 interface GuideContentsProps {
+  /** The walkthrough has an overview (its intro), listed first */
+  overview?: boolean
   steps: { title: string; viewed: boolean }[]
   other: number
   uncovered: number
@@ -65,7 +68,7 @@ function jumpTo(id: string, onJump?: () => void) {
 }
 
 /** The walkthrough's table of contents, in the sidebar while the Guide view is open */
-export function GuideContents({ steps, other, uncovered, collapsed, onToggleCollapse, onJump }: GuideContentsProps) {
+export function GuideContents({ overview, steps, other, uncovered, collapsed, onToggleCollapse, onJump }: GuideContentsProps) {
   const active = useActiveStep(steps.length)
 
   const toggle = onToggleCollapse && (
@@ -91,6 +94,15 @@ export function GuideContents({ steps, other, uncovered, collapsed, onToggleColl
       <div className="toc-progress" role="progressbar" aria-label="Steps viewed" aria-valuemin={0} aria-valuemax={steps.length} aria-valuenow={viewed}>
         <span style={{ width: `${steps.length ? (viewed / steps.length) * 100 : 0}%` }} />
       </div>
+      {overview && (
+        <ul className="ft-list toc-list toc-overview">
+          <li>
+            <button className="toc-row" onClick={() => jumpTo(OVERVIEW_ID, onJump)}>
+              <span className="toc-title">Overview</span>
+            </button>
+          </li>
+        </ul>
+      )}
       <ol className="ft-list toc-list">
         {steps.map((s, i) => (
           <li key={i} className={s.viewed ? 'toc-step toc-step-viewed' : 'toc-step'}>

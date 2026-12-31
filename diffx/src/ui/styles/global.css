@@ -1312,6 +1312,9 @@ body {
 .toc-more {
     border-top: 1px solid var(--border);
 }
+.toc-overview {
+    border-bottom: 1px solid var(--border);
+}
 /* The steps hang on one line, like a stepper: each row draws it from its top to its middle and on
    to its bottom, behind the number, which is centred; it's green below a viewed step */
 .toc-step {
