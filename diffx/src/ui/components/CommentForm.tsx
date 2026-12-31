@@ -38,8 +38,19 @@ export function CommentForm({ onSubmit, onCancel, placeholder = 'Leave a review 
     }
   }
 
+  // While the form has focus, Tab cycles through the text box and the buttons that save, and
+  // nothing else on the page (Esc cancels).
+  const formRef = useRef<HTMLDivElement>(null)
+  const keepTabInForm = (e: React.KeyboardEvent) => {
+    if (e.key !== 'Tab' || !formRef.current) return
+    const stops = [...formRef.current.querySelectorAll<HTMLElement>('textarea, button[data-tab-stop]:not(:disabled)')]
+    const i = stops.indexOf(document.activeElement as HTMLElement)
+    e.preventDefault()
+    stops[(i + (e.shiftKey ? -1 : 1) + stops.length) % stops.length]?.focus()
+  }
+
   return (
-    <div className="comment-form">
+    <div className="comment-form" ref={formRef} onKeyDown={keepTabInForm}>
       <textarea
         ref={textareaRef}
         value={body}
@@ -50,16 +61,16 @@ export function CommentForm({ onSubmit, onCancel, placeholder = 'Leave a review 
       />
       {tip}
       <div className="comment-form-actions">
-        {/* left out of the tab order, so Tab from the text box reaches the saving buttons only (Esc cancels) */}
         <button className="btn btn-secondary comment-form-cancel" onClick={onCancel} tabIndex={-1}>
           Cancel
         </button>
-        <button className="btn btn-primary" onClick={handleSubmit} disabled={!body.trim()}>
+        <button className="btn btn-primary" onClick={handleSubmit} disabled={!body.trim()} data-tab-stop>
           {submitLabel}
         </button>
         {onSubmitAndSend && (
           <button
             className="btn btn-secondary comment-send-agent"
+            data-tab-stop
             onClick={() => body.trim() && onSubmitAndSend(body.trim())}
             disabled={!body.trim()}
             title="Save this comment and send it to the agent now, which requests changes. Your other unsent comments stay unsent."
