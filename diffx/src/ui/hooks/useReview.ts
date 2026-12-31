@@ -19,6 +19,8 @@ export interface Review {
   cancelled: string | null
   home: string
   next: { id: string; title: string } | null
+  /** The port of the server the agent registered to show what the CR makes, or null */
+  preview: number | null
 }
 
 const REVIEW_KEY = ['review']

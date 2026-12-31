@@ -1653,6 +1653,37 @@ body {
     text-decoration: none;
 }
 
+/* The link to what the CR makes, served by the agent's dev server */
+.toolbar-preview {
+    gap: 4px;
+    margin-left: 8px;
+    white-space: nowrap;
+}
+
+/* The preview panel: the description panel's place and frame, holding the CR's app */
+.preview-panel-header {
+    align-items: center;
+}
+.preview-panel-port {
+    margin-left: 6px;
+    font-weight: 400;
+    color: var(--text-secondary);
+    font-size: var(--fs-sm);
+}
+.preview-panel-actions {
+    display: flex;
+    gap: 2px;
+}
+.preview-panel-frame {
+    flex: 1;
+    width: 100%;
+    border: none;
+    background: #fff;
+}
+.preview-panel-resizing {
+    pointer-events: none;
+}
+
 .approve-wrap {
     position: relative;
     display: inline-flex;

@@ -80,7 +80,8 @@ Options:
   --repo DIR     the repo (any folder inside it); default: the git repo you're in
                  (up, down, wait, watch; serve takes it once per repo)
   --port N       the hub's port; default ${DEFAULT_PORT}
-  --tailnet      also share the hub on your tailnet with tailscale serve (start, up)
+  --tailnet      also share the hub and its preview port on your tailnet with tailscale serve
+                 (start, up)
   --all          stop the hub and every repo, like stop (down)
   --cr NNN       the CR to wait for, e.g. 017 (wait, required)
   --agent ID     the agent session whose CRs to watch: the ID it sends in X-Crdesk-Agent
@@ -253,7 +254,10 @@ async function up({ addRepo = true } = {}) {
 
   if (values.tailnet && !hub.tailnet) {
     if (!hub.pid) fail(`the hub on port ${hub.port} wasn't started by "up"; expose it yourself with tailscale serve`);
-    execFileSync('tailscale', ['serve', '--bg', `--http=${hub.port}`, `http://127.0.0.1:${hub.port}`], { stdio: 'ignore' });
+    // the hub, and its preview port (lib/preview.js)
+    for (const port of [hub.port, hub.port + 1]) {
+      execFileSync('tailscale', ['serve', '--bg', `--http=${port}`, `http://127.0.0.1:${port}`], { stdio: 'ignore' });
+    }
     writeJsonFile(STATE, { ...readJsonFile(STATE, {}), tailnet: true });
   }
   printLinks(await running(hub.port));
@@ -269,7 +273,15 @@ async function up({ addRepo = true } = {}) {
 
 async function stopHub(hub) {
   if (!hub.pid) fail(`the hub on port ${hub.port} wasn't started by "up"; stop it yourself`);
-  if (hub.tailnet) execFileSync('tailscale', ['serve', `--http=${hub.port}`, 'off'], { stdio: 'ignore' });
+  if (hub.tailnet) {
+    for (const port of [hub.port, hub.port + 1]) {
+      try {
+        execFileSync('tailscale', ['serve', `--http=${port}`, 'off'], { stdio: 'ignore' });
+      } catch {
+        // a hub shared before previews had no share for its preview port
+      }
+    }
+  }
   process.kill(hub.pid);
   for (let i = 0; i < 50 && alive(hub.pid); i++) await new Promise((r) => setTimeout(r, 100));
   fs.rmSync(STATE, { force: true });

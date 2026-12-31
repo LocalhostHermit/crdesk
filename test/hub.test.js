@@ -617,7 +617,7 @@ test('home page, and decisions on the CR page: pinned to the revision, same-orig
   const review = async (view = '') => (await call(hub, 'GET', `/cr/001/${view}api/review`)).json();
   const state = async () => (await (await call(hub, 'GET', '/api/crs/001')).json()).review;
 
-  assert.deepEqual(await review(), { cr: '001', title: 'T', branch: 'feature', state: 'pending', latest: 1, decision: null, shipped: null, sentAt: null, canDecide: true, cancelled: null, home: '/', next: null });
+  assert.deepEqual(await review(), { cr: '001', title: 'T', branch: 'feature', state: 'pending', latest: 1, decision: null, shipped: null, sentAt: null, canDecide: true, cancelled: null, home: '/', next: null, preview: null });
   assert.equal((await decide({ decision: 'approved', revision: 1 }, {})).status, 403);
   assert.equal((await decide({ decision: 'approved', revision: 1 }, { origin: 'http://evil.example', host: '127.0.0.1' })).status, 403);
   assert.equal((await decide({ decision: 'maybe', revision: 1 })).status, 400);
@@ -947,4 +947,35 @@ test('Viewed ticks carry over to a CR\'s new revision; an older revision keeps i
   // the page decides from each tick's hash whether the file or step changed
   assert.deepEqual(await (await call(hub, 'GET', '/cr/001/api/viewed')).json(), { 'a.txt': 'h1', 'guide-step:One': 's1' });
   assert.deepEqual(await (await call(hub, 'GET', '/cr/001/rev/1/api/viewed')).json(), {});
+});
+
+test('a CR\'s preview: the agent registers a port, the page links to it through the preview port', { skip }, async () => {
+  const opened = [];
+  const closed = [];
+  const hub = await createHub({ repos: [repo], preview: { port: 39999, open: (p, owner) => opened.push([p, owner]), close: (owner) => closed.push(owner) } });
+  assert.equal((await call(hub, 'POST', '/api/crs', { title: 'T', description: 'D', base: 'main', head: 'feature' })).status, 201);
+  const review = async () => (await (await call(hub, 'GET', '/cr/001/api/review')).json()).preview;
+
+  assert.equal(await review(), null);
+  assert.equal((await call(hub, 'GET', '/cr/001/preview')).status, 404);
+  for (const port of [0, 70000, '5173', 1.5]) assert.equal((await call(hub, 'PUT', '/api/crs/001/preview', { port })).status, 400, String(port));
+
+  assert.equal((await call(hub, 'PUT', '/api/crs/001/preview', { port: 5173 })).status, 200);
+  assert.equal(await review(), 5173);
+  const go = await call(hub, 'GET', '/cr/001/preview');
+  assert.equal(go.status, 302);
+  assert.equal(go.headers.get('location'), 'http://127.0.0.1:39999/');
+  assert.deepEqual(opened, [[5173, `/r/${path.basename(repo)}/cr/001`]]);
+  // the page closes its preview: the hub tells the preview port which CR's it was
+  assert.equal((await call(hub, 'POST', '/cr/001/preview/close')).status, 204);
+  assert.deepEqual(closed, [`/r/${path.basename(repo)}/cr/001`]);
+
+  assert.equal((await call(hub, 'PUT', '/api/crs/001/preview', { port: null })).status, 200);
+  assert.equal(await review(), null);
+
+  // a hub without a preview port has no previews
+  const plain = await createHub({ repos: [repo] });
+  assert.equal((await call(plain, 'PUT', '/api/crs/001/preview', { port: 5173 })).status, 200);
+  assert.equal((await (await call(plain, 'GET', '/cr/001/api/review')).json()).preview, null);
+  assert.equal((await call(plain, 'GET', '/cr/001/preview')).status, 404);
 });

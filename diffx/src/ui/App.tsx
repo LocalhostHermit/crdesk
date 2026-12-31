@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback, useEffect } from 'react'
+import { useState, useMemo, useCallback, useEffect, useRef } from 'react'
 import { Resizable } from 'react-resizable'
 import { parsePatchFiles } from '@pierre/diffs'
 import { Virtualizer } from '@pierre/diffs/react'
@@ -15,6 +15,7 @@ import { DiffViewer } from './components/DiffViewer'
 import { FileTree } from './components/FileTree'
 import { CommentTracker } from './components/CommentTracker'
 import { DescriptionPanel } from './components/DescriptionPanel'
+import { PreviewPanel } from './components/PreviewPanel'
 import { GuideView } from './components/GuideView'
 import { ViewControls } from './components/ViewControls'
 import { ScrollTop } from './components/ScrollTop'
@@ -89,12 +90,27 @@ export function App() {
   // On a phone the description opens over everything, so it starts closed and isn't remembered.
   const [descriptionOpen, setDescriptionOpen] = useState(() =>
     !matchMedia('(max-width: 768px)').matches && localStorage.getItem('diffx-description-open') !== 'false')
+  // The preview (what the CR makes) opens in the same place, so one closes the other.
+  const [previewOpen, setPreviewOpen] = useState(false)
   const toggleDescription = useCallback(() => {
     setDescriptionOpen((open) => {
       if (!narrow) localStorage.setItem('diffx-description-open', String(!open))
+      if (!open) setPreviewOpen(false)
       return !open
     })
   }, [narrow])
+  // The description comes back when the preview closes, if it was open when the preview opened.
+  const descriptionBeforePreview = useRef(false)
+  const togglePreview = useCallback(() => {
+    if (previewOpen) {
+      setPreviewOpen(false)
+      if (descriptionBeforePreview.current) setDescriptionOpen(true)
+    } else {
+      descriptionBeforePreview.current = descriptionOpen
+      setDescriptionOpen(false)
+      setPreviewOpen(true)
+    }
+  }, [previewOpen, descriptionOpen])
   const [activeFile, setActiveFile] = useState<string | null>(null)
   const [sidebar, setSidebar] = useState(() => SidebarStorage.load())
   // On a phone the file list starts closed and opens over the page; that choice isn't saved.
@@ -337,6 +353,8 @@ export function App() {
         onCopyComments={copyAllComments}
         views={shownViews}
         review={review}
+        previewOpen={previewOpen}
+        onTogglePreview={togglePreview}
         controls={{ unsent, forAgent, onDecide: decide, onCancel: setCancelled, behind: newerRevision }}
         onHelp={tour.replay}
       />
@@ -435,6 +453,7 @@ export function App() {
           {newerRevision && <RevisionToast latest={review!.latest} shown={diffRevision!} />}
           <UpdateToast />
         </main>
+        {previewOpen && review?.preview != null && <PreviewPanel port={review.preview} onClose={togglePreview} />}
         {description !== null && descriptionOpen && (
           <DescriptionPanel
             description={description}

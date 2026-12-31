@@ -350,6 +350,24 @@ CR stacked on it onto its base, then add a revision to each with the new `base` 
 git rebase --onto <cancelled CR's base> <cancelled CR's head> <branch>
 ```
 
+## 8. Show what a CR makes
+
+When a CR changes something the owner should see running (a site, an app), start its server
+yourself, listening on `127.0.0.1`, and tell the hub its port:
+
+```bash
+curl -s -X PUT $BASE/api/crs/<id>/preview -H 'content-type: application/json' -d '{"port": 5173}'
+```
+
+The CR page then has a **Preview** button. It shows your server in a panel next to the diff
+(with a button to open it in a new tab), through the hub's preview port (the hub's port + 1, also
+on the tailnet when the hub is), at the root path, so no base path is needed. It shows one CR at a time,
+and only while the owner has its preview open: closing the panel or leaving the CR stops it (your
+server keeps running). Requests reach your server with `Host: 127.0.0.1:<port>`; websockets (live reload) work.
+Keep the server running while the CR is in review, and restart it on the new code after a
+revision. `{"port": null}` removes the preview. Markdown and HTML files in the diff need none of
+this: the page shows them rendered.
+
 ## Other API calls
 
 Hub level, under `http://127.0.0.1:<port>`:
@@ -373,6 +391,7 @@ One repo, under `$BASE`:
 | `GET /api/crs/<id>/guide/check` | the walkthrough's coverage (step 2) |
 | `POST /api/crs/<id>/ready` | back to review after replies only (step 5) |
 | `POST /api/crs/<id>/shipped` | marks a pushed CR shipped (step 6) |
+| `PUT /api/crs/<id>/preview` | `{ "port": N }` of your server for the CR, or `null` (step 8) |
 | `POST /api/crs/<id>/cancel` | cancels a CR that won't ship (step 7) |
 | `POST /api/crs/<id>/reopen` | reopens a cancelled CR (step 7) |
 | `GET /api/crs/<id>/decisions` | a stream that sends the CR's approve, request changes, more comments sent and cancel as they happen (what `wait` uses) |
@@ -381,5 +400,5 @@ One repo, under `$BASE`:
 
 Only when the owner asks. `crdesk down` (inside the repo, or `--repo <repo>`)
 stops serving that repo; its data stays. The hub stops when its last repo goes down, or with
-`crdesk stop` (or `down --all`), which also removes the tailnet entry. A running `wait` then exits
+`crdesk stop` (or `down --all`), which also removes its tailnet shares. A running `wait` then exits
 with 1.

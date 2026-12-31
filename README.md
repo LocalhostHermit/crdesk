@@ -64,7 +64,8 @@ Then ask your agent for a review, e.g. `/crdesk` in Claude Code. The hub's home 
 repo you've added, and the first time there's a CR it offers a short tour.
 
 ## What you get
-- **One hub for every repo and every agent.** One process on one port holds every review. The
+- **One hub for every repo and every agent.** One process holds every review, on one port (and
+  the next one for previews). The
   home page lists every repo's CRs, repos that need you first, with tabs for each state and a
   search box. Several agents or sessions can put up CRs at once, and each hears your decision on
   its own CRs.
@@ -83,6 +84,8 @@ repo you've added, and the first time there's a CR it offers a short tour.
 - **Cancel:** drop a CR you don't want, or reopen it later. The agent moves any CRs stacked on it
   onto its base.
 - **Diff view** too, split or unified, with a file tree.
+- **Previews:** when the agent runs the app a CR changes, **Preview** shows it in a panel next to
+  the diff, or in a new tab. It's served on a port of its own, so it can't act on the hub.
 - **Light, dark and phone layouts.** Reach the hub from your phone with `crdesk up --tailnet`,
   which shares it on your Tailscale network only.
 - **Local:** the hub listens on `127.0.0.1`. Each repo's reviews live in a git-ignored `.crdesk/`
