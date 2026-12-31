@@ -1,8 +1,10 @@
 import type { ReactNode } from 'react'
+import { MermaidDiagram } from './components/MermaidDiagram'
 
 // A small Markdown renderer for CR descriptions: headings, paragraphs, nested lists, fenced code,
 // tables, inline code, bold and links. It builds React elements only, never raw HTML, so a
-// description can't inject markup or scripts into the page.
+// description can't inject markup or scripts into the page. A ```mermaid block is drawn as a
+// diagram by MermaidDiagram, which keeps to the same rule.
 
 const INLINE = /(`[^`]+`)|(\*\*[^*]+\*\*)|(\[[^\]]+\]\([^)\s]+\))/g
 const SAFE_URL = /^(https?:|mailto:)/i
@@ -67,7 +69,9 @@ export function renderMarkdown(source: string): ReactNode[] {
       i++
       while (i < lines.length && !lines[i].startsWith('```')) code.push(lines[i++])
       i++
-      blocks.push(<pre key={key}><code>{code.join('\n')}</code></pre>)
+      blocks.push(line.slice(3).trim() === 'mermaid'
+        ? <MermaidDiagram key={key} source={code.join('\n')} />
+        : <pre key={key}><code>{code.join('\n')}</code></pre>)
       continue
     }
 

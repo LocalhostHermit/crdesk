@@ -168,6 +168,18 @@ note: comment lists the new script
   Neither: to the end of that hunk. Closing brackets right after are included.
 - `note:` (only in `other` blocks) one line shown next to the file.
 
+**Diagrams.** A fenced block marked `mermaid` is drawn as a diagram, in the description and the
+walkthrough (not in comments, which show their text as typed). Use one when a flow is easier to
+see than to read: requests between parts, states, the order things happen in. The owner can switch
+it to its source; a diagram that doesn't parse shows its source and the error, so check it renders.
+
+````markdown
+```mermaid
+flowchart LR
+  Page -->|PUT api/viewed| Hub --> Store
+```
+````
+
 ## 3. Read the owner's comments
 
 ```bash

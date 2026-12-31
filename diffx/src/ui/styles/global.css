@@ -1469,6 +1469,35 @@ body {
     overflow-x: auto;
 }
 .markdown pre code { padding: 0; background: none; }
+
+/* A ```mermaid block drawn as a diagram, in the description, the walkthrough and comments */
+.mermaid-diagram {
+    position: relative;
+    margin: 0 0 10px;
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+}
+.mermaid-svg { overflow-x: auto; text-align: center; }
+.mermaid-svg svg { max-width: 100%; height: auto; }
+.mermaid-diagram pre { margin: 0; padding: 8px 10px; border-radius: var(--radius-md); background: var(--bg-secondary); overflow-x: auto; white-space: pre; }
+.mermaid-toggle {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    z-index: 1;
+    padding: 2px 8px;
+    font: inherit;
+    font-size: var(--fs-xs);
+    color: var(--text-secondary);
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+}
+.mermaid-toggle:hover { color: var(--text); background: var(--bg-hover); }
+.mermaid-loading { padding: 16px; text-align: center; color: var(--text-secondary); font-size: var(--fs-sm); }
+.mermaid-error { margin-top: 8px; color: var(--danger); font-size: var(--fs-sm); }
 .markdown table { border-collapse: collapse; margin: 6px 0 10px; font-size: var(--fs-sm); }
 .markdown th, .markdown td { border: 1px solid var(--border); padding: 4px 8px; text-align: left; vertical-align: top; }
 .markdown th { background: var(--bg-secondary); }
