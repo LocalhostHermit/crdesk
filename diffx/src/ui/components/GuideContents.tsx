@@ -106,7 +106,7 @@ export function GuideContents({ overview, steps, other, uncovered, collapsed, on
         <span className="toc-progress-label">{viewed} of {steps.length} viewed</span>
       </div>
       <div className="toc-progress" role="progressbar" aria-label="Steps viewed" aria-valuemin={0} aria-valuemax={steps.length} aria-valuenow={viewed}>
-        <span style={{ width: `${steps.length ? (viewed / steps.length) * 100 : 0}%` }} />
+        <span style={{ transform: `scaleX(${steps.length ? viewed / steps.length : 0})` }} />
       </div>
       {overview && (
         <ul className="ft-list toc-list toc-overview">
