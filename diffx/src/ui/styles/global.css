@@ -1418,7 +1418,6 @@ body {
     border-radius: var(--radius-lg);
     background: var(--bg);
     box-shadow: var(--shadow-sm);
-    transition: border-color 120ms ease, background-color 120ms ease;
 }
 .toc-cards .toc-overview .toc-row:hover,
 .toc-cards .toc-step .toc-row:hover {
