@@ -1,4 +1,4 @@
-import { AppWindow, ArrowLeft, ChevronDown, ChevronRight, Folder, GitBranch } from 'lucide-react'
+import { ArrowLeft, ChevronDown, ChevronRight, Folder, GitBranch } from 'lucide-react'
 import type { View } from '../hooks/useViews'
 import type { Review } from '../hooks/useReview'
 import { ReviewControls, type ReviewControlsProps } from './ReviewControls'
@@ -16,9 +16,6 @@ interface ToolbarProps {
   deletions: number
   views: View[] | null
   review: Review | null
-  /** Whether the preview panel is open; the Preview button toggles it */
-  previewOpen?: boolean
-  onTogglePreview?: () => void
   /** Passed on to the review controls */
   controls: Omit<ReviewControlsProps, 'review'>
   onHelp: () => void
@@ -34,8 +31,6 @@ export function Toolbar({
   deletions,
   views,
   review,
-  previewOpen = false,
-  onTogglePreview,
   controls,
   onHelp,
 }: ToolbarProps) {
@@ -93,16 +88,6 @@ export function Toolbar({
             {deletions > 0 && <span className="stat-deletions">−{deletions}</span>}
           </span>
         </span>
-        {review?.preview != null && onTogglePreview && (
-          <button
-            className={`btn btn-sm btn-ghost toolbar-preview${previewOpen ? ' btn-active' : ''}`}
-            aria-pressed={previewOpen}
-            onClick={onTogglePreview}
-            title={`What this CR makes: the agent's server on port ${review.preview}, next to the diff`}
-          >
-            <AppWindow size={14} /> Preview
-          </button>
-        )}
       </div>
       <div className="toolbar-right">
         {steps && steps.total > 0 && (

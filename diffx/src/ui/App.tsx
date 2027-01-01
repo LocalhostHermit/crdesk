@@ -14,8 +14,7 @@ import { Toolbar } from './components/Toolbar'
 import { DiffViewer } from './components/DiffViewer'
 import { FileTree } from './components/FileTree'
 import { CommentTracker } from './components/CommentTracker'
-import { DescriptionPanel } from './components/DescriptionPanel'
-import { PreviewPanel } from './components/PreviewPanel'
+import { DescriptionPanel, type PanelTab } from './components/DescriptionPanel'
 import { GuideView } from './components/GuideView'
 import { GuideContents } from './components/GuideContents'
 import { ViewControls } from './components/ViewControls'
@@ -103,27 +102,36 @@ export function App() {
   // On a phone the description opens over everything, so it starts closed and isn't remembered.
   const [descriptionOpen, setDescriptionOpen] = useState(() =>
     !matchMedia('(max-width: 768px)').matches && localStorage.getItem('diffx-description-open') !== 'false')
-  // The preview (what the CR makes) opens in the same place, so one closes the other.
-  const [previewOpen, setPreviewOpen] = useState(false)
   const toggleDescription = useCallback(() => {
     setDescriptionOpen((open) => {
       if (!narrow) localStorage.setItem('diffx-description-open', String(!open))
-      if (!open) setPreviewOpen(false)
       return !open
     })
   }, [narrow])
-  // The description comes back when the preview closes, if it was open when the preview opened.
-  const descriptionBeforePreview = useRef(false)
+  // The side panel's tab: Description, Chat or Preview
+  const [panelTab, setPanelTab] = useState<PanelTab>(() => {
+    const saved = localStorage.getItem('crdesk-description-tab')
+    return saved === 'chat' || saved === 'preview' ? saved : 'description'
+  })
+  const pickPanelTab = useCallback((tab: PanelTab) => {
+    setPanelTab(tab)
+    localStorage.setItem('crdesk-description-tab', tab)
+  }, [])
+  // The view bar's Preview button opens the side panel on its Preview tab. Turning it off goes back
+  // to how the panel was: the tab that was open before, or the panel closed if it was closed.
+  const previewShown = descriptionOpen && panelTab === 'preview' && review?.preview != null
+  const beforePreview = useRef<PanelTab | null>(null)
   const togglePreview = useCallback(() => {
-    if (previewOpen) {
-      setPreviewOpen(false)
-      if (descriptionBeforePreview.current) setDescriptionOpen(true)
-    } else {
-      descriptionBeforePreview.current = descriptionOpen
-      setDescriptionOpen(false)
-      setPreviewOpen(true)
+    if (previewShown) {
+      const before = beforePreview.current
+      if (before && before !== 'preview') pickPanelTab(before)
+      else toggleDescription()
+      return
     }
-  }, [previewOpen, descriptionOpen])
+    beforePreview.current = descriptionOpen ? panelTab : null
+    pickPanelTab('preview')
+    if (!descriptionOpen) toggleDescription()
+  }, [previewShown, descriptionOpen, panelTab, toggleDescription, pickPanelTab])
   const [activeFile, setActiveFile] = useState<string | null>(null)
   const [sidebar, setSidebar] = useState(() => SidebarStorage.load())
   // On a phone the file list starts closed and opens over the page; that choice isn't saved.
@@ -381,8 +389,6 @@ export function App() {
         deletions={diffStats.deletions}
         views={shownViews}
         review={review}
-        previewOpen={previewOpen}
-        onTogglePreview={togglePreview}
         controls={{ unsent, forAgent, onDecide: decide, onCancel: setCancelled, behind: newerRevision }}
         onHelp={tour.replay}
       />
@@ -427,6 +433,7 @@ export function App() {
             canSplit={!narrow}
             descriptionOpen={description === null ? null : descriptionOpen}
             onToggleDescription={toggleDescription}
+            preview={review?.preview != null && description !== null ? { on: previewShown, port: review.preview, onToggle: togglePreview } : null}
             oneStep={showGuide ? oneStep : null}
             onOneStepChange={changeOneStep}
           />
@@ -485,13 +492,15 @@ export function App() {
           {newerRevision && <RevisionToast latest={review!.latest} shown={diffRevision!} />}
           <UpdateToast />
         </main>
-        {previewOpen && review?.preview != null && <PreviewPanel port={review.preview} onClose={togglePreview} />}
         {description !== null && descriptionOpen && (
           <DescriptionPanel
             description={description}
             title={review ? `CR-${review.cr} · ${review.title}` : undefined}
             onClose={toggleDescription}
             chat={review ? { canWrite: !review.shipped && !review.cancelled } : undefined}
+            preview={review?.preview ?? null}
+            tab={panelTab}
+            onTabChange={pickPanelTab}
           />
         )}
       </div>

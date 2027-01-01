@@ -386,10 +386,10 @@ yourself, listening on `127.0.0.1`, and tell the hub its port:
 curl -s -X PUT $BASE/api/crs/<id>/preview -H 'content-type: application/json' -d '{"port": 5173}'
 ```
 
-The CR page then has a **Preview** button. It shows your server in a panel next to the diff
-(with a button to open it in a new tab), through the hub's preview port (the hub's port + 1, also
+The CR page then has a **Preview** button in the bar above the code, which opens a **Preview** tab
+in the side panel, next to Description and Chat. It shows your server next to the diff (with a button to open it in a new tab), through the hub's preview port (the hub's port + 1, also
 on the tailnet when the hub is), at the root path, so no base path is needed. It shows one CR at a time,
-and only while the owner has its preview open: closing the panel or leaving the CR stops it (your
+and only while the owner has its Preview tab open: another tab, closing the panel or leaving the CR stops it (your
 server keeps running). Requests reach your server with `Host: 127.0.0.1:<port>`; websockets (live reload) work.
 Keep the server running while the CR is in review, and restart it on the new code after a
 revision. `{"port": null}` removes the preview. Markdown and HTML files in the diff need none of

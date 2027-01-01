@@ -1890,34 +1890,57 @@ body {
     text-decoration: none;
 }
 
-/* The link to what the CR makes, served by the agent's dev server */
-.toolbar-preview {
-    gap: 4px;
-    margin-left: 8px;
-    white-space: nowrap;
-}
-
-/* The preview panel: the description panel's place and frame, holding the CR's app */
-.preview-panel-header {
+/* The side panel's Preview tab: a bar with the port and actions, then the CR's app in a frame */
+.preview-bar {
+    display: flex;
     align-items: center;
+    justify-content: space-between;
+    padding: 4px 8px 4px 16px;
+    border-bottom: 1px solid var(--border);
 }
-.preview-panel-port {
-    margin-left: 6px;
-    font-weight: 400;
+.preview-port {
     color: var(--text-secondary);
     font-size: var(--fs-sm);
 }
-.preview-panel-actions {
+.preview-actions {
     display: flex;
     gap: 2px;
 }
-.preview-panel-frame {
+.preview-box {
+    flex: 1;
+    display: flex;
+    min-height: 0;
+}
+.preview-frame {
     flex: 1;
     width: 100%;
     border: none;
     background: #fff;
 }
-.preview-panel-resizing {
+/* Widescreen: a rounded 16:9 screen, centred in the tab; the frame is laid out at 1920 x 1080 and
+   scaled into it */
+.preview-stage {
+    align-items: center;
+    padding: 12px;
+}
+.preview-screen {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background: #fff;
+    box-shadow: var(--shadow-md);
+}
+.preview-screen .preview-frame {
+    flex: none;
+    transform-origin: 0 0;
+}
+.preview-wide-on {
+    color: var(--primary);
+    background: var(--primary-soft);
+}
+.preview-frame-resizing {
     pointer-events: none;
 }
 

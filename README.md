@@ -86,8 +86,8 @@ repo you've added, and the first time there's a CR it offers a short tour.
 - **Cancel:** drop a CR you don't want, or reopen it later. The agent moves any CRs stacked on it
   onto its base.
 - **Diff view** too, split or unified, with a file tree.
-- **Previews:** when the agent runs the app a CR changes, **Preview** shows it in a panel next to
-  the diff, or in a new tab. It's served on a port of its own, so it can't act on the hub.
+- **Previews:** when the agent runs the app a CR changes, **Preview** (above the code) shows it in
+  a tab of the side panel, next to the diff, or in a new tab. It's served on a port of its own, so it can't act on the hub.
 - **Light, dark and phone layouts.** Reach the hub from your phone with `crdesk up --tailnet`,
   which shares it on your Tailscale network only.
 - **Local:** the hub listens on `127.0.0.1`. Each repo's reviews live in a git-ignored `.crdesk/`

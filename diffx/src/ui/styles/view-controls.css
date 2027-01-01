@@ -47,6 +47,35 @@
     background: var(--primary-soft);
 }
 
+/* The Preview button, after the view switches: an option like theirs, blue while the preview shows */
+.vc-sep {
+    width: 1px;
+    height: 20px;
+    background: var(--border);
+}
+.vc-preview {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 28px;
+    padding: 0 10px;
+    font: inherit;
+    font-size: var(--fs-sm);
+    font-weight: 500;
+    color: var(--text-secondary);
+    background: var(--bg-muted);
+    border: none;
+    border-radius: var(--radius-md);
+    cursor: pointer;
+}
+.vc-preview:hover {
+    color: var(--text);
+}
+.vc-preview.on {
+    color: var(--primary);
+    background: var(--primary-soft);
+}
+
 .vc-icon {
     display: inline-flex;
     align-items: center;
