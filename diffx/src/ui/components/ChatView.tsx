@@ -30,7 +30,11 @@ export function useChat(enabled = true) {
  * sends reaches the agent at once; the agent answers here. `canWrite` is false on a closed CR.
  */
 export function ChatView({ canWrite }: { canWrite: boolean }) {
-  const { data: messages = [] } = useChat()
+  const { data } = useChat()
+  const messages = data ?? []
+  // Messages already there when the chat first loads stay still; later ones fade in
+  const known = useRef<Set<string> | null>(null)
+  if (known.current === null && data) known.current = new Set(data.map((m) => m.id))
   const queryClient = useQueryClient()
   const send = useMutation({
     mutationFn: async (body: string) => {
@@ -57,7 +61,7 @@ export function ChatView({ canWrite }: { canWrite: boolean }) {
           <p className="chat-empty">Ask the agent about this CR as a whole: why it's built this way, what's left, what to change. Each message reaches the agent right away; it answers here.</p>
         )}
         {messages.map((m) => (
-          <div className="thread-msg" key={m.id}>
+          <div className={known.current?.has(m.id) ? 'thread-msg' : 'thread-msg chat-new'} key={m.id}>
             <div className="thread-msg-h">
               <Author agent={m.author === 'agent'} />
               <span className="thread-time"><TimeAgo className="" timestamp={Date.parse(m.createdAt)} /></span>
