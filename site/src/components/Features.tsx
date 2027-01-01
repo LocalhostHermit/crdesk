@@ -1,16 +1,29 @@
 import { useEffect, useRef, useState } from 'react';
-import { ALL, BETWEEN, BETWEEN_AT, FEATURES, STILL } from '../features';
+import { ALL, BETWEEN, BETWEEN_AT, FEATURES, STILL, type Area } from '../features';
 
 const BASE = import.meta.env.BASE_URL;
 
-/** The CSS transform that zooms the stage to feature `n` (null: the whole page). */
-function frame(n: number | null) {
-  if (n === null) return 'none';
-  const [x, y, w, h] = FEATURES[n].area;
+/** How much of the stage's height the caption covers, in percent. */
+const CAPTION = 18;
+
+/** The area of feature `n` at `t` seconds into the recording: its first area, or a later move. */
+function areaAt(n: number, t: number): Area {
+  const f = FEATURES[n];
+  let area = f.area;
+  for (const [at, a] of f.moves ?? []) if (t >= at) area = a;
+  return area;
+}
+
+/** The CSS transform that zooms the stage to `area` (null: the whole page). */
+function frame(area: Area | null) {
+  if (area === null) return 'none';
+  const [x, y, w, h] = area;
   const s = Math.min(100 / w, 100 / h, 2.4) * 0.92;
   const half = 50 / s;
-  const clamp = (v: number) => Math.min(Math.max(v, half), 100 - half);
-  return `translate(50%, 50%) scale(${s}) translate(${-clamp(x + w / 2)}%, ${-clamp(y + h / 2)}%)`;
+  const clamp = (v: number, over = 0) => Math.min(Math.max(v, half), 100 - half + over);
+  // An area may reach below the recording by up to the caption's height: the recording's bottom
+  // edge then rises above the caption, so the chat box isn't hidden under it.
+  return `translate(50%, 50%) scale(${s}) translate(${-clamp(x + w / 2)}%, ${-clamp(y + h / 2, CAPTION / s)}%)`;
 }
 
 /**
@@ -20,6 +33,7 @@ function frame(n: number | null) {
  */
 export function Features() {
   const [cur, setCur] = useState<number | null>(null);     // the feature zoomed to
+  const [area, setArea] = useState<Area | null>(null);     // where the camera is
   const [touring, setTouring] = useState(false);
   const [hud, setHud] = useState({ title: '', text: '' });
   const video = useRef<HTMLVideoElement>(null);
@@ -45,7 +59,7 @@ export function Features() {
     const step = () => { if (onFrame()) tick.current = requestAnimationFrame(step); };
     tick.current = requestAnimationFrame(step);
   };
-  const zoom = (n: number | null) => { curRef.current = n; setCur(n); };
+  const zoom = (n: number | null, t = 0) => { curRef.current = n; setCur(n); setArea(n === null ? null : areaAt(n, t)); };
   const tour = (on: boolean) => { touringRef.current = on; setTouring(on); };
 
   const showFeature = (n: number) => {
@@ -57,6 +71,7 @@ export function Features() {
     // Start once the camera has arrived.
     startTimer.current = window.setTimeout(() => play(f.start, () => {
       const t = v().currentTime;
+      setArea(areaAt(n, t));
       setBar(Math.min(100, ((t - f.start) / (f.end - f.start)) * 100));
       if (t < f.end && !v().ended) return true;
       v().pause();
@@ -74,7 +89,7 @@ export function Features() {
   const go = (n: number) => {
     if (touringRef.current) tour(false);
     if (n === curRef.current) return zoomOut();
-    zoom(n);
+    zoom(n, FEATURES[n].start);
     showFeature(n);
   };
 
@@ -97,6 +112,7 @@ export function Features() {
           ? { title: '', text: t >= BETWEEN_AT[0] && t < BETWEEN_AT[1] ? BETWEEN : '' }
           : { title: FEATURES[at].title, text: FEATURES[at].caption });
       }
+      setArea(at === null ? null : areaAt(at, t));
       setBar(((t - start) / (end - start)) * 100);
       return true;
     });
@@ -113,7 +129,7 @@ export function Features() {
     <>
       <div className="stagewrap">
         <div className={`stage${cur !== null ? ' zoomed' : ''}${touring ? ' touring' : ''}`} id="stage">
-          <div className="layer" id="layer" style={{ transform: frame(cur) }}>
+          <div className="layer" id="layer" style={{ transform: frame(area) }}>
             <video
               ref={video}
               id="video"

@@ -2,7 +2,7 @@ const POINTS = [
   { title: 'Every repo on one page', text: 'The home page lists the change requests of every repo the hub serves, each with its state.' },
   { title: 'Agents work side by side', text: 'Several agents or sessions can each put up CRs at once. Each one hears your decision on its own CRs the moment you make it.' },
   { title: 'Reviews that last', text: 'CRs, comments and revisions are saved in the repo, so they survive restarts. CRs can build on each other as a stack.' },
-  { title: 'Review from your phone', text: <><code>crdesk up --tailnet</code> opens the hub to your other devices, through your Tailscale network only.</> },
+  { title: 'More than a diff', text: 'Each CR has a chat with its agent and a preview of the app it changes, next to the code.' },
 ];
 
 /** Why crdesk runs as a hub, not one server per diff. */
