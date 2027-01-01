@@ -55,7 +55,7 @@ export function App() {
     staged: settings.staged,
     untracked: settings.untracked,
   })
-  const { comments, addComment, removeComment, replyToComment, resolveComment, reopenComment, editComment, copyAllComments } =
+  const { comments, addComment, removeComment, replyToComment, resolveComment, reopenComment, editComment } =
     useComments()
   const description = useDescription()
   const views = useViews()
@@ -379,8 +379,6 @@ export function App() {
         steps={steps}
         additions={diffStats.additions}
         deletions={diffStats.deletions}
-        commentCount={comments.length}
-        onCopyComments={copyAllComments}
         views={shownViews}
         review={review}
         previewOpen={previewOpen}

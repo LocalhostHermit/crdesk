@@ -64,6 +64,7 @@ export function ReviewControls({ review, unsent, forAgent, onDecide, onCancel, b
           <Ban size={13} />
           Cancelled
         </span>
+        <span className="toolbar-sep" />
         <button className="btn btn-sm btn-ghost" onClick={() => onCancel(false)}>
           <RotateCcw size={13} />
           Reopen
@@ -82,6 +83,7 @@ export function ReviewControls({ review, unsent, forAgent, onDecide, onCancel, b
         {state === 'approved' ? <Check size={13} /> : <span className="review-dot" />}
         {text}
       </span>
+      {review.canDecide && <span className="toolbar-sep" />}
       {review.canDecide && behind && (
         <button className="btn btn-sm btn-primary" onClick={() => location.reload()}>
           <RotateCw size={13} />

@@ -1,5 +1,4 @@
-import { useState } from 'react'
-import { AppWindow, ArrowLeft, Check, ChevronDown, ChevronRight, Copy, Folder, GitBranch } from 'lucide-react'
+import { AppWindow, ArrowLeft, ChevronDown, ChevronRight, Folder, GitBranch } from 'lucide-react'
 import type { View } from '../hooks/useViews'
 import type { Review } from '../hooks/useReview'
 import { ReviewControls, type ReviewControlsProps } from './ReviewControls'
@@ -15,8 +14,6 @@ interface ToolbarProps {
   steps: { viewed: number; total: number } | null
   additions: number
   deletions: number
-  commentCount: number
-  onCopyComments: () => Promise<void>
   views: View[] | null
   review: Review | null
   /** Whether the preview panel is open; the Preview button toggles it */
@@ -35,8 +32,6 @@ export function Toolbar({
   steps,
   additions,
   deletions,
-  commentCount,
-  onCopyComments,
   views,
   review,
   previewOpen = false,
@@ -44,21 +39,7 @@ export function Toolbar({
   controls,
   onHelp,
 }: ToolbarProps) {
-  const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle')
-
-  const handleCopy = async () => {
-    try {
-      await onCopyComments()
-      setCopyState('copied')
-    } catch {
-      setCopyState('failed')
-    }
-    setTimeout(() => setCopyState('idle'), 2000)
-  }
-
   const shownBranch = review ? (review.branch ?? `CR-${review.cr}`) : branch
-  const copyTitle =
-    copyState === 'copied' ? 'Copied' : copyState === 'failed' ? 'Copy failed' : `Copy ${commentCount} comment${commentCount === 1 ? '' : 's'}`
 
   const crLink = (id: string) => window.location.pathname.replace(/\/cr\/\d+\/.*$/, `/cr/${id}/`)
 
@@ -134,10 +115,6 @@ export function Toolbar({
             <b>{viewedCount}</b> / {fileCount} viewed
           </span>
         )}
-        <button className="btn btn-sm btn-ghost btn-icon toolbar-copy" onClick={handleCopy} disabled={commentCount === 0} title={copyTitle}>
-          {copyState === 'copied' ? <Check size={15} /> : <Copy size={15} />}
-          {commentCount > 0 && <span className="btn-badge">{commentCount}</span>}
-        </button>
         {review && <ReviewControls review={review} {...controls} />}
         {review?.next && review.state === 'approved' && (
           <a className="btn btn-sm btn-ghost toolbar-next" href={crLink(review.next.id)} title={`Next CR: CR-${review.next.id} · ${review.next.title}`}>
@@ -145,6 +122,7 @@ export function Toolbar({
             <ChevronRight size={14} />
           </a>
         )}
+        <span className="toolbar-sep" />
         <HelpButton onClick={onHelp} />
         <ThemeToggle />
       </div>

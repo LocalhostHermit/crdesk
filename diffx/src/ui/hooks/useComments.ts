@@ -2,7 +2,6 @@ import { useCallback, useMemo } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import type { DiffLineAnnotation } from '@pierre/diffs'
 import type { ReviewComment } from '../../types'
-import { copyText, formatComments } from '../utils'
 import { PAGE_HEADER } from '../../page-header'
 
 const COMMENTS_KEY = ['comments']
@@ -141,8 +140,6 @@ export function useComments() {
     [replyMutation],
   )
 
-  const formatAllComments = useCallback((): string => formatComments(comments), [comments])
-
   const getAnnotationsForFile = useCallback(
     (filePath: string): DiffLineAnnotation<ReviewComment>[] => {
       return comments
@@ -156,11 +153,6 @@ export function useComments() {
     [comments],
   )
 
-  const copyAllComments = useCallback(async () => {
-    const text = formatAllComments()
-    await copyText(text)
-  }, [formatAllComments])
-
   return {
     comments,
     addComment,
@@ -170,7 +162,5 @@ export function useComments() {
     reopenComment,
     replyToComment,
     getAnnotationsForFile,
-    formatAllComments,
-    copyAllComments,
   }
 }
