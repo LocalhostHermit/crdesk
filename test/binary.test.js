@@ -167,6 +167,12 @@ test('the single executable runs the CLI and the hub', { skip, timeout: 600_000 
       }
     }
   } finally {
-    fs.rmSync(tmp, { recursive: true, force: true });
+    // Windows can keep the executable locked for a moment after its process exits. A folder that
+    // still can't be deleted is reported, not thrown, so it doesn't replace the test's own error.
+    try {
+      fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 10, retryDelay: 500 });
+    } catch (e) {
+      t.diagnostic(`couldn't delete ${tmp}: ${e.message}`);
+    }
   }
 });
