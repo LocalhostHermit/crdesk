@@ -79,6 +79,12 @@
     z-index: 3;
     background: var(--bg);
 }
+/* In Split view the code is wider than the title: its background and line reach across the pane,
+   so no code shows beside it while it's pinned */
+.guide.guide-split .guide-step-title {
+    box-shadow: 0 0 0 100vmax var(--bg), 0 1px 0 100vmax var(--border);
+    clip-path: inset(0 -100vmax -1px);
+}
 
 .guide-step-number {
     display: inline-flex;

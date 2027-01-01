@@ -102,7 +102,7 @@ export function GuideView({ patch, markdown, slices, isStepViewed, onStepViewedC
         const viewed = isStepViewed(key, hash)
         return (
           <section id={stepId(i)} className={viewed ? 'guide-step guide-step-viewed' : 'guide-step'} key={`${i}-${step.title}`}>
-            <h2 className="guide-step-title">
+            <h2 className="guide-step-title" ref={pinBelow}>
               <span className="guide-step-number">{i + 1}</span>
               <span className="guide-step-name">{step.title}</span>
               <label className={viewed ? 'viewed-label viewed-checked' : 'viewed-label'}>
@@ -156,6 +156,20 @@ export function GuideView({ patch, markdown, slices, isStepViewed, onStepViewedC
     </div>
     </Slices.Provider>
   )
+}
+
+/**
+ * A step's title stays at the top of the pane while its step scrolls; the file headers in the step
+ * stick just below it, at its height, which changes when the title wraps.
+ */
+function pinBelow(title: HTMLElement | null) {
+  if (!title) return
+  const step = title.parentElement!
+  const set = () => step.style.setProperty('--crdesk-sticky-top', `${title.offsetHeight}px`)
+  set()
+  const observer = new ResizeObserver(set)
+  observer.observe(title)
+  return () => observer.disconnect()
 }
 
 /** A slice rendered by the Diff view's renderer: highlighting, and the comments on its lines. */
